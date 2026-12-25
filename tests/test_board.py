@@ -34,6 +34,19 @@ class Board(unittest.TestCase):
         self.assertTrue(js.startswith("window.IAW = {"))
         self.assertEqual(self.data["meta"]["rows"], len(self.data["agents"]["rows"]))
 
+    def test_a_page_to_read_keeps_its_words_and_links_to_its_parts(self):
+        for name in ("methodology.html", "ethics.html", "submit.html"):
+            source = (board.ASSETS / name).read_text(encoding="utf-8")
+            page = (self.out / name).read_text(encoding="utf-8")
+            body = re.sub(r'<nav class="toc".*?</nav>', "", board.reading(source))
+            words = lambda s: re.sub(r"<[^>]+>|\s+", "", s)
+            self.assertEqual(words(body), words(source), name)
+            refs = re.findall(r'href="#([^"]+)"', page)
+            self.assertEqual(len(refs), len(set(refs)), name)
+            for ref in refs:
+                self.assertIn(f'id="{ref}"', page)
+        self.assertIn("<h2>Limits</h2>", (self.out / "methodology.html").read_text(encoding="utf-8"))
+
     def test_stamp_sample_label_and_framing(self):
         index = (self.out / "index.html").read_text(encoding="utf-8")
         self.assertIn("test set v0.1.0", self.meta["stamp"])

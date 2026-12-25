@@ -246,6 +246,20 @@ def markdown(text):
     return "\n".join(out)
 
 
+def reading(body):
+    """A page to read: its title and lede, links to its parts, then one <section> per <h2>. The words are not touched."""
+    head, *parts = re.split(r"(?=<h2>)", body.strip())
+    links, out = [], []
+    for part in parts:
+        h2, rest = part.split("</h2>", 1)
+        label = h2.removeprefix("<h2>")
+        ref = re.sub(r"[^a-z0-9]+", "-", re.sub("<[^>]+>", "", label).lower()).strip("-")
+        links.append(f'<a href="#{ref}">{label}</a>')
+        out.append(f'<section class="text" id="{ref}">\n{h2}</h2>\n<div>{rest.strip()}</div>\n</section>')
+    toc = f'<nav class="toc" aria-label="On this page">{"".join(links)}</nav>\n' if len(links) > 3 else ""
+    return f'<header class="page-head">\n{head.strip()}\n</header>\n{toc}' + "\n".join(out)
+
+
 def page(name, title, body, meta, extra_head="", foot="Every number on these pages is generated from saved runs."):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == name else ""}>{escape(label)}</a>'
                   for href, label in PAGES)
@@ -333,16 +347,16 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
     (out / "index.html").write_text(page("index.html", "Results matrix", index, meta, head), encoding="utf-8")
     for name, title in PAGES[2:5]:
         body = (ASSETS / name).read_text(encoding="utf-8")
-        (out / name).write_text(page(name, title, body, meta), encoding="utf-8")
+        (out / name).write_text(page(name, title, reading(body), meta), encoding="utf-8")
     audit.build(out, page, meta, REPO)
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
                                      "<p>No releases yet.</p>")
     if meta["corrections"]:
-        body += "\n<h2>Corrections in this data</h2>\n<ul>" + "".join(
+        body += f"\n<h2>Corrections in this data</h2>\n<details><summary>Show all {len(meta['corrections'])}</summary><ul>" + "".join(
             f"<li><code>{escape(c['corrects'])}</code> replaced by <code>{escape(c['id'])}</code>: "
-            f"{escape(c['why'] or 'no reason given')}</li>" for c in meta["corrections"]) + "</ul>"
-    (out / "changelog.html").write_text(page("changelog.html", "Changelog", body, meta), encoding="utf-8")
+            f"{escape(c['why'] or 'no reason given')}</li>" for c in meta["corrections"]) + "</ul></details>"
+    (out / "changelog.html").write_text(page("changelog.html", "Changelog", reading(body), meta), encoding="utf-8")
     return meta
 
 
