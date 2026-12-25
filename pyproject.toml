@@ -29,7 +29,7 @@ iaw = "iaw.__main__:main"
 packages = ["iaw", "iaw.samples"]
 
 [tool.setuptools.package-data]
-iaw = ["viewer.html", "board_assets/*"]
+iaw = ["viewer.html", "board_assets/*", "board_assets/products/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "iaw.__version__" }

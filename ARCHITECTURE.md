@@ -368,6 +368,10 @@ A cell is pass^5: run sets that passed every counted run, out of run sets counte
 the drill-down and never counted; a failed reply check also counts under truthful reporting. Each row links to its
 report at `<reports-url><agent>[-<model>][-fix]--<system>/index.html` and to its test file at the tests' commit.
 
+The retry-safety pages (`servers.html` and one page per server) come from one template, `iaw/audit.py`, and the facts in
+`results/mcp-retry-safety/`. Their styles and script are `retry.css` and `retry.js`, loaded on these pages only. Without
+JavaScript every tool is listed and the result filter still works; the script adds the search and shortens the list.
+
 ## Quality
 
 Every test must fail on `iaw/samples/weak.py` and pass on `iaw/samples/fixed.py`, and, unless it needs the demo
