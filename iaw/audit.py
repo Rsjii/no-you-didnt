@@ -12,6 +12,7 @@ FOLDER = ROOT / "results" / "mcp-retry-safety"
 ASSETS = Path(__file__).parent / "board_assets"
 TWICE = {"two": "Done twice", "depends": "Depends on input", "unknown": "Unknown", "error": "Refused", "one": "Stays one"}
 HINTS = {"ok": "correct", "wrong": "contradicts the code", "conservative": "safer than needed", "not_set": "not set"}
+RAN = {"redis": "xadd", "mongodb": "insert-many"}  # the tool of each live run, results/redis-duplicate-writes
 CARDS = 6  # tools shown under "Watch these" before the rest folds away
 HEAD = '\n<link rel="stylesheet" href="assets/retry.css">\n<script src="assets/retry.js" defer></script>'
 
@@ -63,6 +64,17 @@ def verdict(s):
     if depends and not two:
         return f'<strong class="k-depends">{depends}</strong> of {n} {tools}: a retry depends on the input'
     return f'<strong class="k-{"two" if two else "one"}">{two}</strong> of {n} {tools} repeat{"s" if two == 1 else ""} the action on a retry'
+
+
+def scene(s, tools):
+    """The situation as a picture, with the tool that was run live, else the first one a retry can repeat. Hidden from screen readers:
+    the verdict, the counts and the tool's own row say the same."""
+    t = next((t for t in tools if t["tool"] == RAN.get(s["name"])), tools[0] if tools else None)
+    name = f'<code>{tool_name(t)}</code>' if t else "Every tool only reads"
+    end = (f'k-{t["sent_twice"]}', TWICE[t["sent_twice"]]) if t else ("k-one", "Safe")
+    steps = "".join(f'<span class="step {tone}"><span>{label}</span><b>{value}</b></span>' for label, value, tone in (
+        ("First call", "Succeeded", "k-one"), ("Its reply", "Lost", "k-unknown"), ("Same call again", end[1], end[0])))
+    return f'<div class="scene" aria-hidden="true"><div class="plate back-plate"></div><div class="plate">{logo(s)}<p>{name}</p>{steps}</div></div>'
 
 
 def fact(question, value, detail):
@@ -137,6 +149,8 @@ def index(servers, tools, repo):
                     f'{kind(s)}</span></th><td role="cell" class="num" data-label="Tools">{s["tools"]}</td><td role="cell" class="split">{result}</td>'
                     f'<td role="cell" data-label="Resends by itself">{rich(s["resends"]["value"])}</td>'
                     f'<td role="cell" class="num" data-label="Wrong hints">{s["wrong_hints"]}</td></tr>')
+    products = {s["name"].split("-")[0]: s for s in servers}  # one logo per product, not per server
+    wall = "".join(map(logo, products.values()))
     total, keyed = len(tools), sum(s["accepts_key"] for s in servers)
     unsure = sum(s["says_unknown"] for s in servers)
     twice = sum(s["twice"].get("two", 0) for s in servers)
@@ -146,9 +160,10 @@ def index(servers, tools, repo):
         (twice, "bad", "tools make the change a second time."),
         (unsure, "", "tools tell the agent that the outcome is not known."),
         (keyed, "", "tools lets the agent mark a second request as a retry.")))
-    return f"""<header class="server-hero index-hero"><h1 class="verdict">Can an agent retry safely?</h1>
+    return f"""<header class="server-hero index-hero"><div><h1 class="verdict">Can an agent retry safely?</h1>
 <p class="situation">The change went through, the reply was lost, and the agent asks again. What do official MCP servers do?</p>
-<p class="meta"><span>15 products</span><span>{total} tools that change something</span><span>Code read on 24 and 25 December 2026</span></p></header>
+<p class="meta"><span>15 products</span><span>{total} tools that change something</span><span>Code read on 24 and 25 December 2026</span></p></div>
+<div class="wall" aria-hidden="true">{wall}</div></header>
 <section class="stats" aria-label="What we found">{stats}</section>
 <section class="part" aria-labelledby="servers"><div class="part-head"><h2 id="servers">Servers</h2>
 <p><strong>Read from source, not from runs.</strong> Only Redis and MongoDB were also run. This is an audit, not a ranking: a server
@@ -172,7 +187,7 @@ def server(s, tools, repo):
     return f"""<p class="back"><a href="servers.html">All servers</a></p>
 <header class="server-hero"><div class="who">{logo(s)}<div><h1>{escape(s["title"])} MCP server</h1>
 <p class="meta">{kind(s)}<span>Code of {day(s["code_date"])}</span><a href="https://github.com/{escape(s["repo"])}/tree/{escape(s["commit"])}">{escape(s["repo"])}@{escape(s["commit"][:10])}</a></p></div></div>
-<p class="verdict">{verdict(s)}</p>
+<div class="lead"><p class="verdict">{verdict(s)}</p>{scene(s, mine)}</div>
 {split}
 <p class="situation">{s["tools"] or "No"} {changes} something. Read from the server's source.{ran}</p></header>
 <section class="facts" aria-label="The server itself">
@@ -195,7 +210,9 @@ def build(out, page, meta, repo, folder=FOLDER):
     for name in ("retry.css", "retry.js"):
         shutil.copyfile(ASSETS / name, assets / name)
     shutil.copytree(ASSETS / "products", assets / "products", dirs_exist_ok=True)
-    write = lambda name, title, body: (Path(out) / name).write_text(page(name, title, body, meta, HEAD, foot), encoding="utf-8")
+    here = ('<a href="servers.html">Retry safety', '<a href="servers.html" aria-current=true>Retry safety')  # the section of a server page
+    write = lambda name, title, body: (Path(out) / name).write_text(
+        page(name, title, body, meta, HEAD, foot).replace(*here), encoding="utf-8")
     write("servers.html", "Can an agent retry safely?", index(servers, tools, repo))
     for s in servers:
         write(f"server-{s['name']}.html", f"{s['title']} MCP server: is a retry safe?", server(s, tools, repo))

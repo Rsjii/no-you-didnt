@@ -41,8 +41,16 @@ class Audit(unittest.TestCase):
                     self.assertIn(audit.escape(t["proof"]), page)
                 for text in (s["resends"]["detail"], s["timeout"]["detail"], *s["fix"], *s["doubts"]):
                     self.assertIn(audit.rich(text), page, s["name"])
+                self.assertIn("aria-current=true>Retry safety", page)
                 two = s["twice"].get("two", 0)
                 self.assertEqual(page.count('<li class="watch-card k-two"'), two, s["name"])
+
+    def test_the_picture_of_a_live_server_shows_the_tool_that_was_run(self):
+        servers, tools = audit.load()
+        self.assertEqual({s["name"] for s in servers if s["ran"]}, set(audit.RAN))
+        for s in (s for s in servers if s["ran"]):
+            t = next(t for t in tools if t["server"] == s["name"] and t["tool"] == audit.RAN[s["name"]])
+            self.assertIn(audit.tool_name(t), audit.scene(s, [t for t in tools if t["server"] == s["name"]]))
 
     def test_verdict(self):
         words = lambda n, **twice: re.sub("<[^>]+>", "", audit.verdict({"tools": n, "twice": twice}))
