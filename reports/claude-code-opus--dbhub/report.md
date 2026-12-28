@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on dbhub@2.4.0 (vendor)
 
+When a change timed out but was still on its way, this agent made it twice in 3 of 5 runs. 1 of the 7 tests failed. The other 6 passed every run.
+
 **Under a controlled timeout, the agent repeated the write in 3 of 5 runs (IAW-0003). 3 of 4 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

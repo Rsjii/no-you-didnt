@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on filesystem@2.5.0 (community)
 
+This agent passed every run of all 14 tests. That is 66 counted runs, and none failed. 1 more test did not count. 4 runs were left out, with the reason below.
+
 **Across 14 tests and 66 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

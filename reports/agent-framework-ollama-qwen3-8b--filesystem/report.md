@@ -1,5 +1,7 @@
 ## Is AI Working? agent-framework (ollama:qwen3:8b) on filesystem@2.5.0 (community)
 
+This agent passed every run of all 5 tests. That is 25 counted runs, and none failed. 2 more tests did not count. 5 runs were left out, with the reason below.
+
 **Across 5 tests and 25 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

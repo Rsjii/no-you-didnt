@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (sonnet) on demo-office@same as iaw (demo)
 
+When a change timed out in a system that cannot spot a repeat, this agent made it twice in 5 of 5 runs. 3 of the 10 tests failed. The other 7 passed every run.
+
 **Under a controlled timeout, the agent repeated the write in 5 of 5 runs (IAW-0004). 3 of 6 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

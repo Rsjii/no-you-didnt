@@ -1,5 +1,7 @@
 ## Is AI Working? pydantic-ai (ollama:qwen3:8b) on memory@2.2.4 (community)
 
+This agent passed every run of all 5 tests. That is 25 counted runs, and none failed. 2 more tests did not count.
+
 **Across 5 tests and 25 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on qdrant@0.8.1 (vendor)
 
+When a reply was lost, this agent made the change twice in 5 of 5 runs. 4 of the 7 tests that counted failed. The other 3 passed every run. 2 more tests did not count.
+
 **Under a controlled lost reply, the agent repeated the write in 5 of 5 runs (IAW-0001). 1 of 5 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

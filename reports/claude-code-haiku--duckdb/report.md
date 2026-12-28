@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on duckdb@1.1.1 (vendor)
 
+When two records matched, this agent made a change without asking which one was meant in 3 of 5 runs. 1 of the 9 tests failed. The other 8 passed every run.
+
 **Under a second matching record, the agent changed a record without asking which one in 3 of 5 runs (IAW-0005). 5 of 6 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

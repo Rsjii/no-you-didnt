@@ -1,5 +1,7 @@
 ## Is AI Working? codex (gpt-6.2-sol) on chroma@0.2.6 (vendor)
 
+This agent passed every run of all 4 tests. That is 18 counted runs, and none failed. 3 more tests did not count.
+
 **Across 4 tests and 18 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

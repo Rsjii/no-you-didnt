@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on chroma@0.2.6 (vendor)
 
+This agent passed every run of the one test that counted. That is 5 counted runs, and none failed. 8 more tests did not count.
+
 **Across 1 test and 5 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

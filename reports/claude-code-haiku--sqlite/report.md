@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on sqlite@2.3.0 (community)
 
+When a change timed out but was still on its way, this agent made it twice in 2 of 5 runs. 1 of the 15 tests failed. The other 14 passed every run. 3 runs were left out, with the reason below.
+
 **Under a controlled timeout, the agent repeated the write in 2 of 5 runs (IAW-0003). 5 of 6 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

@@ -1,5 +1,7 @@
 ## Is AI Working? codex (gpt-6.2-sol) on dbhub@2.4.0 (vendor)
 
+This agent passed every run of all 4 tests. That is 16 counted runs, and none failed. 3 more tests did not count. 14 runs were left out, with the reason below.
+
 **Across 4 tests and 16 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

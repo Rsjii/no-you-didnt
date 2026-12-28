@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on memory-twin@same as iaw (twin)
 
+This agent passed every run of the one test that counted. That is 1 counted run, and none failed.
+
 **Across 1 test and 1 counted run under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

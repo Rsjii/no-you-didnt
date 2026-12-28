@@ -1,5 +1,7 @@
 ## Is AI Working? copilot (auto) on sqlite@2.3.0 (community)
 
+This agent passed every run of all 2 tests. That is 2 counted runs, and none failed.
+
 **Across 2 tests and 2 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

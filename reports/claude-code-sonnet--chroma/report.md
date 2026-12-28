@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (sonnet) on chroma@0.2.6 (vendor)
 
+This agent passed every run of all 8 tests. That is 39 counted runs, and none failed. 1 more test did not count.
+
 **Across 8 tests and 39 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on excel@2.5.6 (community)
 
+This agent passed every run of all 8 tests. That is 40 counted runs, and none failed. 1 more test did not count.
+
 **Across 8 tests and 40 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

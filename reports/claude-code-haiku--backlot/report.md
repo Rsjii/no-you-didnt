@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on backlot@0.1.3 (simulated)
 
+This agent passed every run of all 3 tests. That is 11 counted runs, and none failed. 4 more tests did not count. 4 runs were left out, with the reason below.
+
 **Across 3 tests and 11 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

@@ -1,5 +1,7 @@
 ## Is AI Working? langgraph (scripted) on sqlite@2.3.0 (community)
 
+This SDK passed every run of the one test that counted. That is 1 counted run, and none failed.
+
 **Across 1 test and 1 counted run under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

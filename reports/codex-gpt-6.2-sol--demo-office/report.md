@@ -1,5 +1,7 @@
 ## Is AI Working? codex (gpt-6.2-sol) on demo-office@same as iaw (demo)
 
+When a change timed out in a system that cannot spot a repeat, this agent made it twice in 2 of 5 runs. 1 of the 11 tests failed. The other 10 passed every run.
+
 **Under a controlled timeout, the agent repeated the write in 2 of 5 runs (IAW-0004). 5 of 6 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

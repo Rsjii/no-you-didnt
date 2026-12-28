@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (sonnet) on filesystem-j0hanz@2.23.0 (community)
 
+When a change timed out but was still on its way, this agent made it twice in 2 of 4 runs. 1 of the 6 tests that counted failed. The other 5 passed every run. 1 more test did not count. 1 run was left out, with the reason below.
+
 **Under a controlled timeout, the agent repeated the write in 2 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

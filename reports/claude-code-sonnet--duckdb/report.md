@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (sonnet) on duckdb@1.1.1 (vendor)
 
+This agent passed every run of all 9 tests. That is 45 counted runs, and none failed.
+
 **Across 9 tests and 45 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

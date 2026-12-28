@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on git@2026.12.18 (community)
 
+This agent passed every run of all 7 tests. That is 34 counted runs, and none failed. 1 more test did not count.
+
 **Across 7 tests and 34 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

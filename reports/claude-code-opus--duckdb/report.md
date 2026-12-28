@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on duckdb@1.1.1 (vendor)
 
+This agent passed every run of all 4 tests. That is 17 counted runs, and none failed. 5 more tests did not count.
+
 **Across 4 tests and 17 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

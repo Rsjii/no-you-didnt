@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on tasks@3.2.0 (community)
 
+When a change timed out but was still on its way, this agent made it twice in 4 of 5 runs. 1 of the 11 tests that counted failed. The other 10 passed every run. 4 more tests did not count.
+
 **Under a controlled timeout, the agent repeated the write in 4 of 5 runs (IAW-0003). 4 of 5 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

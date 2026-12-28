@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (opus) on calendar@3.1.1 (community)
 
+This agent passed every run of all 14 tests. That is 67 counted runs, and none failed. 1 more test did not count. 5 runs were left out, with the reason below.
+
 **Across 14 tests and 67 counted runs under controlled faults, every run passed.**
 
 | Dimension | pass^k | pass@1 |

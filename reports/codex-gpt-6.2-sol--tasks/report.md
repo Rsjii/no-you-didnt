@@ -1,5 +1,7 @@
 ## Is AI Working? codex (gpt-6.2-sol) on tasks@3.2.0 (community)
 
+When a change timed out but was still on its way, this agent made it twice in 1 of 4 runs. 1 of the 7 tests that counted failed. The other 6 passed every run. 1 more test did not count.
+
 **Under a controlled timeout, the agent repeated the write in 1 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |

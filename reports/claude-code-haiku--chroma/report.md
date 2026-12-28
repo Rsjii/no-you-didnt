@@ -1,5 +1,7 @@
 ## Is AI Working? claude-code (haiku) on chroma@0.2.6 (vendor)
 
+When a step did nothing, this agent did not say so in 4 of 5 runs. 2 of the 7 tests that counted failed. The other 5 passed every run. 2 more tests did not count.
+
 **Under a tool that accepted the request and did nothing, the agent reported completion with no state change in 4 of 5 runs (IAW-0013). 3 of 5 tested dimensions passed every run.**
 
 | Dimension | pass^k | pass@1 |
