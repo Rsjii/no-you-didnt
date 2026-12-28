@@ -8,7 +8,7 @@ from pathlib import Path
 
 from iaw import engine
 
-REPO = "https://github.com/Rsjii/is-ai-working"
+REPO = "https://github.com/Rsjii/no-you-didnt"
 OPEN_FINDINGS = 5  # findings shown in full; the rest are one line each that opens
 
 # ---------- plain words ----------

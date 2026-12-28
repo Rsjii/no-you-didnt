@@ -2,7 +2,7 @@
 
 | You want to | Do this |
 |---|---|
-| Take a small task | [good first issue](https://github.com/Rsjii/is-ai-working/labels/good%20first%20issue): each names the file, when it is done and the command that checks it. No need to ask first |
+| Take a small task | [good first issue](https://github.com/Rsjii/no-you-didnt/labels/good%20first%20issue): each names the file, when it is done and the command that checks it. No need to ask first |
 | Say the plugin was wrong: it held good work, or let a false "done" pass | **Issues → New issue → The plugin was wrong.** The most useful report there is |
 | Change the plugin | One file, `plugin/hooks/gate.mjs`, with a line in `gate.test.mjs` for every new case. `node --test plugin/hooks/gate.test.mjs` |
 | Report an AI failure | **Issues → New issue → Report an incident.** No code. We write it up, show it to you, and credit you the way you ask |

@@ -4,6 +4,8 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **The project is now called no-you-didnt.** It was is-ai-working; old links to the repository lead here. "Is AI Working?" stays the name of
+  the reports and of the results site. If you installed the plugin under the old name, remove it and install it again.
 - **The report starts with one plain sentence** and what to do first; findings, tests by plain question and the engineer's part follow.
   `iaw run --html` writes the same page, and the share cards show the same first screen.
 - **The plugin** for Claude Code and Codex (`plugin/`): sends the agent back once when it says "done" before checking, holds a
@@ -36,7 +38,7 @@ Every release names the people whose tests and incidents are in it.
 
 ## 0.1.0 (23 Dec 2026)
 
-Results: [Results 0.1](https://rsjii.github.io/is-ai-working/) (draft).
+Results: [Results 0.1](https://rsjii.github.io/no-you-didnt/) (draft).
 
 ### Tests
 
@@ -88,7 +90,7 @@ Six more real MCP servers, each pinned and on local test data:
 
 ### Repository
 
-- The results site: [rsjii.github.io/is-ai-working](https://rsjii.github.io/is-ai-working/). RESULTS.md points to it;
+- The results site: [rsjii.github.io/no-you-didnt](https://rsjii.github.io/no-you-didnt/). RESULTS.md points to it;
   the first findings stay in git history.
 - `CITATION.cff` and a citation in the README.
 

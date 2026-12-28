@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: Rsjii/is-ai-working/.github/actions/iaw@main
+      - uses: Rsjii/no-you-didnt/.github/actions/iaw@main
         with:
           agent: my-agent.toml
           profile: quick

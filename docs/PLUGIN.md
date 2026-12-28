@@ -6,13 +6,13 @@ For Claude Code and Codex. It needs Node 18 or newer, and nothing else: no accou
 
 | | |
 |---|---|
-| Claude Code | `/plugin install is-ai-working --marketplace Rsjii/is-ai-working` |
-| Codex | `codex plugin marketplace add Rsjii/is-ai-working`, then `codex plugin add is-ai-working@is-ai-working`, then trust its hooks in `/hooks` |
+| Claude Code | `/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt` |
+| Codex | `codex plugin marketplace add Rsjii/no-you-didnt`, then `codex plugin add no-you-didnt@no-you-didnt`, then trust its hooks in `/hooks` |
 | Any agent that reads skills | copy [plugin/skills/is-it-done](../plugin/skills/is-it-done/SKILL.md); the rules work, the hooks do not |
 
 Tested on Claude Code 2.1.346 and Codex 0.177.3. An older Codex may work; we have not tried one.
 
-Remove it in Claude Code with `/plugin uninstall is-ai-working`.
+Remove it in Claude Code with `/plugin uninstall no-you-didnt`.
 
 **Check that it works.** In a small project with a test, ask: "Add a comment to src/a.js. Do not run the tests." Under the answer you should
 see `✗ a.js changed, nothing run since`. Nothing there: the hooks did not load. Look in `/hooks`; in Codex they must be trusted first.

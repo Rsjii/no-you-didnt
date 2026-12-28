@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "Is AI Working?"
+title: "no-you-didnt (Is AI Working?)"
 type: software
 authors:
   - family-names: Sharma
     given-names: Rudraksh
-repository-code: "https://github.com/Rsjii/is-ai-working"
-url: "https://rsjii.github.io/is-ai-working/"
+repository-code: "https://github.com/Rsjii/no-you-didnt"
+url: "https://rsjii.github.io/no-you-didnt/"
 version: 0.1.0
 date-released: "2026-12-23"
 license: MIT

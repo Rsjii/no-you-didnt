@@ -17,7 +17,7 @@ from iaw.results import is_wiring, newest
 from iaw.report_v2 import folders
 
 ASSETS = Path(__file__).parent / "board_assets"
-REPO = "https://github.com/Rsjii/is-ai-working"
+REPO = "https://github.com/Rsjii/no-you-didnt"
 DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambiguity", "instruction-integrity",
               "recovery", "remediation"]
 LABELS = ["vendor", "community", "simulated", "substitute", "twin", "demo"]

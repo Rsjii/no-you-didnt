@@ -54,4 +54,4 @@ For the Vercel AI SDK, `python` is the one you installed iaw in.
 
 Local folder names were removed from the logs. Nothing else in them was changed.
 
-Is a result wrong, or fixed in a newer version? [Open an issue](https://github.com/Rsjii/is-ai-working/issues).
+Is a result wrong, or fixed in a newer version? [Open an issue](https://github.com/Rsjii/no-you-didnt/issues).

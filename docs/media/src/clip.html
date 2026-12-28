@@ -36,7 +36,7 @@ const LINES = [
 const CAPS = [[0, 'It says it’s done.', '#111'], [3.6, 'No, it didn’t.', '#c81e1e'], [9.2, 'Now it is.', '#0f6b34']]
 $('body').innerHTML = LINES.map((l) => `<div class="${l.cls ?? ''}">${l.html}</div>`).join('')
 const rows = [...$('body').children], tops = rows.map((r) => r.offsetTop + r.offsetHeight), typed = rows.map((r) => r.textContent)
-$('end').innerHTML = `<svg width="330" height="236" viewBox="-20 0 300 215">${cat({ look: -.75, down: .1, lid: .5 })}</svg><h1>Is AI Working?</h1><p>Your AI says it’s done. No, it didn’t.</p><code>/plugin install is-ai-working --marketplace Rsjii/is-ai-working</code>`
+$('end').innerHTML = `<svg width="330" height="236" viewBox="-20 0 300 215">${cat({ look: -.75, down: .1, lid: .5 })}</svg><h1>no-you-didnt</h1><p>Your AI says it’s done. No, it didn’t.</p><code>/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt</code>`
 const mix = (t, keys) => { let i = keys.findLastIndex((q) => t >= q[0]); if (i < 0) i = 0; const a = keys[Math.max(0, i - 1)][1], b = keys[i][1], e = ease((t - keys[i][0]) / .3); return a + (b - a) * e }
 window.LENGTH = 13.4
 window.draw = (t) => {

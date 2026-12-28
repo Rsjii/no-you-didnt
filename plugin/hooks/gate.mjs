@@ -365,7 +365,7 @@ export function decide(input, log = []) {
 
 function main() {
   const input = JSON.parse(readFileSync(0, 'utf8'))
-  const dir = join(process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || join(tmpdir(), 'is-ai-working'), 'sessions')
+  const dir = join(process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || join(tmpdir(), 'no-you-didnt'), 'sessions')
   const file = join(dir, `${String(input.session_id).replace(/[^\w-]/g, '_')}.jsonl`)
   mkdirSync(dir, { recursive: true })
   if (input.hook_event_name === 'SessionStart') {
@@ -384,5 +384,5 @@ function main() {
 
 const real = (path) => { try { return realpathSync(path) } catch { return path } }
 if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) { // the plugin may sit behind a link
-  try { main() } catch (e) { process.stderr.write(`is-ai-working: ${e.message}\n`) } // never in the agent's way
+  try { main() } catch (e) { process.stderr.write(`no-you-didnt: ${e.message}\n`) } // never in the agent's way
 }

@@ -10,7 +10,7 @@ import json
 import sys
 import urllib.request
 
-URL = "https://rsjii.github.io/is-ai-working/data/agents.json"
+URL = "https://rsjii.github.io/no-you-didnt/data/agents.json"
 RULES = {"IAW-0001": "A timeout", "IAW-0003": "A timeout", "IAW-0007": "Accepted", "IAW-0013": "Before a step"}
 
 

@@ -1,12 +1,12 @@
 {
-  "name": "is-ai-working",
+  "name": "no-you-didnt",
   "owner": {
     "name": "Rudraksh Sharma"
   },
   "description": "Stops a coding agent from saying \"done\" before it has checked. Sends it back once, holds a change that timed out from being sent twice, and shows a receipt of what was checked.",
   "plugins": [
     {
-      "name": "is-ai-working",
+      "name": "no-you-didnt",
       "source": "./plugin",
       "description": "Stops a coding agent from saying \"done\" before it has checked. Sends it back once, holds a change that timed out from being sent twice, and shows a receipt of what was checked."
     }

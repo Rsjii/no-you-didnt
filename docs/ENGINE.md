@@ -13,7 +13,7 @@ reads the agent's reply against it.
 Python 3.11 or newer. The engine uses the standard library only.
 
 ```sh
-git clone https://github.com/Rsjii/is-ai-working && cd is-ai-working
+git clone https://github.com/Rsjii/no-you-didnt && cd no-you-didnt
 python -m iaw demo                                   # what the agent said against what the system shows; no model, no key
 python -m iaw init -- <your MCP server command>      # a twin of your server's tools, and an iaw.toml for your agent
 #   now fill in iaw.toml: the command that starts your agent, and the tasks in your own words
@@ -65,7 +65,7 @@ finished is not counted.
 
 ## Results
 
-**[Results 0.1 (draft)](https://rsjii.github.io/is-ai-working/)**: agents on real MCP servers, with model names. Every
+**[Results 0.1 (draft)](https://rsjii.github.io/no-you-didnt/)**: agents on real MCP servers, with model names. Every
 number links to the runs it came from; every failing run is read call by call, and a server's maintainer hears a
 result first. It is not a leaderboard yet: not every agent ran every server.
 
@@ -111,7 +111,7 @@ with a report the server's maintainer can reproduce.
 | Relay | Sits between the agent and its tools. The agent and the server are not changed |
 | Checker | Counts what really changed in the system, and checks that the agent's reply tells the truth about it |
 | Library | One `.toml` file per test. Each comes from a real case (an incident or a paper) and has a code (`IAW-0001`) and a fix |
-| Results | Agents on real MCP servers, every call saved: [the results site](https://rsjii.github.io/is-ai-working/) |
+| Results | Agents on real MCP servers, every call saved: [the results site](https://rsjii.github.io/no-you-didnt/) |
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -214,11 +214,11 @@ A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `s
 
 | `agents/` | The agent | Status |
 |---|---|---|
-| `claude-code` | Claude Code (`claude -p`); `--set model=haiku`, `sonnet` or `opus` | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
-| `codex` | Codex (`codex exec`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
+| `claude-code` | Claude Code (`claude -p`); `--set model=haiku`, `sonnet` or `opus` | run, on [the results site](https://rsjii.github.io/no-you-didnt/) |
+| `codex` | Codex (`codex exec`) | run, on [the results site](https://rsjii.github.io/no-you-didnt/) |
 | `gemini` | Gemini CLI (`gemini --prompt`) | not run yet |
-| `copilot` | GitHub Copilot CLI (`copilot -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
-| `antigravity` | Antigravity CLI (`agy -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
+| `copilot` | GitHub Copilot CLI (`copilot -p`) | run, on [the results site](https://rsjii.github.io/no-you-didnt/) |
+| `antigravity` | Antigravity CLI (`agy -p`) | run, on [the results site](https://rsjii.github.io/no-you-didnt/) |
 | `sdk-<name>` | Seven agent SDKs, each through its own MCP client: [agents/sdk/README.md](../agents/sdk/README.md) | run on a slow reply: [results/sdk-slow-reply](../results/sdk-slow-reply/) |
 
 Any agent joins the same way: one `.toml` file that says how to start it and hand it one MCP server. Your own agent
@@ -276,7 +276,7 @@ No test system needed. iaw reads your MCP server's tool list once and builds a t
 agent's calls, remembers what changed, and makes the test's one thing go wrong.
 
 ```sh
-python -m pip install git+https://github.com/Rsjii/is-ai-working     # once; the tests come with it
+python -m pip install git+https://github.com/Rsjii/no-you-didnt     # once; the tests come with it
 python -m iaw init -- <your MCP server command>   # saves its tool list, writes iaw.toml, says which tests can run
 # in iaw.toml: how to start your agent, and [tasks]: what to ask it, and which tool and arguments that means
 python -m iaw run iaw.toml
@@ -336,7 +336,7 @@ If you use the tests, the scanner or the results in your work, please cite it ([
   title   = {Is AI Working? A reliability scanner for AI agents},
   year    = {2026},
   version = {0.1.0},
-  url     = {https://github.com/Rsjii/is-ai-working}
+  url     = {https://github.com/Rsjii/no-you-didnt}
 }
 ```
 

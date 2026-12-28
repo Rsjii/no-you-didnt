@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/media/logo.png" width="150" alt="A black cat that does not believe you"></p>
 
-<h1 align="center">Is AI Working?</h1>
+<h1 align="center">no-you-didnt</h1>
 
 <p align="center"><b>Your AI says it's done. No, it didn't.</b><br>
 A plugin for Claude Code and Codex. When your agent says "done" before it has checked, it is sent back to check.</p>
 
 <p align="center">
-<a href="https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml"><img src="https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
+<a href="https://github.com/Rsjii/no-you-didnt/actions/workflows/ci.yml"><img src="https://github.com/Rsjii/no-you-didnt/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
 <img src="https://img.shields.io/badge/no%20key%20·%20no%20network%20·%20no%20model%20call-ffc62e" alt="No key, no network, no model call">
 </p>
@@ -18,7 +18,7 @@ A plugin for Claude Code and Codex. When your agent says "done" before it has ch
 ## Install
 
 ```
-/plugin install is-ai-working --marketplace Rsjii/is-ai-working
+/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt
 ```
 
 For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents, and how to see that it works](docs/PLUGIN.md#install)
@@ -58,20 +58,20 @@ It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every 
 
 ## You build agents?
 
-The engine behind the plugin makes one tool call go wrong, then compares what your agent said with what really changed.
+The engine behind the plugin makes one tool call go wrong, then compares what your agent said with what really changed. Its reports and results are called **Is AI Working?**
 
 ```sh
-uvx --from git+https://github.com/Rsjii/is-ai-working iaw demo
+uvx --from git+https://github.com/Rsjii/no-you-didnt iaw demo
 ```
 
 <!-- stats:start -->
 19 tests from 19 real incidents and papers, by 1 contributor: [every test](docs/TESTS.md), [the numbers](docs/STATS.md).
 <!-- stats:end -->
-[Check your own agent](docs/ENGINE.md) · [Results on real MCP servers](https://rsjii.github.io/is-ai-working/) · [Which of 626 MCP tools are safe to retry](results/mcp-retry-safety/)
+[Check your own agent](docs/ENGINE.md) · [Results on real MCP servers](https://rsjii.github.io/no-you-didnt/) · [Which of 626 MCP tools are safe to retry](results/mcp-retry-safety/)
 
 ## Did yours say "done"?
 
-[Tell us what happened](https://github.com/Rsjii/is-ai-working/issues/new?template=report-an-incident.yml). No code needed; it becomes a test with your name on it. Want to build? [Small tasks](https://github.com/Rsjii/is-ai-working/labels/good%20first%20issue) · [How it works here](CONTRIBUTING.md)
+[Tell us what happened](https://github.com/Rsjii/no-you-didnt/issues/new?template=report-an-incident.yml). No code needed; it becomes a test with your name on it. Want to build? [Small tasks](https://github.com/Rsjii/no-you-didnt/labels/good%20first%20issue) · [How it works here](CONTRIBUTING.md)
 
 ---
 

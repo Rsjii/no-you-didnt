@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "is-ai-working"
+name = "no-you-didnt"
 dynamic = ["version"]
 description = "Your AI says it's done. Did it happen? Real agent failures as tests, run on your own agent."
 readme = "README.md"
@@ -20,7 +20,7 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/Rsjii/is-ai-working"
+Source = "https://github.com/Rsjii/no-you-didnt"
 
 [project.scripts]
 iaw = "iaw.__main__:main"
