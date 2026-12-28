@@ -1,0 +1,27 @@
+name: The plugin was wrong
+description: It sent back good work, held a safe retry, or let a false "done" pass. About 3 minutes.
+title: "Plugin: "
+labels: [plugin]
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Leave out private code, names and keys.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What did it do?
+      options:
+        - Sent my agent back although the work was checked
+        - Held a second try that was safe
+        - Let the agent say "done" when it was not
+        - The receipt was wrong
+        - Something else
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: "What did the agent do, in order?", description: "For example: edited a.ts, ran `just test`, said done. The receipt line helps."}
+    validations: {required: true}
+  - type: input
+    id: agent
+    attributes: {label: "Agent, version and system", placeholder: "Claude Code 2.1.346, Windows 11"}
+    validations: {required: true}
