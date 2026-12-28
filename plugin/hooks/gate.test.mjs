@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { command, decide, identity, projectCheck, role } from './gate.mjs'
+import { command, decide, identity, projectCheck, role, verdict } from './gate.mjs'
 
 /** Plays events through the gate and returns the last answer. */
 function play(...events) {
@@ -137,6 +137,27 @@ test('Codex: a patch, a failed test in the output, an MCP error result', () => {
   assert.equal(held(play(prompt, lost, before('refund', refund, codex))), 'deny')
 })
 
+test('reads the summary of the common test tools', () => {
+  const good = {
+    node: '✔ a printed receipt adds up (166.3ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0\nℹ cancelled 0', // called a failure in a real session
+    tap: '# tests 3\n# pass 3\n# fail 0', jest: 'PASS src/a.test.js\nTests:       9 passed, 9 total', vitest: ' Test Files  2 passed (2)\n      Tests  7 passed (7)',
+    pytest: '....\n4 passed in 0.12s', unittest: 'Ran 31 tests in 1.2s\n\nOK', cargo: 'test result: ok. 5 passed; 0 failed; 0 ignored',
+    go: 'ok  \texample.com/a\t0.012s', eslint: '✖ 0 problems (0 errors, 0 warnings)', dotnet: 'Passed!  - Failed:     0, Passed:     3',
+  }
+  const bad = {
+    node: '✖ formats (3.3ms)\nℹ tests 3\nℹ pass 2\nℹ fail 1', jest: 'FAIL src/a.test.js\nTests:       1 failed, 8 passed, 9 total', vitest: '      Tests  1 failed | 6 passed (7)',
+    pytest: 'FAILED test_a.py::test_x - assert 1 == 2\n1 failed, 3 passed in 0.2s', unittest: 'Ran 3 tests in 0.01s\n\nFAILED (failures=1)', cargo: 'test result: FAILED. 4 passed; 1 failed',
+    rustc: 'error[E0308]: mismatched types', go: '--- FAIL: TestA (0.00s)\nFAIL\texample.com/a\t0.01s', eslint: '✖ 2 problems (2 errors, 0 warnings)', tsc: 'src/a.ts(1,7): error TS2322: no',
+    dotnet: 'Failed!  - Failed:     1, Passed:     3',
+  }
+  for (const [tool, out] of Object.entries(good)) assert.notEqual(verdict(out), false, `good ${tool}`)
+  for (const [tool, out] of Object.entries(bad)) assert.equal(verdict(out), false, `bad ${tool}`)
+  for (const tool of ['node', 'tap', 'jest', 'vitest', 'pytest', 'unittest', 'cargo', 'go']) assert.equal(verdict(good[tool]), true, `good ${tool}`)
+  assert.equal(verdict('✔ reports 2 errors (1ms)\nok 2 - 3 failed logins lock the account\nℹ pass 2\nℹ fail 0'), true)
+  assert.equal(verdict('compiling...'), null)
+  assert.match(play(prompt, edit(), bash('npm test 2>&1 | tail -12', good.node), stop()).systemMessage, /✓ npm test passed/)
+})
+
 test('reads and changes', () => {
   for (const t of ['get_order', 'searchIssues', 'browser_navigate', 'notion-search', 'list_comments']) assert.equal(role(`mcp__x__${t}`), 'read', t)
   for (const t of ['create_issue', 'browser_click', 'get_or_create', 'search_replace', 'refund']) assert.equal(role(`mcp__x__${t}`), 'change', t)
@@ -151,6 +172,13 @@ test('shell commands: a check, a run, only looking', () => {
   assert.deepEqual(command('cat package.json | grep "npm test"'), { check: '', ran: false, alone: false })
   assert.deepEqual(command("cat > a.txt <<'EOF'\nnpm test\nEOF"), { check: '', ran: false, alone: false })
   assert.deepEqual(command('ls; git status && echo npm test'), { check: '', ran: false, alone: false })
+  assert.equal(command('"C:\\Windows\\powershell.exe" -Command \'npm.cmd test\'').check, 'npm test') // Codex on Windows
+  assert.equal(command('"C:\\Windows\\powershell.exe" -Command "Get-Content a.js; npm test"').check, 'npm test')
+  assert.deepEqual(command('"C:\\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -Command "npm.cmd test"'), { check: 'npm test', ran: true, alone: true })
+  assert.deepEqual(command('"C:\\Windows\\powershell.exe" -Command "Get-Content a.js"'), { check: '', ran: false, alone: false })
+  const codex = { turn_id: 't' }, wrapped = '"C:\\Windows\\powershell.exe" -Command \'npm.cmd test\''
+  assert.match(play(prompt, edit(), bash(wrapped, '# pass 3\n# fail 0', codex), stop('Done.', codex)).systemMessage, /✓ npm test passed/)
+  assert.equal(play(prompt, edit(), bash(wrapped, '# pass 2\n# fail 1', codex), stop('Done.', codex)).decision, 'block')
   assert.deepEqual(command('& "C:/x/python.exe" run.py'), { check: '', ran: true, alone: true })
 })
 

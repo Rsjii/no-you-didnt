@@ -48,8 +48,16 @@ const LOOKS = words('ls cat head tail sed awk grep rg find fd git gh echo printf
 const UNCLEAR = /time[ds]?[ -]?out|ETIMEDOUT|ECONNRESET|ECONNABORTED|EPIPE|socket hang up|connection (was )?(closed|reset|lost|aborted)|(bad|proxy) gateway|gateway time|transport closed|status(?: code)?:? ?(408|502|504|524)\b/i
 const NOT_STARTED = /nothing was done|not sent|ECONNREFUSED|connection refused|ENOTFOUND/i
 const ACCEPTED = /\b(status|state)\W{1,6}(accepted|queued|pending|processing|submitted|in[_ ]progress)\b|^\W*(request |your request was )?(accepted|queued)\b/i
-const FAILED = /\b[1-9]\d* (tests? |specs? )?(failed|failing|failures?|errors?)\b|^\W*(fail [1-9]|FAILED\b|FAIL\b(?!: \d)|not ok\b)|error: test failed|exit(ed with)? code:? ?[1-9]/im
-const PASSED = /\b\d+ (tests? |specs? )?(passed|passing)\b|^\W*(pass [1-9]|OK\b|PASS\b)|\b0 (failed|failures|errors|problems)\b|test result: ok|all checks passed|exit(ed with)? code:? ?0\b/im
+// How test tools say it: "fail 0" and "0 errors" are good news with a bad word in them, and so is a passed test named "reports 2 errors".
+const FAILED = /\b[1-9]\d* (tests? |specs? |test suites? )?(failed|failing|failures?|errors?|problems?)\b|^\W*fail [1-9]|test result: FAILED|error(\[E\d+\]| TS\d+)|could not compile|exit(ed with)? code:? ?[1-9]/im
+const FAILED_LINE = /^\W*(FAILED|FAIL)\b(?!:? \d)|^not ok\b|\bFailed: +[1-9]/m // capitals only
+const PASSED = /\b\d+ (tests? |specs? |test suites? )?(passed|passing)\b|^\W*pass [1-9]|^\W*OK\b|^ok\s|^PASS\b|\b(0|no) (failed|failures|errors|problems)\b|test result: ok|(all checks|build) (passed|succeeded)|exit(ed with)? code:? ?0\b/im
+const PASSED_TEST = /^\s*([✔✓√]|ok \d).*$/gm
+/** true, false, or null when the output does not say. */
+export const verdict = (out) => {
+  const rest = out.replace(PASSED_TEST, '')
+  return FAILED.test(rest) || FAILED_LINE.test(rest) ? false : PASSED.test(out) ? true : null
+}
 const KEYS = /idempot|dedup|client_?token|request_?id/i
 
 // What the agent may say instead of checking. "I did not run it" passes only when the project has no check of its own,
@@ -96,7 +104,9 @@ export function identity(tool, input = {}) {
 /** {check, ran, alone}: the check a shell command runs ("npm test"), whether it runs anything at all, and whether its exit
  * code belongs to that one step ("cd web && npm test"; not "npm test | tail", not "npm test; grep x y"). */
 export function command(cmd = '') {
-  const bare = cmd.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""')
+  // Codex on Windows wraps every command in powershell -Command "..." and calls npm.cmd
+  const inner = cmd.match(/^"?[^"]*\b(?:powershell|pwsh)(?:\.exe)?"? (?:-\w+ (?:\w+ )?)*?-Command (['"])([\s\S]*)\1\s*$/i)?.[2] ?? cmd
+  const bare = inner.replace(/\b(npm|npx|pnpm|yarn|tsc|eslint|vitest|jest)\.(cmd|exe|ps1)\b/gi, '$1').replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""')
   const steps = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else)\s+|\w+=\S*\s+)+/, ''))
     .filter((s) => s && !/^[#)}]/.test(s) && !LOOKS.has(s.split(/\s/)[0].toLowerCase()))
   const check = steps.map((s) => s.match(CHECK)).find(Boolean)
@@ -119,8 +129,7 @@ export function note(input) {
     // true, false, or null when nobody can tell: a "failed" that belongs to another step must not send good work back.
     // Codex does not pass the exit code on, so there the output is read.
     const shown = ('turn_id' in input ? reply : reply.replace(/^Exit code \d+\n?/, '')).slice(-4000)
-    const seen = FAILED.test(shown) ? false : PASSED.test(shown) ? true : null
-    const ok = !check ? !failed : alone && !('turn_id' in input) ? !failed : seen
+    const ok = !check ? !failed : alone && !('turn_id' in input) ? !failed : verdict(shown)
     return [{ k: 'run', check, ok }]
   }
   if (['Edit', 'Write', 'NotebookEdit', 'apply_patch'].includes(tool)) {
