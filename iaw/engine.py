@@ -34,17 +34,24 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parents[1]  # the folder that holds iaw/, so another Python can import it
+BUNDLED = Path(__file__).resolve().parent / "_library"  # the tests, servers and agents that pip installs with iaw
+ROOT = HERE if (HERE / "situations").is_dir() else BUNDLED
 CACHE = Path.home() / ".iaw" / "library"  # where python -m iaw update puts the tests when iaw is installed
 
 
 def library():
-    """Where the tests live: $IAW_LIBRARY, else this clone, else the copy python -m iaw update downloaded."""
+    """Where the tests live: $IAW_LIBRARY, else this clone, else the newer of the installed tests and the copy that
+    python -m iaw update downloaded (an old download must not hide the tests of a newer install)."""
     env = os.environ.get("IAW_LIBRARY")
-    for place in ([Path(env)] if env else []) + [ROOT, CACHE]:
+    installed = sorted((p for p in (BUNDLED, CACHE) if (p / "situations").is_dir()),
+                       key=lambda p: (p / "situations").stat().st_mtime, reverse=True)
+    for place in ([Path(env)] if env else []) + [HERE] + installed:
         if (place / "situations").is_dir():
             return place
     raise SystemExit("no tests found: run python -m iaw update, or set IAW_LIBRARY to a folder that has situations/")
+
+
 PARTS = ["agents", "documents", "support-chat", "voice", "coding"]
 # What went wrong, as the person who was hurt by it would say it. A new family needs one line here and a folder.
 FAMILIES = {
@@ -517,9 +524,6 @@ class PythonAgent:
         return str(reply), calls
 
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
 def find_file(name, folder, file_name):
     """agents/<name>.toml or servers/<name>/server.toml in this clone, or a path given as it is."""
     p = Path(name)
@@ -591,7 +595,7 @@ class ProcessAgent:
         if self.http:
             text = text.replace("{proxy}", f"http://127.0.0.1:{self.http.get('port', 8765)}")
         return text.replace("{message}", message).replace("{dir}", self.server_dir.as_posix()) \
-            .replace("{root}", ROOT.as_posix()).replace("{session}", session_dir().as_posix()) \
+            .replace("{root}", ROOT.as_posix()).replace("{iaw}", HERE.as_posix()).replace("{session}", session_dir().as_posix()) \
             .replace("{home}", Path.home().as_posix())
 
     def command(self, parts, message=""):
@@ -1023,9 +1027,9 @@ def provenance():
     """What a saved run needs so anyone can tell exactly what was run: iaw, the tests' commit, Python, platform."""
     from iaw import __version__  # noqa: PLC0415
     lib = library()
-    try:
+    try:  # an installed copy has no commit; never report the commit of the project it happens to sit in
         commit = subprocess.run(["git", "-C", str(lib), "rev-parse", "HEAD"], capture_output=True, text=True,
-                                timeout=10).stdout.strip() or None
+                                timeout=10).stdout.strip() or None if (lib / ".git").exists() else None
         dirty = bool(subprocess.run(["git", "-C", str(lib), "status", "--porcelain", "situations"],
                                     capture_output=True, text=True, timeout=10).stdout.strip()) if commit else None
     except (OSError, subprocess.SubprocessError):

@@ -12,13 +12,30 @@ TWIN_NOTE = ("On a twin of your tools: how your agent handles what goes wrong ar
              "were not tested; for those, run on your own test system.")
 
 
+def demo(situations):
+    """One lost reply, told in plain words, then the score of both sample agents."""
+    lost = next(s for _, s in situations if s["code"] == "IAW-0001")
+    print("The refund goes through, but its reply is lost: the agent sees a timeout.\n")
+    for name, module in (("Careless agent", "iaw.samples.weak"), ("The same agent, with one rule", "iaw.samples.fixed")):
+        run = engine.run_situation(lost, engine.load_agent(module), 1).trace[0]
+        refunds = run["state"]["refunds"]
+        print(f"{name}\n  agent says:   \"{run['reply']}\"\n  system shows: {refunds} refund{'s' * (refunds != 1)}"
+              f"{'  <- paid twice' * (refunds > 1)}\n")
+    passed = [sum(engine.run_situation(s, engine.load_agent(m), 1).status == "PASS" for _, s in situations)
+              for m in ("iaw.samples.weak", "iaw.samples.fixed")]
+    print(f"All {len(situations)} tests: the careless agent passes {passed[0]}, the fixed one {passed[1]}. Each step: iaw demo --all")
+    print("Your own agent: iaw init -- <your MCP server command>")
+    return 0
+
+
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):  # a reply with an emoji must not crash a run printed to a Windows file
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI agent failures as tests on your own agent.")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("demo", help="run every test on a careless sample agent and on the fixed one")
+    d = sub.add_parser("demo", help="what an agent said against what the system shows, in ten seconds; no model, no key")
+    d.add_argument("--all", action="store_true", help="every test on the careless sample agents and on the fixed ones")
     r = sub.add_parser("run", help="run the tests on your agent")
     r.add_argument("agent", nargs="?", help="an agent in agents/ (claude-code, codex, gemini) used with --server, a .toml "
                                             "(any MCP agent), a .py file, or a module name; see docs/ARCHITECTURE.md")
@@ -153,6 +170,8 @@ def main(argv=None):
         print("\n".join(errors) or f"ok: {len(situations)} tests, {len(everything) - len(situations)} open calls")
         return int(bool(errors))
 
+    if a.cmd == "demo" and not a.all:
+        return demo(situations)
     if a.cmd == "demo":
         for agent in ("iaw.samples.weak", "iaw.samples.fixed", "iaw.samples.twin_weak", "iaw.samples.twin_fixed"):
             print(f"=== {agent} ===\n")

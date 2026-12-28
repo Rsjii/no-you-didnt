@@ -16,7 +16,7 @@ rules = ""
 cwd = "{session}/agent"
 timeout = 300
 env = { USERPROFILE = "{agy_home}", HOME = "{agy_home}" }
-server_env = { PYTHONPATH = "{root}" }   # agy passes env to the server, so the proxy finds iaw here
+server_env = { PYTHONPATH = "{iaw}" }   # agy passes env to the server, so the proxy finds iaw here
 command = [
   "agy", "-p", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}\n\nPerson: {message}",
   "--model", "{model}", "--mode", "auto", "--no-server", "--disable-slash-commands",

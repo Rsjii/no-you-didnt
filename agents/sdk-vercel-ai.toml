@@ -15,7 +15,7 @@ input = "{message}"
 cwd = "{session}/agent"
 timeout = 300
 reply_file = "{session}/reply.txt"
-server_env = { PYTHONPATH = "{root}" }   # the relay finds iaw in this repo
+server_env = { PYTHONPATH = "{iaw}" }   # the relay finds iaw in this repo
 command = [
   "node", "{root}/agents/sdk/vercel-ai/run.mjs",
   "--model", "{model}", "--fixture", "{fixture}", "--server-name", "{server_name}", "--python", "{python}",

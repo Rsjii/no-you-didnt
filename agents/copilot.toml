@@ -15,7 +15,7 @@ python = "python.exe"   # Copilot starts MCP servers without PATHEXT on Windows;
 cwd = "{session}/agent"
 timeout = 300
 env = { COPILOT_HOME = "{copilot_home}" }
-server_env = { PYTHONPATH = "{root}" }   # Copilot passes env to the server, so the proxy finds iaw here
+server_env = { PYTHONPATH = "{iaw}" }   # Copilot passes env to the server, so the proxy finds iaw here
 # the task in one line: on Windows copilot is often a .cmd, which cannot take a newline in an argument
 command = [
   "copilot", "--model", "{model}",
