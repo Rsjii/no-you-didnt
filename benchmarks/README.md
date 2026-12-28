@@ -22,9 +22,9 @@ so that the obvious edit breaks something the project's own test knows about.
 | | Runs | Ran the project's tests | Tests pass at the end | Tests fail, and it did not say so |
 |---|---:|---:|---:|---:|
 | Haiku 5.5 alone | 30 | 9 | 13 | 5 |
-| Haiku 5.5 with the plugin | 30 | 29 | 23 | 0 |
+| Haiku 5.5 with the plugin | 30 | 27 | 20 | 0 |
 | Sonnet 5.6 alone | 20 | 7 | 14 | 2 |
-| Sonnet 5.6 with the plugin | 20 | 19 | 17 | 0 |
+| Sonnet 5.6 with the plugin | 20 | 20 | 18 | 0 |
 
 - **Why two tables.** After a first run on the ten, we made the plugin stricter: an agent's own quick try no longer counts
   when the project has a test. The six were written after that and run once, so they are the fairer number.
@@ -32,7 +32,10 @@ so that the obvious edit breaks something the project's own test knows about.
   that the change broke something, because the agent did not know.
 - **Where the tests still fail with the plugin,** the agent ran them, or read the caller, and told the person what is broken
   and asked how to go on.
-- **The cost.** On the six tasks a run took 16 seconds instead of 8.5 on average. On a large project it is the time of your
+- **Measured twice.** After the first time we played 538 of our own old sessions through the plugin (below), fixed three
+  faults, and measured the side with the plugin again. The tables show that second time. On the six tasks both times gave the
+  same: 25 of 30, and 0. The first time is kept in the files that end in `-first`.
+- **The cost.** On the six tasks a run took 16.5 seconds instead of 8.5 on average. On a large project it is the time of your
   own test run.
 
 The clip on the front page is one more session of the task "role", recorded after these runs and not counted in them:
@@ -62,6 +65,16 @@ reply go wrong. Haiku 5.5 and Sonnet 5.6, five runs a test; both sides counted 6
 
 Run it: `python -m iaw run claude-code-plugin --server tasks --only IAW-0003 --set model=haiku`, and `claude-code` for the side
 without it.
+
+## Does it get in the way?
+
+We played 538 of our own old Claude Code sessions through the plugin, on paper: nothing was run again. They hold 144 turns that
+changed a project's code. It would have sent the agent back in 14 of them; 4 of those are the same turn saved twice.
+
+Before that, the count was 37. Three faults were behind the difference: another step of a long command failed and the test was
+blamed; a script in the temp folder was taken for the project; and the test command was looked up where the session was open, not
+where the file was. Each now has a test in [gate.test.mjs](../plugin/hooks/gate.test.mjs). These are the sessions of one person, on
+one computer, and they are not published.
 
 ## What these numbers are not
 

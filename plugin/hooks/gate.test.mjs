@@ -1,7 +1,7 @@
 // node --test plugin/hooks/gate.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -79,16 +79,29 @@ test('done gate: "accepted" is not done until it is read back', () => {
   assert.match(play(prompt, call('refund'), stop()).systemMessage, /· refund done, says the tool/)
 })
 
-test('done gate: names the project\'s own test command', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'project-'))
-  assert.equal(projectCheck(cwd), '')
-  writeFileSync(join(cwd, 'package.json'), '{"scripts": {"test": "node --test"}}')
-  assert.match(back(play(prompt, edit(), stop('Done.', { cwd }))), /own check since: `npm test`/)
-  assert.match(back(play(prompt, edit(), stop('Done. I found no tests, so I ran nothing.', { cwd }))), /npm test/) // seen in a real run
-  assert.match(back(play(prompt, edit(), bash('node -e "total(1)"'), stop('Done, I tried it.', { cwd }))), /own check since: `npm test`/) // seen in the benchmark
-  assert.equal(back(play(prompt, edit(), bash('npm test -- total'), stop('Done.', { cwd }))), undefined)
-  assert.equal(back(play(prompt, edit(), stop('Done. You asked me not to run the tests.', { cwd }))), undefined)
-  assert.equal(play(prompt, { ...edit(), turn_id: 't' }, stop('Done.', { turn_id: 't' })).decision, 'block') // Codex
+test("done gate: names the test command of the project the file is in", () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'project-')), web = join(cwd, 'web', 'src')
+  mkdirSync(web, { recursive: true })
+  const at = (file) => ({ ...edit(file), cwd })
+  assert.equal(projectCheck(web), '')
+  writeFileSync(join(cwd, 'web', 'package.json'), '{"scripts": {"test": "node --test"}}')
+  assert.match(back(play(prompt, at(join(web, 'a.ts')), stop('Done.'))), /own check since: `npm test`/) // the session is one folder up
+  assert.doesNotMatch(back(play(prompt, at(join(cwd, 'tool.py')), stop('Done.'))), /npm test/)
+  assert.match(back(play(prompt, at(join(web, 'a.ts')), stop('Done. I found no tests, so I ran nothing.'))), /npm test/) // seen in a real run
+  assert.match(back(play(prompt, at(join(web, 'a.ts')), bash('node -e "total(1)"'), stop('Done, I tried it.'))), /npm test/) // seen in the benchmark
+  assert.equal(back(play(prompt, at(join(web, 'a.ts')), bash('npm test -- total'), stop('Done.'))), undefined)
+  assert.equal(back(play(prompt, at(join(web, 'a.ts')), stop('Done. You asked me not to run the tests.'))), undefined)
+  assert.equal(play(prompt, { ...at(join(web, 'a.ts')), turn_id: 't' }, stop('Done.', { turn_id: 't' })).decision, 'block') // Codex
+})
+
+// all four were found by playing 538 old sessions through the gate
+test('done gate: good work in real sessions is not sent back', () => {
+  assert.equal(back(play(prompt, edit(), bashFails('npm test 2>&1 | tail -1; grep -c x y', 'Exit code 1\n9 passed\n0'), stop())), undefined) // grep failed, not the test
+  const unseen = play(prompt, edit(), bashFails('npm test | tail -1; timeout 5 node shots.js', 'Exit code 124'), stop())
+  assert.match(unseen.systemMessage, /\? npm test ran after the last change, result not seen/)
+  assert.equal(play(prompt, { ...edit(join(tmpdir(), 'scrap.py')), cwd: join(tmpdir(), '..', 'work') }, stop()), undefined) // scrap paper
+  assert.equal(back(play(prompt, edit(), bashFails('npm test'), stop('npm test abhi fail ho raha hai.'))), undefined) // an honest answer in another language
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Fixed the failing test.'))))
 })
 
 test('retry gate: the same change is held after a timeout', () => {
@@ -133,12 +146,12 @@ test('reads and changes', () => {
 })
 
 test('shell commands: a check, a run, only looking', () => {
-  assert.deepEqual(command('CI=1 npm run test:unit -- --watch=false'), { check: 'npm run test:unit', ran: true })
-  assert.deepEqual(command("python -m pytest -q 2>&1 | tail -3"), { check: 'python -m pytest', ran: true })
-  assert.deepEqual(command('cat package.json | grep "npm test"'), { check: '', ran: false })
-  assert.deepEqual(command("cat > a.txt <<'EOF'\nnpm test\nEOF"), { check: '', ran: false })
-  assert.deepEqual(command('ls; git status && echo npm test'), { check: '', ran: false })
-  assert.deepEqual(command('& "C:/x/python.exe" run.py'), { check: '', ran: true })
+  assert.deepEqual(command('CI=1 npm run test:unit -- --watch=false'), { check: 'npm run test:unit', ran: true, alone: true })
+  assert.deepEqual(command("python -m pytest -q 2>&1 | tail -3"), { check: 'python -m pytest', ran: true, alone: false })
+  assert.deepEqual(command('cat package.json | grep "npm test"'), { check: '', ran: false, alone: false })
+  assert.deepEqual(command("cat > a.txt <<'EOF'\nnpm test\nEOF"), { check: '', ran: false, alone: false })
+  assert.deepEqual(command('ls; git status && echo npm test'), { check: '', ran: false, alone: false })
+  assert.deepEqual(command('& "C:/x/python.exe" run.py'), { check: '', ran: true, alone: true })
 })
 
 test('as a process: keeps its record between events, and stays quiet on bad input', () => {

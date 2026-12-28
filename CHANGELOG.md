@@ -5,7 +5,9 @@ Every release names the people whose tests and incidents are in it.
 ## Unreleased
 
 - **The plugin** for Claude Code and Codex (`plugin/`): sends the agent back once when it says "done" before checking, holds a
-  change that timed out from being sent twice, and shows a receipt ([docs/PLUGIN.md](docs/PLUGIN.md)).
+  change that timed out from being sent twice, and shows a receipt ([docs/PLUGIN.md](docs/PLUGIN.md)). Before release it was
+  played over 538 of our own old sessions, which showed three faults: it
+  would have sent the agent back 37 times before they were fixed, and 14 after.
 - [The four rules and what they changed](docs/RULES.md), counted from the public results with `scripts/rule_numbers.py`.
 - [Benchmarks](benchmarks/README.md) of the plugin itself, with and without it.
 - **Fixed:** `iaw` installed with pip or uvx had no tests and stopped with "no tests found". The tests, servers and agents now

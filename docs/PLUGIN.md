@@ -23,6 +23,9 @@ a change times out and is sent again          RETRY GATE: held
 the agent stops                               RECEIPT: what was checked, what was not
 ```
 
+When a check ran together with other steps (`npm test | tail -1; grep x y`) and nobody can tell which of them failed, it is not
+called a failure: the receipt says `? npm test ran after the last change, result not seen`.
+
 `✓` checked · `✗` failed or not checked · `?` not certain · `·` only the tool's word for it.
 
 **Done gate.** The agent is sent back when it stops and
@@ -30,6 +33,9 @@ the agent stops                               RECEIPT: what was checked, what wa
 - it changed code and did not run the project's own test, build or lint since (in a project without one: ran nothing at all),
 - the last check failed and its message does not say so,
 - a change was only "accepted", or timed out, and it never read the record.
+
+"The project" is the one the changed file is in, so a session open one folder up still gets the right command. A script the agent
+writes for itself in the temp folder does not count.
 
 Once per turn. After that the agent may stop, and the receipt says what is still open. A question to you, plan mode, work
 still running in the background and edits to notes (`.md`, `.txt`, `.json`) never trigger it.

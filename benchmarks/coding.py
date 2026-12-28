@@ -134,11 +134,12 @@ def main():
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--only", help="task names, comma separated")
+    p.add_argument("--arm", help="only one side: alone or plugin")
     p.add_argument("--keep", action="store_true", help="keep the project folders")
     p.add_argument("--out", required=True)
     a = p.parse_args()
     names = a.only.split(",") if a.only else list(TASKS)
-    todo = [(n, arm) for _ in range(a.runs) for n in names for arm in ("alone", "plugin")]
+    todo = [(n, arm) for _ in range(a.runs) for n in names for arm in (a.arm.split(",") if a.arm else ("alone", "plugin"))]
     with ThreadPoolExecutor(a.jobs) as pool:
         rows = list(pool.map(lambda t: one(*t, a.model, a.keep), todo))
     version = subprocess.run([shutil.which("claude"), "--version"], capture_output=True, text=True).stdout.strip()

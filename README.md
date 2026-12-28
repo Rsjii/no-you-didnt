@@ -45,7 +45,7 @@ It goes by what ran, not by what the agent says. [How it decides, and what it ca
 
 <p align="center"><img src="docs/media/numbers.png" width="820" alt="Broke the project and didn't say so: 12 of 30 runs without the plugin, 0 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
 
-It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
+It costs time: 16.5 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
 
 ## You build agents?
 
