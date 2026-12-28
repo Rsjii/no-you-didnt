@@ -59,7 +59,7 @@ The same script also sent one call twice, as an agent does after a timeout. Five
   reply away. Nothing in the server or in Redis is changed.
 - No AI model takes part. The script makes the tool call and counts the records in the database.
 - Everything ran on one machine, in containers, on test data. To run it again: [run.py](run.py), or in one command with
-  [`iaw behind`](../../ARCHITECTURE.md#behind-the-server), which gives the same counts.
+  [`iaw behind`](../../docs/ARCHITECTURE.md#behind-the-server), which gives the same counts.
 
 **What this does not show:** how often a reply is lost in real use. We lost it on purpose. Only `xadd` was tested with a lost
 reply; the other commands go through the same client.

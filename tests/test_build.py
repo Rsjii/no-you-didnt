@@ -16,8 +16,9 @@ class Build(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         for name in ("situations", "incidents", "fixes", "profiles"):
             shutil.copytree(ROOT / name, self.root / name)
-        for name in ("README.md", "TESTS.md", "STATS.md", "index.json"):
-            shutil.copy(ROOT / name, self.root)
+        (self.root / "docs").mkdir()
+        for name in ("README.md", "docs/TESTS.md", "docs/STATS.md", "index.json"):
+            shutil.copy(ROOT / name, self.root / name)
 
     def test_repo_is_valid_and_current(self):
         self.assertEqual(b.build(check=True), [])
@@ -37,7 +38,7 @@ class Build(unittest.TestCase):
                         .replace('code = "IAW-0002"', 'code = "IAW-0999"'), encoding="utf-8")
         self.assertTrue(any("out of date" in e for e in b.build(self.root, check=True)))
         self.assertEqual(b.build(self.root), [])
-        self.assertIn("IAW-0999", (self.root / "TESTS.md").read_text(encoding="utf-8"))
+        self.assertIn("IAW-0999", (self.root / "docs" / "TESTS.md").read_text(encoding="utf-8"))
         self.assertIn("IAW-0999", [t["code"] for t in json.loads((self.root / "index.json").read_text(encoding="utf-8"))])
         self.assertNotIn("IAW-0999", (self.root / "README.md").read_text(encoding="utf-8"))  # numbers only, no list
 

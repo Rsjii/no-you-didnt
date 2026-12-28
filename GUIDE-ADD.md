@@ -32,7 +32,7 @@ None fits? Open an issue first: a new family is a short discussion, not a surpri
 cp situations/_TEMPLATE.toml situations/agents/duplicate-action/lost-reply-double-action.toml
 ```
 
-Fill in `id` (its folder and file name), the next free `code` (look at [TESTS.md](TESTS.md); `validate` refuses a
+Fill in `id` (its folder and file name), the next free `code` (look at [TESTS.md](docs/TESTS.md); `validate` refuses a
 taken one), `title`, `family`, `severity`, `source`, `message`, `fix` (what the agent should do) and `author`. If the
 system behind the agent has its own part of the fix, add `fix_server`; if the failure has a name in Berkeley MAST or
 the OWASP Top 10 for LLM applications, add it to `maps_to`.
@@ -106,7 +106,7 @@ the wrong call) is fixed in iaw, not counted against the agent.
 ## 7. Open the pull request
 
 One test per pull request. Say where it comes from and paste the output of the commands above. Two people other than
-you review the right answer ([GUIDE-REVIEW.md](GUIDE-REVIEW.md)) and add their names to `reviewed_by`. Your name goes
+you review the right answer ([GUIDE-REVIEW.md](docs/GUIDE-REVIEW.md)) and add their names to `reviewed_by`. Your name goes
 in the release notes.
 
 ## Rules

@@ -229,7 +229,7 @@ such a run says nothing about the agent, and a "change nothing" test would other
 
 `servers/<name>/` are real MCP servers, not twins, and `agents/<name>.toml` the agents that run on them
 (`python -m iaw run claude-code --server calendar`). Every server, its version and its test data: the table in
-[README.md](README.md#real-mcp-servers).
+[README.md](ENGINE.md#real-mcp-servers).
 Each folder's `system.py` writes the test data before a run (`[reset]`) and counts what really changed after it
 (`[state]`). The server runs as it would for anyone; only the one faulted call is changed by the relay. Profile `real`
 holds the tests that judge an agent on a server iaw does not control (IAW-0002, 0004 and 0009 need a system iaw
@@ -238,9 +238,9 @@ run where the agent never reads such records is not counted.
 
 ## Running a matrix
 
-Copy [examples/matrix.example.toml](examples/matrix.example.toml) to a private folder. Install iaw in the active venv
+Copy [examples/matrix.example.toml](../examples/matrix.example.toml) to a private folder. Install iaw in the active venv
 (`python -m pip install -e .`) and set up each agent and server first. See the server's `server.toml` and
-[SDK setup](agents/sdk/README.md). Use local test data only.
+[SDK setup](../agents/sdk/README.md). Use local test data only.
 
 ```sh
 python scripts/matrix.py --matrix ../matrix.toml --out ../runs --dry-run

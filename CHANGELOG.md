@@ -4,6 +4,16 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **The plugin** for Claude Code and Codex (`plugin/`): sends the agent back once when it says "done" before checking, holds a
+  change that timed out from being sent twice, and shows a receipt ([docs/PLUGIN.md](docs/PLUGIN.md)).
+- [The four rules and what they changed](docs/RULES.md), counted from the public results with `scripts/rule_numbers.py`.
+- [Benchmarks](benchmarks/README.md) of the plugin itself, with and without it.
+- **Fixed:** `iaw` installed with pip or uvx had no tests and stopped with "no tests found". The tests, servers and agents now
+  come with the package, and an old download in `~/.iaw/library` no longer hides newer tests.
+- `iaw demo` tells one failure in plain words; every step is under `iaw demo --all`.
+- A card, a caption and a badge for everyone whose pull request is merged.
+- The README is about the plugin; the engine moved to [docs/ENGINE.md](docs/ENGINE.md), and the long pages to `docs/`.
+
 - `python -m iaw behind`: does an MCP server send a change again by itself when the reply from its own database is lost? One
   tool call, no agent, no model.
 - A reader can correct a check that was wrong about one run (`PASS` and `FAIL` in a verdicts file), with the reason kept.
