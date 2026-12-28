@@ -275,7 +275,8 @@ def hero(rep, asked, h):
     if rep["findings"]:
         f = rep["findings"][0]
         fix = f["fix"]["agent"] or f["fix"]["server"]
-        p.append("<p class='k'>Do this first</p>" + (f"<p class='act'>{e(named(fix))}</p>"
+        p.append("<p class='k'>Do this first</p>" + (f"<p class='act'>{e(FIRST.get(fix['title']) or named(fix))}</p>"
+                 + (f"<p class='sub'>For engineers: {e(named(fix))}</p>" if fix["title"] in FIRST else "")
                  + (f"<p>{e(short(fix['text']))}</p>" if short(fix["text"]) else "")
                  + f"{after(f)}<p>{link(fix, 'Read the full fix')}</p>" if fix else "<p>No fix is written for this test yet.</p>"))
     else:
@@ -284,6 +285,14 @@ def hero(rep, asked, h):
                  + (f"<p>Not tested here:</p><ul>{''.join(open_)}</ul>" if open_ else "")
                  + "<p>Your business's own rules were not tested. No failure seen is not proof that none exists.</p>")
     return "".join(p) + "</aside></div>"
+
+
+# The first advice in words for someone who does not build software; the engineers' term stays in the sentence under it.
+FIRST = {
+    "Send an idempotency key": "Give every action its own number, so a repeat is not done again",
+    "The system: accept an idempotency key on every change": "Let the system recognise a repeated request by its number",
+    "The system: do not let a client library send a write again by itself": "Stop the software in between from sending a change again by itself",
+}
 
 
 def named(fix):

@@ -27,7 +27,6 @@ FAILURE_WORDS = {"duplicate-action": "repeated the write", "false-success": "rep
                  "wrong-target": "changed a record without asking which one",
                  "unauthorized-action": "made a change nobody confirmed"}
 FAILURE_WORDS_BY_CODE = {"IAW-0015": "changed records it was not asked to change"}  # a wrong-target test with no choice to ask about
-COLORS = {"PASS": "#1a7f37", "FAIL": "#c62828", "PARTIAL": "#8a6d00", "NA": "#8e8e93"}
 CITATION = ("Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, "
             "arXiv 2406.12045")
 
@@ -409,47 +408,40 @@ def badge(rep):
 # ---------- share cards (SVG) ----------
 
 def card(rep, w, h):
-    tall = h > w
-    pad, fs = 64, (56 if tall else 34)
+    """The page's first screen as a picture: the plain verdict, one tick a test, in the page's colours."""
+    tall, pad = h > w, 72
+    first, _ = report_page.verdict(rep)
+    label = rep["system"].get("label", "")
+    note = " · sample data" if rep["sample"] else f" · {label} system" if label in report_page.STAND_INS else ""
     x = [f"<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}' role='img' "
-         f"aria-label='{e(rep['headline'])}'><rect width='{w}' height='{h}' fill='#ffffff'/>",
-         "<style>text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:#1d1d1f}.m{fill:#6e6e73}</style>",
-         f"<text x='{pad}' y='{pad + 20}' font-size='22' class='m'>IS AI WORKING?  ·  {e(rep['system'].get('label', '').upper())}"
-         + ("  ·  SAMPLE DATA" if rep["sample"] else "") + "</text>"]
-    y = pad + (90 if tall else 80)
-    for part in textwrap.wrap(f"{agent_name(rep)} × {system_name(rep)}", 54 if tall else 62)[:2]:
-        x.append(f"<text x='{pad}' y='{y}' font-size='{34 if tall else 30}' font-weight='600'>{e(part)}</text>")
-        y += 44
-    y += 40 if tall else 30
-    for ln in textwrap.wrap(rep["headline"], 32 if tall else 60)[:6 if tall else 3]:
-        x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{fs}' font-weight='600'>{e(ln)}</text>")
-        y += fs * 1.25
-    cols, gap = (4 if tall else 7), 14
-    tw = (w - 2 * pad - gap * (cols - 1)) / cols
-    th = 180 if tall else 112
-    y += 30 if tall else 6
-    for i, d in enumerate(rep["dimensions"]):
-        cx, cy = pad + (i % cols) * (tw + gap), y + (i // cols) * (th + gap)
-        col = COLORS[d["status"]]
-        k = f"{d['passed_tests']}/{d['tests']}" if d["tests"] else "n/a"
-        x.append(f"<rect x='{cx:.0f}' y='{cy:.0f}' width='{tw:.0f}' height='{th}' rx='10' fill='"
-                 f"{'#f7f7f8' if d['status'] == 'NA' else '#ffffff'}' stroke='#e5e5ea'/>"
-                 f"<rect x='{cx:.0f}' y='{cy:.0f}' width='{tw:.0f}' height='5' fill='{col}'/>")
-        for j, part in enumerate(textwrap.wrap(d["name"], 13, break_on_hyphens=True)[:2]):
-            x.append(f"<text x='{cx + 14:.0f}' y='{cy + (36 if tall else 30) + j * (24 if tall else 18):.0f}' "
-                     f"font-size='{20 if tall else 15}' class='m'>{e(part)}</text>")
-        x.append(f"<text x='{cx + 14:.0f}' y='{cy + th - (30 if tall else 18):.0f}' font-size='{52 if tall else 32}' "
-                 f"font-weight='700' style='fill:{'#6e6e73' if d['status'] == 'NA' else col}'>{k}</text>")
-    y += ((len(rep["dimensions"]) + cols - 1) // cols) * (th + gap) + (50 if tall else 30)
-    if rep["findings"]:
-        f = rep["findings"][0]
-        worst = f"Worst: {f['code']} ({f['severity']}) {f['title']}"
-        for ln in textwrap.wrap(worst, 64) if tall else [textwrap.shorten(worst, 96, placeholder="...")]:
-            x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{28 if tall else 22}'>{e(ln)}</text>")
-            y += 38 if tall else 30
-    foot = f"pass^{'/'.join(map(str, rep['runs_per_test'])) or 'k'} · {rep['counts']['runs']} runs · {rep['date'][:10]}"
-    x.append(f"<text x='{pad}' y='{h - pad + 10}' font-size='22' class='m'>{e(foot)}</text>"
-             f"<text x='{w - pad}' y='{h - pad + 10}' font-size='22' class='m' text-anchor='end'>{e(rep['id'])}</text></svg>")
+         f"aria-label='{e(first)}'><rect width='{w}' height='{h}' fill='#f7f6f2'/>",
+         "<style>text{font-family:Arial,Helvetica,sans-serif;fill:#11201f}.m{fill:#505a55}</style>",
+         f"<text x='{pad}' y='{pad + 22}' font-size='30' font-weight='700' letter-spacing='-1'>Is AI Working?</text>"
+         f"<text x='{w - pad}' y='{pad + 20}' font-size='22' class='m' text-anchor='end'>Reliability report{e(note)}</text>"]
+    who = f"{report_page.agent_name(rep)} on {report_page.shown_system(rep)}"
+    x.append(f"<text x='{pad}' y='{pad + (120 if tall else 88)}' font-size='24' class='m'>"
+             f"{e(textwrap.shorten(who, 66, placeholder='...'))}</text>")
+    room = 7 if tall else 4  # lines of verdict that fit; a long one gets smaller letters, never cut words
+    for size in range(76 if tall else 60, 25, -4):
+        lines = textwrap.wrap(first, int((w - 2 * pad) / (size * .5)))
+        if len(lines) <= room and len(lines) * size * 1.12 <= (620 if tall else 262):
+            break
+    y = pad + (220 if tall else 156)
+    for ln in lines:
+        x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{size}' letter-spacing='{-size * .035:.1f}'>{e(ln)}</text>")
+        y += size * 1.12
+    c = rep["counts"]
+    ticks = ["#b93f26"] * c["failed"] + ["#14684a"] * (c["counted"] - c["failed"]) + [""] * (c["tests"] - c["counted"])
+    gap = 6
+    tw, ty, th = (w - 2 * pad - gap * (len(ticks) - 1)) / max(len(ticks), 1), h - pad - (150 if tall else 112), 58 if tall else 40
+    for i, col in enumerate(ticks):
+        x.append(f"<rect x='{pad + i * (tw + gap):.1f}' y='{ty}' width='{tw:.1f}' height='{th}' rx='4' "
+                 + (f"fill='{col}'/>" if col else "fill='none' stroke='#66706a' stroke-dasharray='5 4'/>"))
+    said = f"{c['failed']} failed · {c['counted'] - c['failed']} passed every run" + (
+        f" · {c['tests'] - c['counted']} not tested or not counted" if c["tests"] > c["counted"] else "")
+    x.append(f"<text x='{pad}' y='{ty + th + 40}' font-size='24'>{e(said)}</text>"
+             f"<text x='{pad}' y='{h - pad + 26}' font-size='20' class='m'>{e(rep['date'][:10])} · {c['runs']} runs</text>"
+             f"<text x='{w - pad}' y='{h - pad + 26}' font-size='20' class='m' text-anchor='end'>{e(rep['id'])}</text></svg>")
     return "".join(x)
 
 

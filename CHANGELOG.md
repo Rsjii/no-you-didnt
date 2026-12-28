@@ -4,6 +4,8 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **The report starts with one plain sentence** and what to do first; findings, tests by plain question and the engineer's part follow.
+  `iaw run --html` writes the same page, and the share cards show the same first screen.
 - **The plugin** for Claude Code and Codex (`plugin/`): sends the agent back once when it says "done" before checking, holds a
   change that timed out from being sent twice, and shows a receipt ([docs/PLUGIN.md](docs/PLUGIN.md)). Before release it was
   played over 538 of our own old sessions, which showed three faults, and went through two code reviews, which found more. The numbers

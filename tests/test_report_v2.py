@@ -228,9 +228,10 @@ class Report(unittest.TestCase):
             root = ET.fromstring((self.dir / name).read_text(encoding="utf-8"))
             self.assertEqual((root.get("width"), root.get("height")), size)
             text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
-            self.assertIn("SAMPLE DATA", text)
-            self.assertIn("pass^5", text)
-            self.assertIn("IAW-0003", text)
+            self.assertIn("sample data", text)
+            self.assertRegex(text, r"\d+ failed · \d+ passed every run")
+            self.assertNotIn("pass^", text)  # a picture for people who do not know the term
+            self.assertTrue(all(float(t.get("y")) <= int(size[1]) for t in root.iter("{http://www.w3.org/2000/svg}text")))
 
     def test_markdown_for_the_step_summary(self):
         md = (self.dir / "report.md").read_text(encoding="utf-8")
