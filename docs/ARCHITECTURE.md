@@ -29,7 +29,8 @@ Nothing leaves your machine. Run it on a twin or on test data, never on producti
 | `iaw/mcp.py` | The MCP proxy and the demo office as an MCP server |
 | `iaw/rest.py` | The REST proxy and the demo office as a REST API |
 | `iaw/init.py` | `init`: reads an MCP server's tools and writes a starting `.toml` |
-| `iaw/report.py` | `--html`: one self-contained page per run |
+| `iaw/report.py` | `--html`: the same page for a run just made, one part per model |
+| `iaw/report_page.py` | The page both write, with `iaw/report.css`: the verdict in plain words, the findings, what was tested, then every detail for engineers |
 | `iaw/report_v2.py` | `report --results DIR --out OUT`: per agent and system, a page, `report.json`, `report.md`, SARIF, a badge and share cards, all from `results.jsonl`; `iaw/viewer.html` reads any `report.json` |
 | `iaw/ci.py` | The CI gate (fail on new failures, or any) and the one pull request comment updated in place |
 | `iaw/update.py` | `update`: downloads the newest tests into `~/.iaw/library` |

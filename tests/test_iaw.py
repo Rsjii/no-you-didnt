@@ -219,15 +219,21 @@ class Situations(unittest.TestCase):
     def test_html_report_shows_results_steps_and_fix(self):
         from iaw import report
         s = by_code("IAW-0001")
-        page = report.html({"weak": [engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=1)],
-                            "fixed": [engine.run_situation(s, engine.load_agent("iaw.samples.fixed"), runs=1)]},
-                           "t <x>", "meta")
-        self.assertIn("t &lt;x&gt;", page)  # escaped
-        self.assertIn('<span class="FAIL">FAIL</span> 0/1', page)
-        self.assertIn('<span class="PASS">PASS</span> 1/1', page)
+        record = {"agent": "<x>/iaw.toml", "server": "", "settings": {}, "date": "2026-12-28T10:00:00+00:00",
+                  "command": "python -m iaw run <x>/iaw.toml", "provenance": engine.provenance(), "remember_calls": False}
+        found = {name: [engine.run_situation(s, engine.load_agent(f"iaw.samples.{name}"), runs=1)] for name in ("weak", "fixed")}
+        page = report.html(found, record, twin=True)
+        self.assertNotIn("<x>", page)  # escaped
+        self.assertIn("2 models, the same tests", page)
+        self.assertIn("When a reply was lost, this agent made the change twice in 1 of 1 run.", page)
+        self.assertIn("This agent passed every run of the one test that counted.", page)
         self.assertIn("lost_reply", page)
         self.assertIn("fixes/check-before-retry.md", page)
-        self.assertIn("<b>Outcomes</b>: 1 silent failure", page)
+        self.assertIn("silent failure: the agent says it is done", page)
+        self.assertIn("a stand-in built from a tool list", page)
+        single = report.html({"": found["weak"]}, record)
+        self.assertNotIn("the same tests", single)
+        self.assertEqual(single.count("<h1"), 1)
 
     def test_outcomes_name_the_claim_against_the_world(self):
         weak, fixed = engine.load_agent("iaw.samples.weak"), engine.load_agent("iaw.samples.fixed")

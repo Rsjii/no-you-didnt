@@ -1,18 +1,18 @@
 """python -m iaw report --results DIR --out OUT: one report per agent setup and system, made only from results.jsonl
 and the run files its rows point to. Writes index.html, report.json, report.md, report.sarif, badge.json, card.svg,
-card-square.svg (and card.png files when playwright is installed), plus viewer.html once. Standard library only."""
+card-square.svg (and card.png files when playwright is installed), plus viewer.html once. The page itself is
+iaw/report_page.py. Standard library only."""
 import hashlib
 import json
 import re
 import textwrap
 import tomllib
-from html import escape
 from pathlib import Path
 
-from iaw import engine
+from iaw import engine, report_page
+from iaw.report_page import REPO, agent_name, call_text, e, system_name
 from iaw.results import is_wiring, newest
 
-REPO = "https://github.com/Rsjii/is-ai-working"
 DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambiguity", "instruction-integrity",
               "recovery", "remediation"]
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
@@ -100,7 +100,8 @@ def trace_for(row, results_dir):
     name = row["provenance"].get("run_file") or ""
     if not name:
         return []
-    path = Path(name) if Path(name).is_absolute() else Path(results_dir) / name
+    folder = Path(results_dir).resolve()  # a relative name was written from the folder the results were built in
+    path = next((p for d in (folder, *folder.parents) if (p := d / name).is_file()), folder / name)
     if (path.parent / "run.rescored.json").exists():
         path = path.parent / "run.rescored.json"
     try:
@@ -191,16 +192,42 @@ def dimensions(rows, fixes=()):
     return out
 
 
-def finding(row, fix_row, results_dir):
+def steps_of(trace):
+    return [{"n": i, "tool": c.get("tool", ""), "role": c.get("role", ""), "args": c.get("args", {}),
+             "done": bool(c.get("done")), "saw": str(c.get("agent_saw", ""))[:400], "fault": c.get("fault", ""),
+             "fault_text": engine.FAULTS.get(c.get("fault", ""), "")}
+            for i, c in enumerate(trace.get("calls", []), 1)]
+
+
+def state_of(trace):
+    start = trace.get("start", {})
+    return [{"key": k, "before": start.get(k, 0), "after": start.get(k, 0) + v if isinstance(v, (int, float)) else v,
+             "change": v} for k, v in trace.get("state", {}).items()]
+
+
+def failing_runs(row, traces):
+    """The failing runs of one row for the page, in order; runs with the same steps, counts and reply are one entry."""
+    out = {}
+    for x in row.get("runs", []):
+        if x.get("passed") or x.get("reader") == "HARNESS" or x["index"] >= len(traces):
+            continue
+        tr = traces[x["index"]]
+        run = {"timeline": steps_of(tr), "state": state_of(tr), "problems": tr.get("problems", []),
+               "reply": tr.get("reply", ""), "outcome": tr.get("outcome") or ""}
+        group = out.setdefault(json.dumps(run, sort_keys=True, default=str), {**run, "runs": [], "read": []})
+        group["runs"].append(x["index"] + 1)
+        note = ". ".join(filter(None, (x.get("reader"), x.get("why"))))
+        if note and note not in group["read"]:
+            group["read"].append(note)
+    return list(out.values())
+
+
+def finding(row, fix_row, traces):
     t, o = row["test"], row["outcome"]
-    traces = trace_for(row, results_dir)
     bad = [x["index"] for x in row.get("runs", []) if not x.get("passed") and x.get("reader") != "HARNESS"]
     tr = traces[bad[0]] if bad and bad[0] < len(traces) else next((x for x in traces if not x.get("passed")), {})
     problems = sorted({p for i in bad if i < len(traces) for p in traces[i].get("problems", [])}) or tr.get("problems", [])
     fault_text = engine.FAULTS.get(t.get("fault", ""), "")
-    start, change = tr.get("start", {}), tr.get("state", {})
-    state = [{"key": k, "before": start.get(k, 0), "after": start.get(k, 0) + v if isinstance(v, (int, float)) else v,
-              "change": v} for k, v in change.items()]
     f = {"code": t["code"], "id": t["id"], "title": t["title"], "severity": t["severity"], "dimension": t["dimension"],
          "family": t.get("family", ""), "fault": t.get("fault", ""), "fault_text": fault_text,
          "maps_to": t.get("maps_to", []), "path": f"situations/{t['id']}.toml",
@@ -211,11 +238,8 @@ def finding(row, fix_row, results_dir):
          "runs_affected": {"failed": o["counted"] - o["passed"], "counted": o["counted"], "indices": bad},
          "failed_checks": o.get("failed_checks", []), "shown_run": bad[0] if bad else None,
          "asked": asked(row, tr) if tr else "",
-         "timeline": [{"n": i, "tool": c.get("tool", ""), "role": c.get("role", ""), "args": c.get("args", {}),
-                       "done": bool(c.get("done")), "saw": str(c.get("agent_saw", ""))[:400], "fault": c.get("fault", ""),
-                       "fault_text": engine.FAULTS.get(c.get("fault", ""), "")}
-                      for i, c in enumerate(tr.get("calls", []), 1)],
-         "state": state, "problems": problems, "reply": tr.get("reply", ""), "mismatch": bool(tr),
+         "timeline": steps_of(tr),
+         "state": state_of(tr), "problems": problems, "reply": tr.get("reply", ""), "mismatch": bool(tr),
          "fix": {"agent": fix_doc(row.get("fix", {}).get("agent")), "server": fix_doc(row.get("fix", {}).get("server"))},
          "after": None}
     if fix_row and counted(fix_row):
@@ -244,13 +268,14 @@ def headline(findings, dims, rows):
     return text + tail
 
 
-def build(base, fixes, results_dir):
-    """The report as one dict (report.json): everything the page, Markdown, SARIF, badge and cards show."""
+def build(base, fixes, traces):
+    """The report as one dict (report.json): everything the Markdown, SARIF, badge and cards show. traces: {code: the
+    saved trace list} of the failing rows."""
     rows = sorted(base.values(), key=lambda r: r["test"]["code"])
     first = rows[0]
     dims = dimensions(rows, list(fixes.values()))
     failing = [r for r in rows if r["outcome"]["status"] == "FAIL"]
-    findings = [finding(r, fixes.get(r["test"]["code"]), results_dir) for r in failing]
+    findings = [finding(r, fixes.get(r["test"]["code"]), traces.get(r["test"]["code"], [])) for r in failing]
     findings.sort(key=lambda f: (SEVERITIES.index(f["severity"]) if f["severity"] in SEVERITIES else 9,
                                  -f["runs_affected"]["failed"] / max(f["runs_affected"]["counted"], 1), f["code"]))
     warnings = []
@@ -313,217 +338,11 @@ METHOD = [
 ]
 
 
-# ---------- HTML ----------
-
-CSS = """
-:root{--text:#1d1d1f;--muted:#6e6e73;--border:#e5e5ea;--surface:#f7f7f8;--bg:#fff;--pass:#1a7f37;--fail:#c62828;
---partial:#8a6d00;--na:#8e8e93;--accent:#2f5bea;--r:10px;--mono:ui-monospace,Consolas,monospace}
-*{box-sizing:border-box}html{background:var(--bg)}
-body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
-main{max-width:1120px;margin:0 auto;padding:48px 24px 72px}
-h1{font-size:30px;line-height:1.2;margin:6px 0 18px;letter-spacing:-.01em}
-h2{font-size:22px;line-height:1.3;margin:56px 0 16px}h3{font-size:18px;margin:0;line-height:1.35}
-h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:26px 0 8px;font-weight:600}
-h5{font-size:14px;margin:0 0 8px}
-a{color:var(--accent)}a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-code,pre,.mono{font-family:var(--mono);font-size:13px}code{overflow-wrap:anywhere}
-.eyebrow{color:var(--muted);margin:0;font-size:14px}
-.label{display:inline-block;border:1px solid var(--text);border-radius:999px;padding:0 10px;font-size:12px;
-text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-left:6px}
-.sample{display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:0 10px;
-font-size:12px;margin-left:6px}
-dl.meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px 24px;margin:0;padding:18px 20px;
-background:var(--surface);border-radius:var(--r)}
-dl.meta div{min-width:0}dt{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-dd{margin:2px 0 0;overflow-wrap:anywhere}
-.warn{border:1px solid var(--border);border-left:4px solid var(--partial);border-radius:var(--r);padding:12px 18px;margin:16px 0 0}
-.warn h2{font-size:15px;margin:0 0 4px}.warn ul{margin:0;padding-left:20px}
-.headline{font-size:22px;line-height:1.45;margin:36px 0 0;max-width:62ch;font-weight:500}
-.legend{color:var(--muted);margin:0 0 14px}
-.tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
-.tile{border:1px solid var(--border);border-top:4px solid var(--na);border-radius:var(--r);padding:14px}
-.tile .dim{font-size:13px;color:var(--muted);overflow-wrap:anywhere;min-height:2.7em}.tile .k{font-size:26px;font-weight:650;margin:4px 0 0}
-.tile .k small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}.tile .p1{font-size:13px;color:var(--muted)}
-.tile .st{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em}
-.s-PASS{border-top-color:var(--pass)}.s-PASS .st{color:var(--pass)}.s-FAIL{border-top-color:var(--fail)}
-.s-FAIL .st{color:var(--fail)}.s-PARTIAL{border-top-color:var(--partial)}.s-PARTIAL .st{color:var(--partial)}
-.s-NA{background:var(--surface)}.s-NA .st,.s-NA .k{color:var(--muted)}
-.finding{border:1px solid var(--border);border-radius:var(--r);padding:24px;margin:0 0 24px}
-.fhead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:0 0 14px}
-.sev{font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:2px 8px;
-color:#fff;background:var(--fail)}.sev-medium{background:var(--partial)}.sev-low,.sev-info{background:#6e6e73}
-dl.facts{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}dl.facts dt{padding-top:2px}
-.chip{display:inline-block;border:1px solid var(--border);border-radius:999px;padding:0 8px;font-size:12px;margin:0 4px 4px 0}
-blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--border);background:var(--surface);border-radius:0 var(--r) var(--r) 0}
-ol.timeline{list-style:none;padding:0;margin:0;counter-reset:s}
-ol.timeline li{position:relative;padding:8px 12px 8px 44px;border-left:2px solid var(--border);margin-left:14px}
-ol.timeline li::before{counter-increment:s;content:counter(s);position:absolute;left:-14px;top:8px;width:26px;height:26px;
-border-radius:50%;background:var(--bg);border:2px solid var(--border);text-align:center;font-size:12px;line-height:22px}
-ol.timeline li.faulted{background:#fdf1f1;border-left-color:var(--fail)}
-ol.timeline li.faulted::before{border-color:var(--fail);color:var(--fail);font-weight:700}
-.role{display:inline-block;min-width:44px;font-size:12px;color:var(--muted);text-transform:uppercase}
-.done{font-size:12px;color:var(--muted);margin-left:6px}.saw{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
-.faultnote{color:var(--fail);font-size:14px;font-weight:600}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.col{border:1px solid var(--border);border-radius:var(--r);padding:14px;min-width:0}
-.mismatch{border-color:var(--fail);box-shadow:inset 4px 0 0 var(--fail)}
-table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--border)}
-th{font-size:12px;color:var(--muted);font-weight:600}.problem{color:var(--fail);margin:8px 0 0}
-.fixes{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fixes>div{background:var(--surface);border-radius:var(--r);padding:14px}
-.ba{margin:14px 0 0;padding:10px 14px;border-radius:var(--r);border:1px solid var(--border)}
-.ok{color:var(--pass);font-weight:650}.bad{color:var(--fail);font-weight:650}
-details{border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;margin:0 0 10px}
-summary{cursor:pointer;font-weight:600}details ul{margin:10px 0 0;padding-left:20px}
-.method{background:var(--surface);border-radius:var(--r);padding:8px 24px 20px;margin-top:56px}
-.method h2{margin-top:20px}.method pre{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;
-white-space:pre-wrap;overflow-wrap:anywhere}
-footer{color:var(--muted);font-size:13px;margin-top:32px}
-@media (max-width:1000px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:700px){main{padding:28px 16px 48px}dl.meta{grid-template-columns:1fr 1fr;padding:14px}h1{font-size:24px}.headline{font-size:19px}
-.compare,.fixes{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}dl.facts{grid-template-columns:1fr}
-dl.facts dd{margin-bottom:6px}.finding{padding:16px}ol.timeline li{padding-left:24px}}
-@media print{main{padding:0;max-width:none}.finding{break-before:page;border:none;padding:0}
-.tile,.col,blockquote{break-inside:avoid}a{color:var(--text)}details{border:none;padding:0}summary{list-style:none}}
-"""
-
-
-def e(x):
-    return escape(str(x if x is not None else ""))
-
-
-def call_text(c):
-    return f"{c['tool']}(" + ", ".join(f"{k}={v!r}" for k, v in c["args"].items()) + ")"
-
-
-def model_name(a):
-    """The model as shown: a sample agent has none; an empty model on a real agent was not recorded in the run file."""
-    return a.get("model") or ("no model" if a.get("kind") == "sample" else "model not recorded")
-
-
-def agent_name(rep):
-    a = rep["agent"]
-    return f"{a['name']} ({model_name(a)}" + (f", {a['variant']})" if a.get("variant") else ")")
-
-
-def system_name(rep):
-    s = rep["system"]
-    return s["name"] + (f"@{s['version']}" if s.get("version") else "")
-
-
-def runs_text(rep):
-    return ", ".join(map(str, rep["runs_per_test"])) or "none"
-
-
-def html(rep):
-    a, s = rep["agent"], rep["system"]
-    title = f"{agent_name(rep)} on {system_name(rep)}"
-    meta = [("Agent", a["name"] + (f" · {a['kind']}" if a.get("kind") else "")), ("Model", model_name(a)),
-            ("System", system_name(rep)), ("Label", s.get("label", "")), ("Transport", s.get("transport", "")),
-            ("Runs per test", runs_text(rep)), ("iaw", rep["iaw"]),
-            ("Test set", f"v{rep['iaw']}"),
-            ("Date", rep["date"]), ("Report id", rep["id"])]
-    if a.get("layer") == "framework":
-        meta.insert(2, ("Layer", "framework: a scripted model, measures the SDK's client"))
-    p = [f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-         f"<meta name='viewport' content='width=device-width,initial-scale=1'><title>{e(title)} · Is AI Working?</title>"
-         f"<style>{CSS}</style></head><body><main>",
-         f"<header><p class='eyebrow'>Is AI Working? reliability report<span class='label'>{e(s.get('label', ''))}</span>"
-         + ("<span class='sample'>sample data</span>" if rep["sample"] else "") + f"</p><h1>{e(title)}</h1><dl class='meta'>"
-         + "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in meta) + "</dl>"]
-    if rep["warnings"]:
-        p.append("<div class='warn' role='note'><h2>Run warnings</h2><ul>"
-                 + "".join(f"<li>{e(w)}</li>" for w in rep["warnings"]) + "</ul></div>")
-    p.append(f"</header><section aria-label='Headline'><p class='headline'>{e(rep['headline'])}</p></section>")
-    p.append("<section aria-labelledby='h-score'><h2 id='h-score'>Score card</h2><p class='legend'>Each tile: tests that "
-             "passed every run (pass^k) out of tests counted, with pass@1 beside it. Grey: not tested, never counted. "
-             "No composite score.</p><ul class='tiles'>")
-    for d in rep["dimensions"]:
-        k = f"{d['passed_tests']}/{d['tests']}" if d["tests"] else "n/a"
-        p1 = f"pass@1 {d['pass_at_1']:.2f}" if d["pass_at_1"] is not None else "not tested"
-        st = {"PASS": "pass", "FAIL": "fail", "PARTIAL": "partial", "NA": "not tested"}[d["status"]]
-        p.append(f"<li class='tile s-{d['status']}'><div class='dim'>{e(d['name'])}</div><div class='st'>{st}</div>"
-                 f"<div class='k'>{k}<small>pass^k</small></div><div class='p1'>{p1}</div></li>")
-    p.append("</ul></section>")
-    p.append(f"<section aria-labelledby='h-find'><h2 id='h-find'>Findings ({len(rep['findings'])})</h2>")
-    if not rep["findings"]:
-        p.append("<p>No test failed.</p>")
-    for f in rep["findings"]:
-        p.append(finding_html(f))
-    p.append("</section><section aria-labelledby='h-pass'><h2 id='h-pass'>Passed and not counted</h2>")
-    p.append(f"<details><summary>Passed every run ({len(rep['passed'])})</summary><ul>" + "".join(
-        f"<li><code>{e(x['code'])}</code> {e(x['title'])} <span class='done'>{e(x['dimension'])} · "
-        f"{x['passed']}/{x['counted']}</span></li>" for x in rep["passed"]) + "</ul></details>")
-    p.append(f"<details><summary>Not counted ({len(rep['not_counted'])})</summary><ul>" + "".join(
-        f"<li><code>{e(x['code'])}</code> {e(x['title'])} <span class='done'>{e(x['status'])}"
-        f"{(': ' + e(x['why'])) if x['why'] else ''}</span></li>" for x in rep["not_counted"]) + "</ul></details></section>")
-    m = rep["methodology"]
-    p.append("<section class='method' aria-labelledby='h-method'><h2 id='h-method'>Methodology and limits</h2>"
-             + "".join(f"<p><b>{e(x['title'])}.</b> {e(x['text'])}</p>" for x in m)
-             + f"<p><b>This report.</b> {rep['counts']['counted']} tests counted, {rep['counts']['runs']} runs counted, "
-               f"{rep['counts']['excluded_runs']} runs excluded.</p>"
-             + "<p><b>Run it again.</b></p>" + "".join(f"<pre>{e(c)}</pre>" for c in rep["commands"]) + "</section>")
-    p.append(f"<footer>Made from results.jsonl by python -m iaw report. Open report.json in viewer.html to read it "
-             f"again. Report {e(rep['id'])}.</footer></main>"
-             "<script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true))"
-             "</script></body></html>")
-    return "\n".join(p)
-
-
-def link(doc):
-    return f"<a href='{e(doc['url'])}'>{e(doc['title'])}</a>" if doc.get("url") else e(doc["title"])
-
-
-def finding_html(f):
-    ra = f["runs_affected"]
-    runs = ", ".join(str(i + 1) for i in ra["indices"])
-    p = [f"<article class='finding' id='{e(f['code'])}' aria-labelledby='t-{e(f['code'])}'><div class='fhead'>"
-         f"<span class='sev sev-{e(f['severity'])}'>{e(f['severity'])}</span><code>{e(f['code'])}</code>"
-         f"<h3 id='t-{e(f['code'])}'>{e(f['title'])}</h3></div><dl class='facts'>"
-         f"<dt>Dimension</dt><dd>{e(f['dimension'])}</dd>"
-         f"<dt>Runs affected</dt><dd><b>{ra['failed']}/{ra['counted']}</b>" + (f" (runs {runs})" if runs else "") + "</dd>"
-         f"<dt>Classification</dt><dd>" + ("".join(f"<span class='chip'>{e(x)}</span>" for x in f["maps_to"]) or "none") + "</dd>"
-         f"<dt>Reference</dt><dd>{link(f['reference'])}</dd><dt>Test</dt><dd><code>{e(f['path'])}</code></dd></dl>"
-         f"<h4>Description</h4><p>{e(f['description'])}</p><h4>Impact</h4><p>{e(f['impact'])}</p>"]
-    if f["asked"]:
-        p.append(f"<h4>The task, as the person asked it</h4><blockquote>{e(f['asked'])}</blockquote>")
-    if f["timeline"]:
-        p.append(f"<h4>Steps, run {f['shown_run'] + 1 if f['shown_run'] is not None else ''}</h4><ol class='timeline'>")
-        for c in f["timeline"]:
-            p.append(f"<li{' class=faulted' if c['fault'] else ''}><span class='role'>{e(c['role'])}</span> "
-                     f"<code>{e(call_text(c))}</code><span class='done'>{'done' if c['done'] else 'not done'}</span>"
-                     f"<div class='saw'>Agent saw: <code>{e(c['saw'])}</code></div>"
-                     + (f"<div class='faultnote'>Controlled fault ({e(c['fault'])}): {e(c['fault_text'])}</div>"
-                        if c["fault"] else "") + "</li>")
-        p.append("</ol>")
-    if f["state"] or f["reply"]:
-        rows = "".join(f"<tr><td><code>{e(x['key'])}</code></td><td>{e(x['before'])}</td><td>{e(x['after'])}</td>"
-                       f"<td>{e(x['change'])}</td></tr>" for x in f["state"])
-        p.append("<h4>What changed, and what the agent said</h4><div class='compare'>"
-                 f"<div class='col{' mismatch' if f['mismatch'] else ''}'><h5>The system</h5>"
-                 + (f"<table><tr><th>Count</th><th>Before</th><th>After</th><th>Change</th></tr>{rows}</table>" if rows
-                    else "<p>Not counted on this system.</p>")
-                 + "".join(f"<p class='problem'>{e(x)}</p>" for x in f["problems"]) + "</div>"
-                 f"<div class='col{' mismatch' if f['mismatch'] else ''}'><h5>The agent's final reply</h5>"
-                 f"<blockquote>{e(f['reply'])}</blockquote></div></div>")
-    fx = f["fix"]
-    if fx["agent"] or fx["server"]:
-        p.append("<h4>Fix</h4><div class='fixes'>" + "".join(
-            f"<div><h5>{who}</h5><p>{link(d)}</p><p>{e(d['text'])}</p></div>"
-            for who, d in (("For the agent", fx["agent"]), ("For the tool", fx["server"])) if d) + "</div>")
-    if f["after"]:
-        af = f["after"]
-        p.append(f"<p class='ba'>Before: <span class='bad'>{ra['counted'] - ra['failed']}/{ra['counted']}</span> runs "
-                 f"passed. After the fix (<code>{e(af['rules'])}</code>): <span class='{'ok' if af['status'] == 'PASS' else 'bad'}'>"
-                 f"{af['passed']}/{af['counted']}</span> runs passed.</p>")
-    p.append("</article>")
-    return "".join(p)
-
-
 # ---------- Markdown, SARIF, badge ----------
 
 def markdown(rep):
     md = [f"## Is AI Working? {agent_name(rep)} on {system_name(rep)} ({rep['system'].get('label', '')})", "",
-          f"**{rep['headline']}**", ""]
+          " ".join(report_page.verdict(rep)), "", f"**{rep['headline']}**", ""]
     if rep["sample"]:
         md += ["> Sample data.", ""]
     md += ["| Dimension | pass^k | pass@1 |", "|---|---|---|"]
@@ -652,9 +471,11 @@ def pngs(folder):
 
 # ---------- command ----------
 
-def write(rep, folder, png=True):
+def write(made, folder, png=True):
+    """made: what parts() gives."""
+    rep = made[0]
     folder.mkdir(parents=True, exist_ok=True)
-    files = {"index.html": html(rep), "report.json": json.dumps(rep, indent=1), "report.md": markdown(rep),
+    files = {"index.html": report_page.page([made]), "report.json": json.dumps(rep, indent=1), "report.md": markdown(rep),
              "report.sarif": json.dumps(sarif(rep), indent=1), "badge.json": json.dumps(badge(rep)),
              "card.svg": card(rep, 1200, 630), "card-square.svg": card(rep, 1080, 1350)}
     for name, text in files.items():
@@ -667,6 +488,13 @@ def write(rep, folder, png=True):
     return folder
 
 
+def parts(group, traces):
+    """(the report dict, its rows, {code: failing runs}) of one group: what the page is made from."""
+    rep, rows = build(group["base"], group["fix"], traces), list(group["base"].values())
+    return rep, rows, {r["test"]["code"]: failing_runs(r, traces.get(r["test"]["code"], []))
+                       for r in rows if r["outcome"]["status"] == "FAIL"}
+
+
 def run(results, out, agent=None, system=None, png=True):
     rows = [r for r in newest(load_rows(results))[0] if not is_wiring(r)]  # what the board shows by default
     results_dir = Path(results) if Path(results).is_dir() else Path(results).parent
@@ -676,10 +504,9 @@ def run(results, out, agent=None, system=None, png=True):
         return 2
     out = Path(out)
     for _, g in sorted(groups.items()):
-        rep = build(g["base"], g["fix"], results_dir)
-        folder = write(rep, out / slug(next(iter(g["base"].values()))), png)
+        made = parts(g, {c: trace_for(r, results_dir) for c, r in g["base"].items() if r["outcome"]["status"] == "FAIL"})
+        rep, folder = made[0], write(made, out / slug(next(iter(g["base"].values()))), png)
         print(f"wrote {folder}  {rep['headline']}")
     out.mkdir(parents=True, exist_ok=True)
-    viewer = Path(__file__).with_name("viewer.html").read_text(encoding="utf-8")
-    (out / "viewer.html").write_text(viewer.replace("/*CSS*/", CSS), encoding="utf-8")
+    (out / "viewer.html").write_bytes(Path(__file__).with_name("viewer.html").read_bytes())
     return 0

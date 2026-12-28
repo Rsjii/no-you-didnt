@@ -213,26 +213,21 @@ def main(argv=None):
             print(TWIN_NOTE)
     if a.models:
         print("\n" + engine.matrix(by_model))
-    if a.html:
-        from iaw import report
-        when = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        runs = a.runs or "the test's own"
-        command = " ".join(sys.argv[1:] if argv is None else argv)
-        meta = f"{when} · runs per test: {runs} · python -m iaw {command}" + (f" · {TWIN_NOTE}" if on_twin else "")
-        page = report.html(by_model, f"Is AI Working? {a.agent}" + (f" on {a.server}" if a.server else ""), meta)
-        Path(a.html).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.html).write_text(page, encoding="utf-8")
-        print(f"wrote {a.html}")
-    if a.save:
+    if a.html or a.save:
         record = {"agent": a.agent, "server": a.server, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
-                  "provenance": engine.provenance(), "remember_calls": a.remember_calls, "has_state": {m or "default": v for m, v in has_state.items()},
-                  "results": {m: [{"id": r.situation["id"], "code": r.situation.get("code"), "status": r.status,
-                                   "passed": r.passed, "counted_runs": r.runs, "pass_all": r.status == "PASS",
-                                   "reason": r.reason, "trace": r.trace}
-                                  for r in rs] for m, rs in by_model.items()}}
-        record["results"] = {m or "default": rs for m, rs in record["results"].items()}
+                  "provenance": engine.provenance(), "remember_calls": a.remember_calls, "has_state": {m or "default": v for m, v in has_state.items()}}
+    if a.html:
+        from iaw import report
+        Path(a.html).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.html).write_text(report.html(by_model, record, on_twin), encoding="utf-8")
+        print(f"wrote {a.html}")
+    if a.save:
+        record["results"] = {m or "default": [{"id": r.situation["id"], "code": r.situation.get("code"), "status": r.status,
+                                               "passed": r.passed, "counted_runs": r.runs, "pass_all": r.status == "PASS",
+                                               "reason": r.reason, "trace": r.trace}
+                                              for r in rs] for m, rs in by_model.items()}
         Path(a.save).parent.mkdir(parents=True, exist_ok=True)
         Path(a.save).write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
         print(f"saved {a.save}")

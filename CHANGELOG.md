@@ -14,6 +14,9 @@ Every release names the people whose tests and incidents are in it.
   come with the package, and an old download in `~/.iaw/library` no longer hides newer tests.
 - `iaw demo` tells one failure in plain words; every step is under `iaw demo --all`.
 - A card, a caption and a badge for everyone whose pull request is merged.
+- The report page starts with a verdict in plain words and what to do first, then the findings, what was tested and what was not,
+  and then every failing run for engineers. `iaw run --html` writes the same page. `report.md` starts with the same verdict.
+- **Fixed:** `iaw report` could not find saved runs named from the folder the results were built in, so their steps were missing.
 - The README is about the plugin; the engine moved to [docs/ENGINE.md](docs/ENGINE.md), and the long pages to `docs/`.
 
 - `python -m iaw behind`: does an MCP server send a change again by itself when the reply from its own database is lost? One

@@ -33,7 +33,7 @@ packages = ["iaw", "iaw.samples", "iaw._library"]
 "iaw._library" = "."
 
 [tool.setuptools.package-data]
-iaw = ["viewer.html", "board_assets/*"]
+iaw = ["viewer.html", "report.css", "board_assets/*"]
 "iaw._library" = ["index.json", "situations/**/*", "incidents/*", "fixes/*", "profiles/*", "servers/**/*", "agents/**/*", "results/facts/*", "results/dimensions.toml"]
 
 [tool.setuptools.exclude-package-data]
