@@ -70,7 +70,7 @@ def made_files(root, tests, incidents, open_calls=()):
     authors = {s["author"] for _, s in tests} | {f["added_by"] for _, f in incidents}
     fam = Counter(s["family"] for _, s in tests)
 
-    block = [f"{len(tests)} tests from {len(incidents)} real incidents, by {len(authors)} "
+    block = [f"{len(tests)} tests from {len(incidents)} real incidents and papers, by {len(authors)} "
              f"contributor{'' if len(authors) == 1 else 's'}: [every test](docs/TESTS.md), [the numbers](docs/STATS.md)."]
 
     lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", "",

@@ -16,6 +16,7 @@ Python 3.11 or newer. The engine uses the standard library only.
 git clone https://github.com/Rsjii/is-ai-working && cd is-ai-working
 python -m iaw demo                                   # what the agent said against what the system shows; no model, no key
 python -m iaw init -- <your MCP server command>      # a twin of your server's tools, and an iaw.toml for your agent
+#   now fill in iaw.toml: the command that starts your agent, and the tasks in your own words
 python -m iaw run iaw.toml --html report.html        # run the tests on your agent, then open report.html
 ```
 

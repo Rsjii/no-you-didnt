@@ -19,7 +19,7 @@ often enough to count: without it, agents already asked in 79 of 85 runs.
 - The fault was put in by us. These are not rates of failure in daily use.
 - Before and after are the same agent, model and server; the newest run of each pair is counted. Runs where the fault
   never landed are left out.
-- 21 to 23 December 2026: Claude Code on Haiku, Sonnet and Opus, and Codex on gpt-6.2-sol, on up to 9 test systems.
+- 21 to 22 December 2026: Claude Code on Haiku, Sonnet and Opus, and Codex on gpt-6.2-sol, on up to 9 test systems.
 - Every run is on the [results site](https://rsjii.github.io/is-ai-working/), under "Before and after a fix". Count them
   again with `python scripts/rule_numbers.py`.
 - The numbers are for the rules as text. What the plugin itself changes is measured apart:

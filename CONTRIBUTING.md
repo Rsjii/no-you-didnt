@@ -12,8 +12,8 @@
 | Give an open call its source | An open call (TESTS.md, "Open calls") is a test with no real case yet. Report the case; the test joins the library |
 | Change the engine | Read [AGENTS.md](AGENTS.md) and [ARCHITECTURE.md](docs/ARCHITECTURE.md) first; one change per pull request, with a test |
 
-When your pull request is merged, you get a card with your name, a caption and a badge, as a comment on it. Delete the
-comment if you do not want it.
+When your pull request is merged, you get a card with your name, a caption and a badge, as a comment on it. If you do
+not want it, say so under the pull request or in an issue, and we delete the comment and the picture.
 
 ## Rules
 

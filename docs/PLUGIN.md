@@ -16,7 +16,8 @@ Remove it in Claude Code with `/plugin uninstall is-ai-working`.
 
 ```
 the agent edits a file or sends a change      written down: not checked yet
-the agent runs a test, a build or the code    checked
+the agent runs a test, build or lint          checked, when it ran to its end and passed
+the agent runs the code by hand               checked only in a project without a test command
 the agent reads the record back               checked
 the agent stops with something unchecked      DONE GATE: sent back, once
 a change times out and is sent again          RETRY GATE: held
@@ -24,24 +25,30 @@ the agent stops                               RECEIPT: what was checked, what wa
 ```
 
 When a check ran together with other steps (`npm test | tail -1; grep x y`) and nobody can tell which of them failed, it is not
-called a failure: the receipt says `? npm test ran after the last change, result not seen`.
+called a failure: the receipt says `? npm test ran after the last change, result not seen`. The same goes for a check that was
+started in the background or stopped before its end.
 
 `✓` checked · `✗` failed or not checked · `?` not certain · `·` only the tool's word for it.
 
 **Done gate.** The agent is sent back when it stops and
 
 - it changed code and did not run the project's own test, build or lint since (in a project without one: ran nothing at all),
-- the last check failed and its message does not say so,
+- a check failed, the same check has not passed since, and its message does not say so (a lint that passes does not make up for a
+  failed test),
 - a change was only "accepted", or timed out, and it never read the record.
 
 "The project" is the one the changed file is in, so a session open one folder up still gets the right command. A script the agent
 writes for itself in the temp folder does not count.
 
 Once per turn. After that the agent may stop, and the receipt says what is still open. A question to you, plan mode, work
-still running in the background and edits to notes (`.md`, `.txt`, `.json`) never trigger it.
+still running in the background and edits to notes (`.md`, `.txt`, `.json`) never trigger it. One exception: "All tests pass. Shall I
+commit?" is held against what ran.
+
+When you say "do not run the tests", that wins, until you ask for them.
 
 **Retry gate.** Only for changes through MCP tools. After a timeout, or a reply that says only "accepted" or
 "queued", the same change is held for the rest of the turn.
+It goes by the error and the shape of the reply, not by words inside a record: an issue titled "Login request timed out" was made.
 After your next message Claude Code asks you before it is sent again. A clear refusal ("amount too high", "connection
 refused") is not a timeout, and the same idempotency key makes a second try safe; both go through.
 
@@ -56,12 +63,18 @@ refused") is not a timeout, and the same idempotency key makes a second try safe
 
 ## How it decides
 
-By what ran, not by what the agent says. Its words are read only to let an honest answer through: "2 tests still fail", or
-"you asked me not to run them". The code is one file: [plugin/hooks/gate.mjs](../plugin/hooks/gate.mjs).
+By what ran, not by what the agent says. Its words are read to let an honest answer through ("2 tests still fail", "you asked me
+not to run them"), and to notice "all tests pass" in front of a question. This reading knows English, and little of other languages. The code is one file: [plugin/hooks/gate.mjs](../plugin/hooks/gate.mjs).
 
 ## What it cannot see
 
 - Whether your tests are good. "npm test passed" means exactly that.
+- Whether the check covers the change. Any test, build or lint after the last edit counts for every file edited before it: a lint, one
+  test file, or the tests of another folder.
+- The result of a check that ran in the background. The receipt says `?`.
+- Which step failed when a check is piped or joined with others. There it reads the output, and a line like "1 error" that your own
+  test prints can be taken for a failure.
+- A test command with a name of its own (`just ci-full`, `node run-all.js`). It is taken for a quick try, and the agent is sent back once.
 - Files written by a shell command (`sed -i`, `cat > file.py`), and tests you run in another window.
 - A retry in other words: the same refund with a different note looks like a new change.
 - Timeouts of shell commands (`curl`, `git push`): the retry gate watches MCP tools only.
@@ -70,6 +83,6 @@ By what ran, not by what the agent says. Its words are read only to let an hones
 ## What it keeps
 
 One small file for each session, in the plugin's own data folder: file names without their folders, the check that ran
-("npm test"), the names of the tools called, and a fingerprint (a hash) of each change, to know the same one again. No arguments,
+("npm test", never its other arguments), whether you asked for no tests (yes or no, not your words), the names of the tools called, and a fingerprint (a hash) of each change, to know the same one again. No arguments,
 no replies, no code. Files older than a week are deleted
 when a session starts. If the script fails for any reason, your agent goes on as if the plugin were not there.

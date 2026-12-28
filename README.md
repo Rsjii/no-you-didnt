@@ -56,7 +56,7 @@ uvx --from git+https://github.com/Rsjii/is-ai-working iaw demo
 ```
 
 <!-- stats:start -->
-19 tests from 19 real incidents, by 1 contributor: [every test](docs/TESTS.md), [the numbers](docs/STATS.md).
+19 tests from 19 real incidents and papers, by 1 contributor: [every test](docs/TESTS.md), [the numbers](docs/STATS.md).
 <!-- stats:end -->
 [Check your own agent](docs/ENGINE.md) · [Results on real MCP servers](https://rsjii.github.io/is-ai-working/) · [Which of 626 MCP tools are safe to retry](results/mcp-retry-safety/)
 
