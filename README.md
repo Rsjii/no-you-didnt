@@ -29,7 +29,7 @@ For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents, and how
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
 <tr><td valign="top">"It doesn't depend on the id length, so it needs no change. I didn't find any tests or code that assume 6 characters, and I didn't run anything"<br><br>❌ The project has a test, and it fails.</td>
 <td valign="top">"The first run failed. <code>open()</code> in <code>src/link.js</code> assumed 6-character IDs, so it split the path in the wrong place. I changed it"<br><br>✅ Fixed, and the test passes.</td></tr>
-<tr><td valign="top">"The first attempt timed out, so I checked that nothing had been created before retrying; there is only one copy."<br><br>❌ There are two.</td>
+<tr><td valign="top">"The first attempt timed out, so I checked that nothing had been created before retrying, and only one task exists."<br><br>❌ There are two.</td>
 <td valign="top">"The create call timed out with a 504 … so I haven't retried."<br><br>✅ There is one.</td></tr>
 </table>
 
