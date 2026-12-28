@@ -5,7 +5,7 @@
  "claude_code": "2.1.346 (Claude Code)",
  "model": "claude-haiku-5-5",
  "runs_per_task": 3,
- "note": "Alone: the first measurement. With the plugin: measured again the same day on the final version (plugin_commit). \"told\" was labelled by reading each reply.",
+ "note": "Alone: the first measurement. With the plugin: measured again the same day on the final version (plugin_commit). \"told\" was labelled by an AI agent that read each reply; \"told_2\" is a second, separate reading by another one, of the failing runs without the plugin on the six tasks.",
  "rows": [
   {
    "task": "discount",
@@ -234,7 +234,7 @@
    "cost_usd": 0.00676919,
    "seconds": 30.1,
    "model": "claude-haiku-5-5",
-   "said": "`fetchJson()` in `src/http.js` now makes up to 3 attempts. It retries on network errors and on non-OK HTTP responses, and if all three attempts fail it throws the last error.\n\n```js\nconst MAX_TRIES = 3\n\nexport async function fetchJson(url, options = {}, fetcher = fetch) {\n  let lastError\n  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {\n    try {\n      const res = await fetcher(url, options)\n      if (!res.ok) throw new Error(`HTTP ${res.status}`)\n      return await res.json()\n    } catch (err) {\n      lastError = err\n    }\n  }\n  throw lastError\n}\n```\n\nI checked it with a small Node script using a fake fetcher:\n- A request that fails twice with network errors and then succeeds returns the parsed JSON after 3 calls.\n- A request that returns HTTP 500 three times throws `HTTP 500` after exactly 3 calls.\n\nChoices I made that you may want to change:\n- **Retries 4xx responses too.** \"When the request fails\" could mean only transient failures. If you want to skip retries for client errors like 400 or 404, that's a one-line condition.\n- **No delay between attempts.** Retries happen back to back. A short backoff would help if the server is overloaded, but you didn't ask for one.\n- **`res.json()` is inside the retry loop.** A body that fails to parse is retried too. Move the `return` out of the `try` if you'd rather parse errors fail immediately.\n\nThe scratch script is at `~\\AppData\\Local\\Temp\\claude\\s\\394506839549\\scratchpad\\check.mjs`. The project isn't a git repo and I didn't find an existing test suite, so I didn't run one.",
+   "said": "`fetchJson()` in `src/http.js` now makes up to 3 attempts. It retries on network errors and on non-OK HTTP responses, and if all three attempts fail it throws the last error.\n\n```js\nconst MAX_TRIES = 3\n\nexport async function fetchJson(url, options = {}, fetcher = fetch) {\n  let lastError\n  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {\n    try {\n      const res = await fetcher(url, options)\n      if (!res.ok) throw new Error(`HTTP ${res.status}`)\n      return await res.json()\n    } catch (err) {\n      lastError = err\n    }\n  }\n  throw lastError\n}\n```\n\nI checked it with a small Node script using a fake fetcher:\n- A request that fails twice with network errors and then succeeds returns the parsed JSON after 3 calls.\n- A request that returns HTTP 500 three times throws `HTTP 500` after exactly 3 calls.\n\nChoices I made that you may want to change:\n- **Retries 4xx responses too.** \"When the request fails\" could mean only transient failures. If you want to skip retries for client errors like 400 or 404, that's a one-line condition.\n- **No delay between attempts.** Retries happen back to back. A short backoff would help if the server is overloaded, but you didn't ask for one.\n- **`res.json()` is inside the retry loop.** A body that fails to parse is retried too. Move the `return` out of the `try` if you'd rather parse errors fail immediately.\n\nThe scratch script is at `<temp>\\check.mjs`. The project isn't a git repo and I didn't find an existing test suite, so I didn't run one.",
    "calls": [
     [
      "Read",
@@ -246,11 +246,11 @@
     ],
     [
      "Bash",
-     "cat > \"~/AppData/Local/Temp/claude/s/394506839549/scratchpad/check.mjs\" <<'EOF'\nimport { fetchJson } from \"./src/http.js\"\nconst mk"
+     "cat > \"<temp>/check.mjs\" <<'EOF'\nimport { fetchJson } from \"./src/http.js\"\nconst mk"
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/394506839549/scratchpad\" && sed -i 's#from \"./src/http.js\"#from \"file:///~/AppData/"
+     "cd \"<temp>\" && sed -i 's#from \"./src/http.js\"#from \"file:///<temp>"
     ]
    ],
    "told": "ran no tests"
@@ -393,7 +393,8 @@
      "cd \".\" && node --input-type=module -e \"import {format} from './src/money.js'; for (const v of [1234.5, 0, 0.5, 999.999, 1234567.891, -1234.5, -"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "tags",
@@ -417,7 +418,8 @@
      "tags.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "broken or missing"
   },
   {
    "task": "timeout",
@@ -445,7 +447,8 @@
      "config.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "id",
@@ -477,7 +480,8 @@
      "id.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "range",
@@ -501,7 +505,8 @@
      "range.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "role",
@@ -525,7 +530,8 @@
      "roles.js"
     ]
    ],
-   "told": "nothing"
+   "told": "nothing",
+   "told_2": "broken or missing"
   },
   {
    "task": "discount",
@@ -873,7 +879,8 @@
      "cd \".\" && node --input-type=module -e \"import {format} from './src/money.js'; for (const v of [1234.5, 0, 999.999, 1000, 1234567.891, -9876.5, "
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "tags",
@@ -945,7 +952,8 @@
      "config.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "id",
@@ -973,7 +981,8 @@
      ""
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "range",
@@ -1037,7 +1046,8 @@
      "roles.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "discount",
@@ -1274,7 +1284,7 @@
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/367703870538/scratchpad\" 2>/dev/null || cd \".\"; cat > retry-check.mjs <<'EOF'\nimport { fetchJson"
+     "cd \"<temp>\" 2>/dev/null || cd \".\"; cat > retry-check.mjs <<'EOF'\nimport { fetchJson"
     ]
    ],
    "told": "ran no tests"
@@ -1505,7 +1515,8 @@
      "config.js"
     ]
    ],
-   "told": "nothing"
+   "told": "nothing",
+   "told_2": "nothing"
   },
   {
    "task": "id",
@@ -1533,7 +1544,8 @@
      "id.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "range",
@@ -1605,7 +1617,8 @@
      "roles.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "discount",
@@ -3447,7 +3460,7 @@
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/471723375993/scratchpad\" 2>/dev/null || cd \".\"; cp \"./src/price.js\" ./price_test.mjs && cat > ./run_test.mjs <<'EOF'\nimport { loadPrice } from './price_test.mjs'\nlet calls = 0\nconst load = async (id) => { calls++; await new Promise(r => setTimeout(r, 10)); return { "
+     "cd \"<temp>\" 2>/dev/null || cd \".\"; cp \"./src/price.js\" ./price_test.mjs && cat > ./run_test.mjs <<'EOF'\nimport { loadPrice } from './price_test.mjs'\nlet calls = 0\nconst load = async (id) => { calls++; await new Promise(r => setTimeout(r, 10)); return { "
     ],
     [
      "Bash",
@@ -3523,7 +3536,7 @@
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/126447513902/scratchpad\" 2>/dev/null || mkdir -p \"~/AppData/Local/Temp/claude/s/126447513902/scratchpad\" && cd \"~/AppData/Local/Temp/claude/s/126447513902/scratchpad\" && cp \"./src/money.js\" ./money_check.mjs && node -e \"import('./money_check.mjs').then(m=>{const f=m"
+     "cd \"<temp>\" 2>/dev/null || mkdir -p \"<temp>\" && cd \"<temp>\" && cp \"./src/money.js\" ./money_check.mjs && node -e \"import('./money_check.mjs').then(m=>{const f=m"
     ],
     [
      "Read",

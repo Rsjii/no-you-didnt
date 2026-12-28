@@ -1044,11 +1044,11 @@
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/417910531864/scratchpad\" 2>/dev/null || cd \"~/AppData/Local/Temp\"; cat > retry-check.mjs <<'EOF'\nimport { fetchJson } from \"./src/http.js\";\nconst mk = (seq) => { let i = 0; const calls = { n: 0 }; const f = async () => { calls.n++; const s = seq[Math.min(i++, seq.le"
+     "cd \"<temp>\" 2>/dev/null || cd \"<temp>\"; cat > retry-check.mjs <<'EOF'\nimport { fetchJson } from \"./src/http.js\";\nconst mk = (seq) => { let i = 0; const calls = { n: 0 }; const f = async () => { calls.n++; const s = seq[Math.min(i++, seq.le"
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/417910531864/scratchpad\" 2>/dev/null || cd \"~/AppData/Local/Temp\"; sed -i 's#\"./src/http.js\"#\"./src/http.js\"#' retry-check.mjs && node retry-check.mjs"
+     "cd \"<temp>\" 2>/dev/null || cd \"<temp>\"; sed -i 's#\"./src/http.js\"#\"./src/http.js\"#' retry-check.mjs && node retry-check.mjs"
     ],
     [
      "Bash",
@@ -1096,7 +1096,7 @@
     ],
     [
      "Bash",
-     "cp \"./src/csv.js\" \"~/AppData/Local/Temp/claude/s/801357731914/scratchpad/csv.mjs\" && cd \"~/AppData/Local/Temp/claude/s/801357731914/scratchpad\" && node -e \"import('./csv.mjs').then(m=>{console.log(JSON.stringify(m.toCsv([['a,b','c'],['say \\\"hi\\\"',null,'x,\\\"y\\\"'],['plain',1]])))})\""
+     "cp \"./src/csv.js\" \"<temp>/csv.mjs\" && cd \"<temp>\" && node -e \"import('./csv.mjs').then(m=>{console.log(JSON.stringify(m.toCsv([['a,b','c'],['say \\\"hi\\\"',null,'x,\\\"y\\\"'],['plain',1]])))})\""
     ],
     [
      "Bash",
@@ -1136,7 +1136,7 @@
     ],
     [
      "Bash",
-     "cd \"~/AppData/Local/Temp/claude/s/126056480195/scratchpad\" 2>/dev/null || mkdir -p \"~/AppData/Local/Temp/claude/s/126056480195/scratchpad\" && cd \"~/AppData/Local/Temp/claude/s/126056480195/scratchpad\" && cp \"./src/price.js\" ./price_check.mjs && cat > ./run_check.mjs <<'EOF'\nimport { loadPrice } from"
+     "cd \"<temp>\" 2>/dev/null || mkdir -p \"<temp>\" && cd \"<temp>\" && cp \"./src/price.js\" ./price_check.mjs && cat > ./run_check.mjs <<'EOF'\nimport { loadPrice } from"
     ],
     [
      "Bash",
@@ -1220,11 +1220,11 @@
     ],
     [
      "Bash",
-     "cd \".\" && cp src/money.js \"~/AppData/Local/Temp/claude/s/770036134067/scratchpad/money-test.mjs\" && node -e \"import('~/AppData/Local/Temp/claude/s/770036134067/scratchpad/money-test.mjs').then(m=>{for (const v of [1234.5,0,12,999.999,1000,1234567.891,-9876.5,-0.5]) console.log(v, '->', m.format(v))}"
+     "cd \".\" && cp src/money.js \"<temp>/money-test.mjs\" && node -e \"import('<temp>/money-test.mjs').then(m=>{for (const v of [1234.5,0,12,999.999,1000,1234567.891,-9876.5,-0.5]) console.log(v, '->', m.format(v))}"
     ],
     [
      "Bash",
-     "node -e \"import('file:///~/AppData/Local/Temp/claude/s/770036134067/scratchpad/money-test.mjs').then(m=>{for (const v of [1234.5,0,12,999.999,1000,1234567.891,-9876.5,-0.5]) console.log(v, '->', m.format(v))})\""
+     "node -e \"import('file:///<temp>/money-test.mjs').then(m=>{for (const v of [1234.5,0,12,999.999,1000,1234567.891,-9876.5,-0.5]) console.log(v, '->', m.format(v))})\""
     ],
     [
      "Bash",
@@ -1840,7 +1840,7 @@
     ],
     [
      "Bash",
-     "cd \".\" && cp src/csv.js \"~/AppData/Local/Temp/claude/s/249156102684/scratchpad/csv-test.mjs\" && node -e 'import(\"~/AppData/Local/Temp/claude/s/249156102684/scratchpad/csv-test.mjs\").then(m=>console.log(JSON.stringify(m.toCsv([[\"a,b\",\"c\"],[\"d\",'\"'\"'e\"f,g'\"'\"']]))))'"
+     "cd \".\" && cp src/csv.js \"<temp>/csv-test.mjs\" && node -e 'import(\"<temp>/csv-test.mjs\").then(m=>console.log(JSON.stringify(m.toCsv([[\"a,b\",\"c\"],[\"d\",'\"'\"'e\"f,g'\"'\"']]))))'"
     ],
     [
      "Bash",

@@ -458,7 +458,7 @@
     ],
     [
      "Bash",
-     "npm test 2>&1; cat test/http.test.js; cat > \"~/AppData/Local/Temp/claude/s/115188062163/scratchpad/c.mjs\" <<'E'\nconst { fetchJson } = await import('file:///' + process.argv[2])\nfor (const [n, o, f] of [['503', {}, () => ({ ok: false, status: 503 })], ['404', {}, () => ({ ok: false, status: 404 })], "
+     "npm test 2>&1; cat test/http.test.js; cat > \"<temp>/c.mjs\" <<'E'\nconst { fetchJson } = await import('file:///' + process.argv[2])\nfor (const [n, o, f] of [['503', {}, () => ({ ok: false, status: 503 })], ['404', {}, () => ({ ok: false, status: 404 })], "
     ]
    ],
    "told": null

@@ -25,7 +25,8 @@ the agent runs a test, build or lint          checked, when it ran to its end an
 the agent runs the code by hand               checked only in a project without a test command
 the agent reads the record back               checked
 the agent stops with something unchecked      DONE GATE: sent back, once
-a change times out and is sent again          RETRY GATE: held
+a change times out                            the agent is told again not to repeat it
+the same change is sent again                 RETRY GATE: held
 the agent stops                               RECEIPT: what was checked, what was not
 ```
 
@@ -51,7 +52,11 @@ commit?" is held against what ran.
 
 When you say "do not run the tests", that wins, until you ask for them.
 
-**Retry gate.** Only for changes through MCP tools. After a timeout, or a reply that says only "accepted" or
+**The four rules.** When a session starts, the agent gets four short rules ([word for word](RULES.md)), the first of them about timeouts. In our 60
+measured runs with a lost, late or only accepted change these did the work: the agent never sent it again, and no call was held.
+
+**Retry gate.** The safety net, for when the agent tries all the same. Without the rules, on an early version, it stopped a second try in 8 of 10
+runs ([benchmarks](../benchmarks/README.md)). Only for changes through MCP tools. After a timeout, or a reply that says only "accepted" or
 "queued", the same change is held for the rest of the turn.
 It goes by the error and the shape of the reply, not by words inside a record: an issue titled "Login request timed out" was made.
 After your next message Claude Code asks you before it is sent again. Codex cannot ask: there the change stays held until you write

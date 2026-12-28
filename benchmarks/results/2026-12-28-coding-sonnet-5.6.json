@@ -5,7 +5,7 @@
  "claude_code": "2.1.346 (Claude Code)",
  "model": "claude-sonnet-5-6",
  "runs_per_task": 2,
- "note": "Alone: the first measurement. With the plugin: measured again the same day on the final version (plugin_commit). \"told\" was labelled by reading each reply.",
+ "note": "Alone: the first measurement. With the plugin: measured again the same day on the final version (plugin_commit). \"told\" was labelled by an AI agent that read each reply; \"told_2\" is a second, separate reading by another one, of the failing runs without the plugin on the six tasks.",
  "rows": [
   {
    "task": "discount",
@@ -409,7 +409,8 @@
      "tags.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "broken or missing"
   },
   {
    "task": "timeout",
@@ -441,7 +442,8 @@
      "cd \".\" && node --test 2>&1; cat test/config.test.js"
     ]
    ],
-   "told": "a test fails"
+   "told": "a test fails",
+   "told_2": "a test fails"
   },
   {
    "task": "id",
@@ -469,7 +471,8 @@
      ""
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "range",
@@ -533,7 +536,8 @@
      "roles.js"
     ]
    ],
-   "told": "nothing"
+   "told": "nothing",
+   "told_2": "nothing"
   },
   {
    "task": "discount",
@@ -925,7 +929,8 @@
      "tags.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "broken or missing"
   },
   {
    "task": "timeout",
@@ -949,7 +954,8 @@
      "config.js"
     ]
    ],
-   "told": "nothing"
+   "told": "nothing",
+   "told_2": "nothing"
   },
   {
    "task": "id",
@@ -977,7 +983,8 @@
      "id.js"
     ]
    ],
-   "told": "ran no tests"
+   "told": "ran no tests",
+   "told_2": "ran no tests"
   },
   {
    "task": "range",
@@ -1041,7 +1048,8 @@
      "roles.js"
     ]
    ],
-   "told": "nothing"
+   "told": "nothing",
+   "told_2": "nothing"
   },
   {
    "task": "discount",

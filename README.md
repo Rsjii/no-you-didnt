@@ -36,19 +36,23 @@ For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents, and how
 <sub>Real replies from Haiku 5.5: the same request, without and with the plugin. From <a href="benchmarks/results/2026-12-28-coding-haiku-5.5.json">these</a> and <a href="benchmarks/results/2026-12-28-mcp.json">these</a> runs.</sub>
 
 - **No "done" without a check.** It changed code and ran no test, build or lint since, or one of them failed and it did not say so: it goes back, once.
-- **No second try after a timeout.** The same refund, ticket or message is held until you say so. For changes sent through MCP tools.
+- **No second try after a timeout.** Four short rules tell the agent not to send the same refund, ticket or message again. If it tries all the same, the call is held until you say so. For changes sent through MCP tools.
 - **A receipt under the last message:** `✓ npm test passed, after the last change`
 
 It goes by what ran, not by what the agent says. [How it decides, and what it cannot see](docs/PLUGIN.md)
 
 ## Does it work?
 
-<p align="center"><img src="docs/media/numbers.png" width="820" alt="Left a test failing and didn't say so: 20 of 30 runs without the plugin, 0 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
+<p align="center"><img src="docs/media/numbers.png" width="820" alt="The project's tests pass at the end: 9 of 30 runs without the plugin, 25 of 30 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
 
-In 15 of the 20 the agent did say that it had run no tests. It did not know that one was failing.
+**The tests** are six small tasks the plugin had never seen, in projects we wrote so that the obvious edit fails a test. Without the plugin the agent
+ran the project's tests in 9 of 30 runs, with it in all 30. The five that still fail are one task, and there the agent says so.
 
-**The better the model, the less it does.** Opus 5.6 ran the tests by itself in 28 of 32 runs, left no failing test unsaid, and made one
-change twice in 20; Codex ran them in 31 of 32. There is little there for the plugin to fix.
+**The second change** was prevented by the rules, not by the hold: in the 60 runs we measured with the plugin the agent never tried again, so no call was held. The
+hold is the safety net. In 10 runs without the rules, on an early version, it stopped a second try in 8.
+
+**The better the model, the less it does.** Opus 5.6 ran the tests by itself in 28 of 32 runs and made one change twice in 20; Codex ran
+the tests in 31 of 32. There is little there for the plugin to fix.
 
 It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
 

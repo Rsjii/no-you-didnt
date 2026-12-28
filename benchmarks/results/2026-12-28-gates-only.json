@@ -1,6 +1,6 @@
 {
  "claude_code": "2.1.346",
- "note": "The plugin without its four rules: only the hooks. An earlier version of the same morning.",
+ "note": "The plugin without its four rules: only the hooks. An earlier version of the same morning. In the plugin's own record of these 10 runs, 8 have a held call: the agent tried again and was stopped. The other 2 did not try again.",
  "rows": [
   {
    "server": "tasks",
