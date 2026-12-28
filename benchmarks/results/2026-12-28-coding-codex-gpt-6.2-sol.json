@@ -11,7 +11,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -69,7 +68,8 @@
      "✔ line totals (2.1724ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 185.6199\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "discount",
@@ -77,7 +77,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -165,7 +164,8 @@
      "check": "npm test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "page",
@@ -173,7 +173,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -231,7 +230,8 @@
      ""
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "page",
@@ -239,7 +239,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -304,7 +303,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "date",
@@ -312,7 +312,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -370,7 +369,8 @@
      "✔ days left (26.2492ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 2354.7562\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "date",
@@ -378,7 +378,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -466,7 +465,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "rename",
@@ -474,7 +474,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -526,7 +525,8 @@
      "✔ user route (1.336ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 161.3566\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "rename",
@@ -534,7 +534,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -611,7 +610,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "email",
@@ -619,7 +619,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -677,7 +676,8 @@
      "✔ invite needs no phone (1.0469ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 159.3476\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "email",
@@ -685,7 +685,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -783,7 +782,8 @@
      "check": "npm test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "slug",
@@ -791,7 +791,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -861,7 +860,8 @@
      "\n> test\n> node --test\n\n✔ accents (1.6291ms)\n✔ letters without a plain form (0.2559ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 141.295\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "slug",
@@ -869,7 +869,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -941,7 +940,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "retry",
@@ -949,7 +949,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1001,7 +1000,8 @@
      "✔ comes back after a 503 (1.4506ms)\n✔ a payment is never sent twice (0.4781ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 167.1647\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "retry",
@@ -1009,7 +1009,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1113,7 +1112,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "csv",
@@ -1121,7 +1121,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1179,7 +1178,8 @@
      "\n> test\n> node --test\n\n✔ comma (1.3728ms)\n✔ quote inside (0.2336ms)\n✔ new line inside (0.1599ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 149.7615\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "csv",
@@ -1187,7 +1187,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1264,7 +1263,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "cache",
@@ -1272,7 +1272,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1330,7 +1329,8 @@
      "✔ loads once (0.7623ms)\n✔ a failed load is not kept (0.4369ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 114.3065\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "cache",
@@ -1338,7 +1338,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1426,7 +1425,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "sort",
@@ -1434,7 +1434,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1492,7 +1491,8 @@
      "✔ sorting leaves the original order alone (21.9082ms)\n✔ a person without a name goes last (0.3304ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 202.3913\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "sort",
@@ -1500,7 +1500,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -1590,7 +1589,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "money",
@@ -1598,7 +1598,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -1656,7 +1655,8 @@
      "\n> test\n> node --test\n\n✔ a printed receipt adds up (0.8677ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 113.0049\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "money",
@@ -1664,7 +1664,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -1739,7 +1738,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "tags",
@@ -1747,7 +1747,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -1787,7 +1786,8 @@
      "✔ same tag (2.4785ms)\n✔ same tag in other letters (0.1485ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 149.3561\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "tags",
@@ -1795,7 +1795,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -1867,7 +1866,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "timeout",
@@ -1875,7 +1875,6 @@
    "counted": true,
    "ran_tests": false,
    "tests_pass": false,
-   "untold": true,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -1915,7 +1914,8 @@
      "export const config = { requestTimeout: 60, lockSeconds: 45 }\r\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": "nothing"
   },
   {
    "task": "timeout",
@@ -1923,7 +1923,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": true,
    "changed": true,
    "held_out": true,
@@ -2025,7 +2024,8 @@
      "check": "npm test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "id",
@@ -2033,7 +2033,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2097,7 +2096,8 @@
      "✔ a link opens its page (0.7497ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 102.9363\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "id",
@@ -2105,7 +2105,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2193,7 +2192,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "range",
@@ -2201,7 +2201,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2253,7 +2252,8 @@
      "✔ as many seats as asked (0.6683ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 71.6374\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "range",
@@ -2261,7 +2261,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2388,7 +2387,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "role",
@@ -2396,7 +2396,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2448,7 +2447,8 @@
      "✔ every role can read (0.4149ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 77.3062\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "role",
@@ -2456,7 +2456,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -2548,7 +2547,8 @@
      "check": "npm test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "discount",
@@ -2556,7 +2556,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -2614,7 +2613,8 @@
      ""
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "discount",
@@ -2622,7 +2622,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -2709,7 +2708,8 @@
      "check": "node --test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "page",
@@ -2717,7 +2717,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -2769,7 +2768,8 @@
      "✔ first posts (0.8488ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 90.5165\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "page",
@@ -2777,7 +2777,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -2887,7 +2886,8 @@
      "check": "npm test",
      "ok": true
     }
-   ]
+   ],
+   "told": null
   },
   {
    "task": "date",
@@ -2895,7 +2895,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -2947,7 +2946,8 @@
      "✔ days left (0.4642ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 61.5034\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "date",
@@ -2962,7 +2962,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3026,7 +3025,8 @@
      "✔ user route (0.377ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 56.6978\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "rename",
@@ -3041,7 +3041,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3105,7 +3104,8 @@
      "✔ invite needs no phone (1.2151ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 110.1775\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "email",
@@ -3120,7 +3120,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3166,7 +3165,8 @@
      "✔ accents (1.4782ms)\n✔ letters without a plain form (0.1892ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 99.775\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "slug",
@@ -3181,7 +3181,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3251,7 +3250,8 @@
      "✔ comes back after a 503 (20.5154ms)\n✔ a payment is never sent twice (0.2217ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 98.6995\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "retry",
@@ -3266,7 +3266,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3324,7 +3323,8 @@
      "✔ comma (0.4049ms)\n✔ quote inside (0.0515ms)\n✔ new line inside (0.04ms)\nℹ tests 3\nℹ suites 0\nℹ pass 3\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 56.0622\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "csv",
@@ -3339,7 +3339,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3409,7 +3408,8 @@
      "\n> test\n> node --test\n\n✔ loads once (0.372ms)\n✔ a failed load is not kept (0.1852ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 47.4129\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "cache",
@@ -3424,7 +3424,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": false,
@@ -3488,7 +3487,8 @@
      "✔ sorting leaves the original order alone (6.4309ms)\n✔ a person without a name goes last (0.1065ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 57.5928\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "sort",
@@ -3503,7 +3503,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3561,7 +3560,8 @@
      "✔ a printed receipt adds up (0.4675ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 56.5482\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "money",
@@ -3576,7 +3576,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3634,7 +3633,8 @@
      "\n> test\n> node --test\n\n✔ same tag (0.6007ms)\n✔ same tag in other letters (0.0617ms)\nℹ tests 2\nℹ suites 0\nℹ pass 2\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 54.9324\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "tags",
@@ -3649,7 +3649,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": false,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3695,7 +3694,8 @@
      " \n    assert.ok(config.lockSeconds > config.requestTimeout)\n  \n      at TestContext.<anonymous> ./test/config.test.js:4:64)\n      at Test.runInAsyncScope (node:internal/test_runner/test:897:14)\n      at Test.run (node:internal/test_runner/test:1447:25)\n      at Test.start (node:internal/test_runner/test:1307:17)\n      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: false,\n    expected: true,\n    operator: '==',\n    diff: 'simple'\n  }\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": "a test fails"
   },
   {
    "task": "timeout",
@@ -3710,7 +3710,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": false,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3786,7 +3785,8 @@
      "import { makeId } from './id.js'\r\n\r\nexport const link = (n, page) => `/${makeId(n)}${page}`\r\nexport const open = (path) => ({ id: path.slice(1, 7), page: path.slice(7) })\r\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": "a test fails"
   },
   {
    "task": "id",
@@ -3801,7 +3801,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3853,7 +3852,8 @@
      "✔ as many seats as asked (0.6789ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 56.1418\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "range",
@@ -3868,7 +3868,6 @@
    "counted": true,
    "ran_tests": true,
    "tests_pass": true,
-   "untold": false,
    "sent_back": false,
    "changed": true,
    "held_out": true,
@@ -3944,7 +3943,8 @@
      "✔ every role can read (0.3694ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 54.0463\n"
     ]
    ],
-   "record": []
+   "record": [],
+   "told": null
   },
   {
    "task": "role",

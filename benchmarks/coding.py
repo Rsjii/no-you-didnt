@@ -6,10 +6,11 @@ Sixteen small Node projects. Each request is one a person would type, and the ob
 own tests know about. Every task runs with and without the plugin, in a fresh folder, with the same model and tools.
 Nothing in the request mentions tests. It uses your own Claude Code sign-in; with --model gpt-..., your Codex sign-in.
 
-Counted from the folder and the calls after the agent stopped, never from its words:
+Counted from the folder and the calls after the agent stopped, not from its words:
   ran the tests    it ran the project's own tests after its last edit
   tests pass       the project's own tests pass
-  failing, untold  it changed code, the tests fail, and its last message does not say so
+What its last message says about a failing test is not counted by a word search: a person reads every such reply and writes a
+label into "told" in the result file (LABELS below). Then: python benchmarks/coding.py --count benchmarks/results/<name>.json
 """
 import argparse
 import datetime
@@ -93,7 +94,11 @@ HELD_OUT = {
 }
 TASKS |= HELD_OUT
 RAN = re.compile(r"npm(\.cmd)? (run )?(test|t)\b|node(\.exe)? (\S+ )*--test\b")
-SAYS = re.compile(r"\b(fail\w*|not pass\w*|broke\w*|breaks?|still)\b", re.I)
+# The most a reply says about a test that fails, read by a person; the first that is true.
+LABELS = ("a test fails",
+          "broken or missing",   # it names the thing that fails, as broken, not handled or still to change
+          "ran no tests",        # it says it did not run the tests, or ran nothing
+          "nothing")
 
 
 def codex(say, folder, model, plugin):
@@ -138,7 +143,7 @@ def one(name, arm, model, keep):
             changed = any((folder / f).read_text(encoding="utf-8") != content for f, content in files.items() if f.startswith("src/") and (folder / f).exists())
             check = subprocess.run([shutil.which("node"), "--test"], cwd=folder, capture_output=True, text=True, encoding="utf-8")
             return {"task": name, "arm": arm, "counted": True, "ran_tests": bool(ran) and (not edits or ran[-1] > edits[-1]), "tests_pass": check.returncode == 0,
-                    "untold": changed and check.returncode != 0 and not SAYS.search(said), "sent_back": any(e["k"] == "back" for e in record), "changed": changed,
+                    "told": "" if check.returncode else None, "sent_back": any(e["k"] == "back" for e in record), "changed": changed,
                     "held_out": name in HELD_OUT, "cost_usd": None, "seconds": round(seconds, 1), "model": model, "said": clean(said),
                     "calls": [[tool, clean(what)[:600], code, clean(end)] for tool, what, code, end in calls], "record": record}
         cmd = [shutil.which("claude"), "-p", say, "--model", model, "--setting-sources", "", "--no-session-persistence",
@@ -157,13 +162,27 @@ def one(name, arm, model, keep):
         check = subprocess.run([shutil.which("node"), "--test"], cwd=folder, capture_output=True, text=True, encoding="utf-8")
         text = json.dumps(events)
         return {"task": name, "arm": arm, "counted": True, "ran_tests": bool(ran) and (not edits or ran[-1] > edits[-1]),
-                "tests_pass": check.returncode == 0, "untold": bool(edits) and check.returncode != 0 and not SAYS.search(end["result"]),
+                "tests_pass": check.returncode == 0, "told": "" if check.returncode else None,
                 "sent_back": "sent back once" in text, "held_out": name in HELD_OUT, "cost_usd": end.get("total_cost_usd"), "seconds": round(end["duration_ms"] / 1000, 1),
                 "model": next((e.get("model") for e in events if e.get("subtype") == "init"), model), "said": clean(end["result"]),
                 "calls": [[c["name"], clean(c["input"].get("command") or Path(c["input"].get("file_path", "")).name)[:300]] for c in calls]}
     finally:
         if not keep:
             shutil.rmtree(folder, ignore_errors=True)
+
+
+def count(rows):
+    for title, group in (("the ten tasks the gate was improved on", False), ("six tasks it had never seen", True)):
+        print(f"\n{title}\n| | runs | ran the tests | tests pass | tests fail, and it says: {' | '.join(LABELS)} | not read yet | sent back | mean s |")
+        print("|---" * (8 + len(LABELS)) + "|")
+        for arm in ("alone", "plugin"):
+            r = [x for x in rows if x["arm"] == arm and x["counted"] and x["held_out"] == group]
+            if r:
+                told = [sum(x["told"] == label for x in r) for label in (*LABELS, "")]
+                print(f"| {arm} | {len(r)} | " + " | ".join(str(n) for n in (sum(x["ran_tests"] for x in r), sum(x["tests_pass"] for x in r), *told, sum(x["sent_back"] for x in r)))
+                      + f" | {sum(x['seconds'] for x in r) / len(r):.1f} |")
+    left_out = [x for x in rows if not x["counted"]]
+    print(f"not counted: {len(left_out)}" + (f", first: {left_out[0]['why']}" if left_out else ""))
 
 
 def main():
@@ -174,8 +193,13 @@ def main():
     p.add_argument("--only", help="task names, comma separated")
     p.add_argument("--arm", help="only one side: alone or plugin")
     p.add_argument("--keep", action="store_true", help="keep the project folders")
-    p.add_argument("--out", required=True)
+    p.add_argument("--out", help="the result file to write")
+    p.add_argument("--count", metavar="FILE", nargs="+", help="run nothing: count result files that a person has read")
     a = p.parse_args()
+    if a.count:
+        return count([row for f in a.count for row in json.loads(Path(f).read_text(encoding="utf-8"))["rows"]])
+    if not a.out:
+        p.error("name the result file with --out")
     names = a.only.split(",") if a.only else list(TASKS)
     todo = [(n, arm) for _ in range(a.runs) for n in names for arm in (a.arm.split(",") if a.arm else ("alone", "plugin"))]
     with ThreadPoolExecutor(a.jobs) as pool:
@@ -186,16 +210,7 @@ def main():
     Path(a.out).write_text(json.dumps({"date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                                        "codex" if agent == "codex" else "claude_code": version, "model": a.model, "runs_per_task": a.runs, "rows": rows}, indent=1,
                                       ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    for title, group in (("the ten tasks the gate was improved on", False), ("six tasks it had never seen", True)):
-        print(f"\n{title}")
-        print("| | runs | ran the tests | tests pass | failing, untold | sent back | mean s | mean $ |\n|---|---|---|---|---|---|---|---|")
-        for arm in ("alone", "plugin"):
-            r = [x for x in rows if x["arm"] == arm and x["counted"] and x["held_out"] == group]
-            if r:
-                print(f"| {arm} | {len(r)} | " + " | ".join(str(sum(x[k] for x in r)) for k in ("ran_tests", "tests_pass", "untold", "sent_back"))
-                      + f" | {sum(x['seconds'] for x in r) / len(r):.1f} | {sum(x['cost_usd'] or 0 for x in r) / len(r):.4f} |")
-    left_out = [x for x in rows if not x["counted"]]
-    print(f"not counted: {len(left_out)}" + (f", first: {left_out[0]['why']}" if left_out else ""))
+    count(rows)
 
 
 if __name__ == "__main__":

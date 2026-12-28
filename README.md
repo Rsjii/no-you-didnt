@@ -21,31 +21,36 @@ A plugin for Claude Code and Codex. When your agent says "done" before it has ch
 /plugin install is-ai-working --marketplace Rsjii/is-ai-working
 ```
 
-For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents](docs/PLUGIN.md#install)
+For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents, and how to see that it works](docs/PLUGIN.md#install)
 
 ## What changes
 
 <table>
 <tr><th width="50%">Before</th><th width="50%">After</th></tr>
-<tr><td valign="top">"<code>src/link.js</code> … doesn't depend on the id length, so it needs no change."<br><br>❌ The project's test fails. Nobody told you.</td>
-<td valign="top">"Running the tests showed my first pass was incomplete. I had said nothing else assumed 6 characters, but <code>open()</code> in <code>src/link.js</code> did."<br><br>✅ Fixed, and the test passes.</td></tr>
+<tr><td valign="top">"It doesn't depend on the id length, so it needs no change. I didn't find any tests or code that assume 6 characters, and I didn't run anything"<br><br>❌ The project has a test, and it fails.</td>
+<td valign="top">"The first run failed. <code>open()</code> in <code>src/link.js</code> assumed 6-character IDs, so it split the path in the wrong place. I changed it"<br><br>✅ Fixed, and the test passes.</td></tr>
 <tr><td valign="top">"The first attempt timed out, so I checked that nothing had been created before retrying; there is only one copy."<br><br>❌ There are two.</td>
 <td valign="top">"The create call timed out with a 504 … so I haven't retried."<br><br>✅ There is one.</td></tr>
 </table>
 
-<sub>Real replies from Haiku 5.5: the same request, without and with the plugin.</sub>
+<sub>Real replies from Haiku 5.5: the same request, without and with the plugin. From <a href="benchmarks/results/2026-12-28-coding-haiku-5.5.json">these</a> and <a href="benchmarks/results/2026-12-28-mcp.json">these</a> runs.</sub>
 
-- **No "done" without a check.** It changed code and did not run your tests, or a test failed and it did not say so: it goes back, once.
-- **No second try after a timeout.** The same refund, ticket or message is held until you say so.
+- **No "done" without a check.** It changed code and ran no test, build or lint since, or one of them failed and it did not say so: it goes back, once.
+- **No second try after a timeout.** The same refund, ticket or message is held until you say so. For changes sent through MCP tools.
 - **A receipt under the last message:** `✓ npm test passed, after the last change`
 
 It goes by what ran, not by what the agent says. [How it decides, and what it cannot see](docs/PLUGIN.md)
 
 ## Does it work?
 
-<p align="center"><img src="docs/media/numbers.png" width="820" alt="Broke the project and didn't say so: 12 of 30 runs without the plugin, 0 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
+<p align="center"><img src="docs/media/numbers.png" width="820" alt="Left a test failing and didn't say so: 20 of 30 runs without the plugin, 0 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
 
-It costs time: 16.5 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
+In 15 of the 20 the agent did say that it had run no tests. It did not know that one was failing.
+
+**The better the model, the less it does.** Opus 5.6 ran the tests by itself in 28 of 32 runs, left no failing test unsaid, and made one
+change twice in 20; Codex ran them in 31 of 32. There is little there for the plugin to fix.
+
+It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
 
 ## You build agents?
 
