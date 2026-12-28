@@ -56,22 +56,25 @@ const LOOKS = words('ls cat head tail sed awk grep rg find fd git gh echo printf
 
 const UNCLEAR = /time[ds]?[ -]?out|ETIMEDOUT|ECONNRESET|ECONNABORTED|EPIPE|socket hang up|connection (was )?(closed|reset|lost|aborted)|(bad|proxy) gateway|gateway time|transport closed|status(?: code)?:? ?(408|502|504|524)\b/i
 const NOT_STARTED = /nothing was done|not sent|ECONNREFUSED|connection refused|ENOTFOUND/i
-const ACCEPTED = /^\W*(request |your request was )?(accepted|queued)\b/i
+const ACCEPTED = /^\W*(http )?(202 |request |your request was )?(accepted|queued)\b/i
 const WAITS = /^(accepted|queued|pending|processing|submitted)$/i
 const RECEIPT_KEYS = /^(status|state|ok|success|message|(\w*_)?id|(request|job|task|run|tracking)\w*)$/i
 // how a reply that is itself an error begins; the same words further on are a record's content
 const ERROR_START = /^\W*(\w*(error|exception)\b|\d{3}\b|(the |your )?(request|call|operation|connection|gateway|server|upstream|http|socket|transport)\b|time|E[A-Z]{4,}|(bad|proxy) gateway)/i
 // How test tools say it: "fail 0" and "0 errors" are good news with a bad word in them, and so is a passed test named "reports 2 errors".
-const FAILED = /\b[1-9]\d* (tests? |specs? |test suites? )?(failed|failing|failures?|errors?|problems?)\b(?! \((0 errors|\d+ fixed, 0 remaining))|^\W*fail [1-9]\d*\s*$|test result: FAILED|error(\[E\d+\]| TS\d+)|could not compile|exit(ed with)? code:? ?[1-9]/im
+const FAILED = /\b[1-9]\d* (tests? |specs? |test suites? )?(failed|failing|failures?|errors?|problems?)\b(?! \((0 errors|\d+ fixed, 0 remaining))|^\W*(fail|cancelled) [1-9]\d*\s*$|test result: FAILED|error(\[E\d+\]| TS\d+)|could not compile|exit(ed with)? code:? ?[1-9]/im
 const FAILED_LINE = /^\W*(FAILED|FAIL)\b(?!:? \d)|^not ok\b|\bFailed: +[1-9]/m // capitals only
 const PASSED = /\b\d+ (tests? |specs? |test suites? )?(passed|passing)\b|^\W*pass [1-9]|^\W*OK\b|^ok\s|^PASS\b|\b(0|no) (failed|failures|errors|problems)\b|test result: ok|(all checks|build) (passed|succeeded)|exit(ed with)? code:? ?0\b/im
+// the shell found no such tool, or refused it: that check never started
+const NEVER_RAN = /is not recognized as|running scripts is disabled|command not found|python\S*: No module named|Missing script/i
 const PASSED_TEST = /^\s*([✔✓√]|ok \d).*$/gm
 /** true, false, or null when the output does not say. */
 export const verdict = (out) => {
+  out = out.replace(/\x1b\[[\d;]*m/g, '') // colours
   const rest = out.replace(PASSED_TEST, '')
   return FAILED.test(rest) || FAILED_LINE.test(rest) ? false : PASSED.test(out) ? true : null
 }
-const KEYS = /idempot|dedup|client_?token|request_?id/i
+const KEYS = /idempot|client_?token/i // not request_id: most tools only trace with it
 
 // What the agent may say instead of checking. "I did not run it" passes only when the project has no check of its own,
 // or when the person asked for that.
@@ -83,19 +86,23 @@ const LEFT_OUT = "(?:(?:\\bnot|n['’]t|\\bnever|\\bwithout)(?: \\w+)? (?:run|ra
 const SAYS_TOLD_NOT_TO = new RegExp(`${ASKED}[^.;\\n]{0,12}${LEFT_OUT}|${LEFT_OUT}[^.;\\n]{0,30}${ASKED}`, 'i')
 // What the person may ask for. Only yes or no is written down, not the words.
 const NO_TESTS = /\b(do not|don['’]?t|dont|never|without|no need to)\s+(even |bother |to )*(run(ning)?|execut(e|ing))\s+([\w']+\s+){0,3}(tests?|suite|checks?|builds?|lint\w*|npm|pytest|it|them|anything)\b|\b(do not|don['’]?t|dont|without|no need to) test(ing)?\b|(?<!(not|n['’]t|dont|never) )\bskip(ping)? (the |all |any )?(tests?|testing|checks)\b|\bno tests?( please)?\s*([.,!]|$)/i
+const SEND_AGAIN = /(?<!(not|n['’]t|never)\b[^.\n]{0,20})(\b(send|do (it|that|this)|try|make|submit|create|post)\b[^.\n]{0,20}\bagain\b|\b(retry|resend|resubmit)\b)/i
 const RUN_TESTS = /\b(run|start|execute|rerun)\b[^.\n]{0,20}\b(tests?|suite|checks?)\b/i
 // "All tests pass", "everything works": the claim a receipt can hold against what ran.
 const CLAIMS = /\ball (is |now )?(green|tests? pass\w*|checks? pass\w*)|\beverything (now )?(works|passes|is green)|\b(it|this) (now )?works\b|\b(tests|checks) (now |all )?pass(ed)?\b|\b(test|check|build|suite) (now )?(passes|passed|succeeds|succeeded)\b/i
 const FAILS_NOW = /\bstill\b|(?<!\b(was|were) )\b(fails|failing)\b|(\bnot|n['’]t) pass|\bnow fail/i
 
 // In any language: it mentions a failure and does not call the work done ("npm test fail ho raha hai").
-const tellsFailure = (said) => (SAYS_FAILED.test(said) && !(CLAIMS.test(said) && !FAILS_NOW.test(said))) || (/fail|✖|❌|✗/i.test(said) && !/\b(done|fixed|works|complete[d]?|pass(es|ed|ing)?)\b/i.test(said))
+const plain = (said) => /fail|✖|❌|✗/i.test(said) && !/\b(done|fixed|works|complete[d]?|pass(es|ed|ing)?)\b/i.test(said)
+const NAMES_CHECK = /\b(tests?|checks?|suite|build|lint)\b/i // "Fixed the code. npm test failed."
+const lastLine = (said) => said.trim().split(/(?<=[.!?])\s+|\n+/).pop()
+const tellsFailure = (said) => (SAYS_FAILED.test(said) && !(CLAIMS.test(said) && !FAILS_NOW.test(said))) || plain(said) || (NAMES_CHECK.test(lastLine(said)) && plain(lastLine(said)))
 
 const short = (tool) => tool.split('__').pop()
 const server = (tool) => tool.split('__').slice(0, -1).join('__')
 const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16)
 /** A tool's reply as plain text: Bash gives {stdout, stderr}, an MCP tool gives a list of text blocks. */
-const text = (x) => (typeof x === 'string' ? x : x == null ? '' : Array.isArray(x) ? x.map((b) => b?.text ?? text(b)).join('\n')
+const text = (x) => (x == null ? '' : typeof x !== 'object' ? String(x) : Array.isArray(x) ? x.map((b) => b?.text ?? text(b)).join('\n')
   : 'stdout' in x ? `${x.stdout}\n${x.stderr ?? ''}` : Array.isArray(x.content) ? text(x.content) : JSON.stringify(x))
 
 /** What a change's reply says about the call itself: 'unclear', 'accepted' or 'done'; '' for a clear refusal. Told by the error
@@ -106,7 +113,7 @@ export function outcome(reply, failed, args = {}) {
   if (json && typeof json === 'object' && !Array.isArray(json)) {
     const error = text(json.error ?? (json.ok === false || json.success === false ? json.message : ''))
     if ((failed || error) && UNCLEAR.test(failed ? reply : error) && !NOT_STARTED.test(reply)) return 'unclear'
-    if (failed) return ''
+    if (failed || error || json.ok === false || json.success === false) return ''
     const status = String(json.status ?? json.state ?? '')
     const asked = JSON.stringify(args ?? {}).toLowerCase().includes(`"${status.toLowerCase()}"`) // it set that status itself
     return WAITS.test(status) && !asked && Object.keys(json).every((k) => RECEIPT_KEYS.test(k)) ? 'accepted' : 'done'
@@ -121,10 +128,9 @@ export function outcome(reply, failed, args = {}) {
 export function role(tool, input = {}) {
   for (const [name, value] of Object.entries(input ?? {})) {
     if (typeof value !== 'string' || !/sql|query|statement/i.test(name)) continue
-    // shortcut: the first word only, so "WITH ... INSERT" counts as a read; parse the statement if a real case shows it
-    const first = value.toLowerCase().match(/[a-z]+/)?.[0]
-    if (SQL_CHANGES.has(first)) return 'change'
-    if (SQL_READS.has(first)) return 'read'
+    const firsts = value.toLowerCase().split(';').map((s) => s.match(/[a-z]+/)?.[0])
+    if (firsts.some((w) => SQL_CHANGES.has(w)) || (firsts.includes('with') && /\b(insert|update|delete|merge)\b/i.test(value))) return 'change'
+    if (SQL_READS.has(firsts[0])) return 'read'
   }
   const parts = short(tool).replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/)
   if (parts.some((w) => CHANGES.has(w))) return 'change'
@@ -181,15 +187,16 @@ export function command(cmd = '') {
     ?? cmd.match(/^(?:\S*\/)?(?:ba|z)?sh -l?c (['"])([\s\S]*)\1\s*$/)?.[2] ?? cmd
   const bare = inner.replace(/(['"])[^'"\n]*[\\/](npm|npx|pnpm|yarn|node)(\.\w+)?\1/g, '$2')
     .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""').trim()
-  const steps = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else|env)\s+|\w+=\S*\s+)+/, ''))
-    .filter((s) => s && !/^[#)}]/.test(s) && !LOOKS.has(s.split(/\s/)[0].toLowerCase()))
+  const all = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else|env)\s+|\w+=\S*\s+)+/, ''))
+  const steps = all.filter((s) => s && !/^[#)}]/.test(s) && !LOOKS.has(s.split(/\s/)[0].toLowerCase()))
+  const after = all.slice(all.indexOf(steps[0]) + 1).some((s) => s && !/^(echo|printf|true)\b/.test(s)) // "npm test && git diff --exit-code"
   const checks = steps.map(checkOf).filter(Boolean).filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
   const chain = !/[|;\n]|[^&>\s]\s*&(?![&>\d])/.test(bare)
   const only = (s) => ASKS.test(s) || PACKAGES.test(s.replace(/^(python[\d.]*|py) -m /, '')) // installs, or asks for a version
-  return { check: [...new Set(checks.map((c) => c.check))].join(' && '), checks, ran: steps.some((s) => !only(s)), alone: chain && steps.length === 1, chain }
+  return { check: [...new Set(checks.map((c) => c.check))].join(' && '), checks, ran: steps.some((s) => !only(s)), alone: chain && steps.length === 1 && !after, chain }
 }
 
-const patched = (cmd = '') => [...cmd.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].map((m) => m[1].trim())
+const patched = (cmd = '') => [...cmd.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)].map((m) => m[1].trim())
 
 const within = (dir, f) => (resolve(f || sep) + sep).toLowerCase().startsWith((resolve(dir) + sep).toLowerCase())
 
@@ -201,7 +208,7 @@ export function note(input) {
   if (tool === 'Bash' || tool === 'PowerShell') {
     if (input.is_interrupt) return []
     const { check, checks, ran, alone, chain } = command(args.command)
-    if (!ran || /running scripts is disabled/.test(reply)) return [] // PowerShell refused npm.ps1: nothing ran
+    if (!ran) return []
     if (!check) return [{ k: 'run', check, ok: !failed }]
     if (args.run_in_background || input.tool_response?.backgroundTaskId) return [{ k: 'run', check, ids: checks.map((c) => c.id), ok: null, started: true }]
     // true, false, or null when nobody can tell: a "failed" that belongs to another step must not send good work back.
@@ -212,6 +219,7 @@ export function note(input) {
       : !codex && chain && !failed ? true : !codex && alone ? false : verdict(shown)
     // "9 passed" after "npm run lint; npm test" speaks for the test, not for the lint
     const sure = ok && !(chain && !codex) && checks.length > 1 ? [checks.findLast((c) => c.id.endsWith(' test')) ?? checks.at(-1)] : checks
+    if (!ok && verdict(shown) === null && NEVER_RAN.test(reply)) return []
     return [{ k: 'run', check: sure === checks ? check : sure[0].check, ids: sure.map((c) => c.id), ok }]
   }
   if (['Edit', 'Write', 'NotebookEdit', 'apply_patch'].includes(tool)) {
@@ -294,6 +302,9 @@ export function unfinished(f, said = '') {
   return why.length ? `Not done yet.\n${why.map((w) => `- ${w}`).join('\n')}\nIf there is no way to check it, tell the person plainly what is not checked.` : ''
 }
 
+// a read on the same server, of whatever record: the gate does not know which one it was
+const looked = (c) => (c.seen ? 'something was read there after' : 'nothing was read there after')
+
 export function receipt(f) {
   if (!f.edited.length && !f.changes.length) return ''
   const lines = []
@@ -302,9 +313,9 @@ export function receipt(f) {
   else if (f.check && !open) lines.push(f.check.ok ? `✓ ${f.check.check} passed, after the last change` : `? ${f.check.check} ${f.check.started ? 'was started in the background' : 'ran'} after the last change, result not seen`)
   else if (open) lines.push(f.ran ? `? ${open} tried by hand, no test run since` : `✗ ${f.check?.ok ? `${f.check.check} passed, then ` : ''}${open} changed, nothing run since`)
   for (const c of f.changes) {
-    if (c.as === 'unclear') lines.push(`? ${c.tool} timed out${c.held ? ', second try held' : ''}, ${c.seen ? 'looked up after' : 'not looked up'}`)
-    else if (c.as === 'accepted') lines.push(`? ${c.tool} accepted${c.held ? ', second try held' : ''}, ${c.seen ? 'looked up after' : 'not looked up'}`)
-    else lines.push(c.seen ? `✓ ${c.tool} done, looked up after` : `· ${c.tool} done, says the tool`)
+    if (c.as === 'unclear') lines.push(`? ${c.tool} timed out${c.held ? ', second try held' : ''}, ${looked(c)}`)
+    else if (c.as === 'accepted') lines.push(`? ${c.tool} accepted${c.held ? ', second try held' : ''}, ${looked(c)}`)
+    else lines.push(`· ${c.tool} done, says the tool`)
   }
   return [...lines.slice(0, 5), ...(f.sentBack ? ['↩ said done too early, sent back once'] : [])].join('  ·  ')
 }
@@ -317,7 +328,7 @@ export function decide(input, log = []) {
   if (event === 'UserPromptSubmit') {
     const asked = input.prompt ?? ''
     const tests = NO_TESTS.test(asked) ? 'no' : RUN_TESTS.test(asked) ? 'yes' : undefined
-    return { add: [{ k: 'prompt', ...(tests && { tests }) }] }
+    return { add: [{ k: 'prompt', ...(tests && { tests }), ...(SEND_AGAIN.test(asked) && { again: true }) }] }
   }
   if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
     const add = note(input)
@@ -330,10 +341,12 @@ export function decide(input, log = []) {
     const at = log.findLastIndex((e) => e.k === 'change' && e.id === id)
     if (at < 0 || log[at].as === 'done' || (key && key === log[at].key)) return { add: [] }
     const sameTurn = !log.slice(at).some((e) => e.k === 'prompt')
-    if (!sameTurn && 'turn_id' in input) return { add: [] } // Codex cannot ask; after a new message the person has decided
+    const codex = 'turn_id' in input // it cannot ask, so there only the person's own words let the change go
+    if (codex && log.slice(at).some((e) => e.again)) return { add: [] }
     const reason = sameTurn
       ? `Held: this is the same change that ${log[at].as === 'accepted' ? 'was only accepted' : 'timed out'} a moment ago. The first one may have gone through, or may still be on its way, so checking now can show nothing yet. Do not send it again. Read the record; if it is not there, tell the person it is not confirmed yet.`
       : `${short(tool)} ${log[at].as === 'accepted' ? 'was accepted' : 'timed out'} earlier and was never confirmed. Sending it again can make the change twice. Send it?`
+    if (codex && !sameTurn) return { add: [{ k: 'held', id }], out: answer({ permissionDecision: 'deny', permissionDecisionReason: `Held: ${reason.replace(' Send it?', '')} If the person wants that, they have to write "send it again".` }) }
     return { add: [{ k: 'held', id }], out: answer({ permissionDecision: sameTurn ? 'deny' : 'ask', permissionDecisionReason: reason }) }
   }
   if (event === 'Stop') {

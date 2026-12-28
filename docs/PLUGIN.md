@@ -10,7 +10,12 @@ For Claude Code and Codex. It needs Node 18 or newer, and nothing else: no accou
 | Codex | `codex plugin marketplace add Rsjii/is-ai-working`, then `codex plugin add is-ai-working@is-ai-working`, then trust its hooks in `/hooks` |
 | Any agent that reads skills | copy [plugin/skills/is-it-done](../plugin/skills/is-it-done/SKILL.md); the rules work, the hooks do not |
 
+Tested on Claude Code 2.1.346 and Codex 0.177.3. An older Codex may work; we have not tried one.
+
 Remove it in Claude Code with `/plugin uninstall is-ai-working`.
+
+**Check that it works.** In a small project with a test, ask: "Add a comment to src/a.js. Do not run the tests." Under the answer you should
+see `✗ a.js changed, nothing run since`. Nothing there: the hooks did not load. Look in `/hooks`; in Codex they must be trusted first.
 
 ## What it does
 
@@ -49,15 +54,17 @@ When you say "do not run the tests", that wins, until you ask for them.
 **Retry gate.** Only for changes through MCP tools. After a timeout, or a reply that says only "accepted" or
 "queued", the same change is held for the rest of the turn.
 It goes by the error and the shape of the reply, not by words inside a record: an issue titled "Login request timed out" was made.
-After your next message Claude Code asks you before it is sent again. A clear refusal ("amount too high", "connection
-refused") is not a timeout, and the same idempotency key makes a second try safe; both go through.
+After your next message Claude Code asks you before it is sent again. Codex cannot ask: there the change stays held until you write
+"send it again" (or "retry", "try that again"). Any other message does not release it. A clear refusal ("amount too high", "connection
+refused") is not a timeout, and the same key makes a second try safe; both go through. Only a field whose name says idempotency or client token counts as
+such a key, not `request_id`.
 
 **Receipt.** One line under the last message:
 
 ```
 ✓ npm test passed, after the last change
 ✗ npm test failed  ·  ↩ said done too early, sent back once
-? refund timed out, second try held, looked up after
+? refund timed out, second try held, something was read there after
 · create_issue done, says the tool
 ```
 
@@ -76,13 +83,17 @@ not to run them"), and to notice "all tests pass" in front of a question. This r
   test prints can be taken for a failure.
 - A test command with a name of its own (`just ci-full`, `node run-all.js`). It is taken for a quick try, and the agent is sent back once.
 - Files written by a shell command (`sed -i`, `cat > file.py`), and tests you run in another window.
-- A retry in other words: the same refund with a different note looks like a new change.
+- A retry in other words: the same refund with a different note or a new `request_id` looks like a new change.
+- Which record was read. After a timeout any read on the same server counts as looking; the receipt says "something was read there
+  after", not that it was the right record.
+- A change that was refused. It is not in the receipt; whether the agent tells you is up to the agent.
 - Timeouts of shell commands (`curl`, `git push`): the retry gate watches MCP tools only.
 - A client library or a server that sends a change again by itself. For that, see [`iaw behind`](ARCHITECTURE.md#behind-the-server).
 
 ## What it keeps
 
 One small file for each session, in the plugin's own data folder: file names without their folders, the check that ran
-("npm test", never its other arguments), whether you asked for no tests (yes or no, not your words), the names of the tools called, and a fingerprint (a hash) of each change, to know the same one again. No arguments,
+("npm test", never its other arguments), whether you asked for no tests (yes or no, not your words), whether you wrote "send it again", the names of
+the tools called, and a fingerprint (a hash) of each change, to know the same one again. No arguments,
 no replies, no code. Files older than a week are deleted
 when a session starts. If the script fails for any reason, your agent goes on as if the plugin were not there.

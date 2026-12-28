@@ -19,9 +19,16 @@ jobs:
       - run: python scripts/build.py --check
       - run: python -m iaw demo
       - run: python -m iaw demo --all
+  plugin:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 22] # 18 is the oldest we promise
+    steps:
+      - uses: actions/checkout@v6
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - run: node --test plugin/hooks/gate.test.mjs
   install:
     runs-on: ubuntu-latest

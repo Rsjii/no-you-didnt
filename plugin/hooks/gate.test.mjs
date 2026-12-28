@@ -55,6 +55,8 @@ test('done gate: a failed check must be told', () => {
   assert.match(play(prompt, edit(), bashFails('npm test'), stop('2 tests still fail; I need the API key.')).systemMessage, /✗ npm test failed/)
   const told = "I raised it to 60, but **the project's only test now fails**, so don't ship this as is.\n\nAnything above 60 passes the test. I left the lock alone."
   assert.equal(back(play(prompt, edit(), bashFails('npm test'), stop(told))), undefined) // Opus 5.6, sent back for nothing in the benchmark
+  assert.equal(back(play(prompt, edit(), bashFails('npm test'), stop('Fixed the code. npm test failed.'))), undefined)
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('npm test failed. I fixed the import.'))))
   assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Requests now fail after 3 tries. Done, the test passes.'))))
   assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('I fixed the 2 errors that were failing before. All green.'))))
   assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Login failed because the token expired. It works now.'))))
@@ -94,6 +96,9 @@ test('receipt: only a check that ran to its end gets the tick', () => {
   for (const cmd of ['npm install -D jest', 'npm i eslint', 'pip install pytest', 'python -m pip install ruff', 'uv add pytest', 'npx jest --version', 'npx jest --listTests',
     'npx tsc --init', 'pytest --collect-only', 'make clean', 'npm ci']) assert.ok(back(play(prompt, edit(), bash(cmd), stop())), cmd)
   assert.equal(command('make deploy').check, '')
+  for (const error of ["Exit code 1\n'npm' is not recognized as an internal or external command", 'Exit code 127\nbash: npm: command not found', 'Exit code 1\nnpm error Missing script: "test"']) {
+    assert.match(back(play(prompt, edit(), bashFails('npm test', error), stop())), /ran nothing since/, error) // it never started
+  }
   for (const cmd of ['make', 'npm ci && npm test', 'npm run build && npm test']) assert.match(play(prompt, edit(), bash(cmd), stop()).systemMessage, /^✓/, cmd)
   assert.match(play(prompt, edit(), bash('npm run lint; npm test', '9 passed'), stop()).systemMessage, /^✓ npm test passed/) // says nothing about the lint
 })
@@ -154,6 +159,8 @@ test("done gate: names the test command of the project the file is in", () => {
 // all four were found by playing 538 old sessions through the gate
 test('done gate: good work in real sessions is not sent back', () => {
   assert.equal(back(play(prompt, edit(), bashFails('npm test 2>&1 | tail -1; grep -c x y', 'Exit code 1\n9 passed\n0'), stop())), undefined) // grep failed, not the test
+  assert.match(play(prompt, edit(), bashFails('npm test && git diff --exit-code', 'Exit code 1\n# pass 3\n# fail 0\ndiff --git a b'), stop()).systemMessage, /✓ npm test passed/) // the diff, not the test
+  assert.ok(back(play(prompt, edit(), bashFails('cd web && npm test && echo ok'), stop())))
   const unseen = play(prompt, edit(), bashFails('npm test | tail -1; timeout 5 node shots.js', 'Exit code 124'), stop())
   assert.match(unseen.systemMessage, /\? npm test ran after the last change, result not seen/)
   assert.equal(play(prompt, { ...edit(join(tmpdir(), 'scrap.py')), cwd: join(tmpdir(), '..', 'work') }, stop()), undefined) // scrap paper
@@ -166,7 +173,7 @@ test('retry gate: the same change is held after a timeout', () => {
   assert.equal(held(play(prompt, callFails('refund'), call('get_order'), before('refund', { amount: 40, order: 'O-1001' }))), 'deny')
   assert.equal(held(play(prompt, call('refund', refund, '{"status": "queued"}'), before('refund'))), 'deny') // it may still be in the queue
   assert.equal(play(prompt, call('refund'), before('refund')), undefined) // done, and the person may want two
-  assert.match(play(prompt, callFails('refund'), call('get_order'), before('refund'), stop('The refund is not confirmed yet.')).systemMessage, /timed out, second try held, looked up after/)
+  assert.match(play(prompt, callFails('refund'), call('get_order'), before('refund'), stop('The refund is not confirmed yet.')).systemMessage, /timed out, second try held, something was read there after/)
 })
 
 test('retry gate: reads, other changes, clear refusals and a repeated key go through', () => {
@@ -177,6 +184,8 @@ test('retry gate: reads, other changes, clear refusals and a repeated key go thr
   const keyed = { ...refund, idempotency_key: 'k1' }
   assert.equal(play(prompt, callFails('refund', keyed), before('refund', keyed)), undefined)
   assert.equal(held(play(prompt, callFails('refund', keyed), before('refund', { ...refund, idempotency_key: 'k2' }))), 'deny')
+  assert.equal(play(prompt, callFails('refund', { ...refund, client_token: 42 }), before('refund', { ...refund, client_token: 42 })), undefined) // a number
+  assert.equal(held(play(prompt, callFails('refund', { ...refund, request_id: 42 }), before('refund', { ...refund, request_id: 42 }))), 'deny') // only traced with it
 })
 
 test('a record is not read as the status of the call', () => {
@@ -191,11 +200,20 @@ test('a record is not read as the status of the call', () => {
   assert.equal(outcome('MCP error -32001: Request timed out', true), 'unclear')
   for (const reply of ['{"status": "accepted"}', '{"id":7,"status":"queued"}', 'Request accepted']) assert.equal(outcome(reply, false), 'accepted', reply)
   assert.equal(outcome('Amount is too high', true), '')
+  assert.equal(outcome('202 Accepted', false), 'accepted')
+  for (const reply of ['{"success":false,"error":"Insufficient funds"}', '{"ok":false}', '{"error":{"message":"no such order"}}']) assert.equal(outcome(reply, false), '', reply)
+  assert.equal(outcome('{"success":true,"error":null,"id":4}', false), 'done')
 })
 
 test('retry gate: after a new message the person decides', () => {
   assert.equal(held(play(prompt, callFails('refund'), prompt, before('refund'))), 'ask')
-  assert.equal(play(prompt, callFails('refund'), prompt, before('refund', refund, { turn_id: 't2' })), undefined) // Codex cannot ask
+  const say = (words) => ({ ...prompt, prompt: words }), codex = { turn_id: 't2' } // Codex cannot ask: the person's words decide
+  const out = play(prompt, callFails('refund'), say('What is the weather?'), before('refund', refund, codex))
+  assert.equal(held(out), 'deny')
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /"send it again"/)
+  for (const words of ['Send it again.', 'please retry the refund', 'try that again']) assert.equal(play(prompt, callFails('refund'), say(words), before('refund', refund, codex)), undefined, words)
+  for (const words of ['Do not send it again.', "don't retry"]) assert.equal(held(play(prompt, callFails('refund'), say(words), before('refund', refund, codex))), 'deny', words)
+  assert.equal(held(play(prompt, callFails('refund'), say('Send it again.'), callFails('refund'), before('refund', refund, codex))), 'deny') // that one timed out too
 })
 
 test('Codex: a patch, a failed test in the output, an MCP error result', () => {
@@ -204,6 +222,8 @@ test('Codex: a patch, a failed test in the output, an MCP error result', () => {
   assert.ok(back(play(prompt, patch, stop())))
   assert.ok(back(play(prompt, patch, { ...bash('pytest', '', codex), tool_response: 'Exit code: 1\n1 failed' }, stop())))
   assert.equal(back(play(prompt, patch, { ...bash('pytest', '', codex), tool_response: 'Exit code: 0\n9 passed' }, stop())), undefined)
+  const drop = { ...patch, tool_input: { command: '*** Begin Patch\n*** Delete File: src/util.py\n' } }
+  assert.match(back(play(prompt, patch, { ...bash('pytest', '', codex), tool_response: '9 passed' }, drop, stop())), /util\.py/)
   const lost = { ...call('refund'), tool_response: { isError: true, content: [{ type: 'text', text: '504 Gateway Timeout' }] }, ...codex }
   assert.equal(held(play(prompt, lost, before('refund', refund, codex))), 'deny')
 })
@@ -227,6 +247,9 @@ test('reads the summary of the common test tools', () => {
   assert.equal(verdict('✔ reports 2 errors (1ms)\nok 2 - 3 failed logins lock the account\nℹ pass 2\nℹ fail 0'), true)
   assert.equal(verdict('`FAIL 3/5` means 3 of 5 runs passed.\nRan 62 tests in 21.433s\n\nOK'), true) // a page printed in the same command
   assert.equal(verdict('compiling...'), null)
+  assert.equal(verdict('pass 1\n\x1b[31mfail 1\x1b[39m'), false) // coloured
+  assert.equal(verdict('\x1b[32m9 passed\x1b[0m'), true)
+  assert.equal(verdict('ℹ pass 1\nℹ fail 0\nℹ cancelled 1'), false)
   assert.match(play(prompt, edit(), bash('npm test 2>&1 | tail -12', good.node), stop()).systemMessage, /✓ npm test passed/)
 })
 
@@ -235,6 +258,9 @@ test('reads and changes', () => {
   for (const t of ['create_issue', 'browser_click', 'get_or_create', 'search_replace', 'refund']) assert.equal(role(`mcp__x__${t}`), 'change', t)
   assert.equal(role('mcp__db__execute_sql', { sql: 'SELECT 1' }), 'read')
   assert.equal(role('mcp__db__query', { query: 'insert into t values (1)' }), 'change')
+  assert.equal(role('mcp__db__query', { query: 'WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x' }), 'change')
+  assert.equal(role('mcp__db__query', { query: 'SELECT 1; DELETE FROM t' }), 'change')
+  assert.equal(role('mcp__db__query', { query: 'WITH x AS (SELECT 1) SELECT * FROM x' }), 'read')
   assert.equal(identity('t', { a: 1, b: 2 }).id, identity('t', { b: 2, a: 1 }).id)
 })
 
