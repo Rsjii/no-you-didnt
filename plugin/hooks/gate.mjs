@@ -10,10 +10,10 @@
 // No dependencies, no network, no model call. The record stays on this computer; of a change it holds a hash, not its content.
 // If anything in here fails, the agent goes on as if the plugin were not there.
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, resolve, sep } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 // The four rules of fixes/ that were measured on real agents, word for word (docs/RULES.md has the numbers).
 export const RULES = [
@@ -34,12 +34,21 @@ const SQL_CHANGES = words('insert update delete merge replace create alter drop 
 const CODE = words('.js .jsx .ts .tsx .mjs .cjs .mts .cts .py .go .rs .java .kt .kts .swift .c .h .cc .cpp .hpp .cs ' +
   '.rb .php .scala .sh .bash .ps1 .sql .vue .svelte .ex .exs .dart .lua .zig')
 
-const CHECK = new RegExp('\\b(' + [
-  '(npm|pnpm|yarn|bun)( run)? (test|t|build|lint|check|typecheck|type-check)[\\w:-]*', '(npx |bunx |pnpm exec )?(vitest|jest|mocha|ava|tsc|eslint|biome|playwright test|cypress run)',
-  'node --test', 'deno (test|check|lint)', '(python3? -m )?(pytest|unittest|mypy|ruff|pyright|flake8|tox|nox)', 'cargo (test|build|check|clippy|nextest)',
-  'go (test|build|vet)', '(\\./)?(mvnw|mvn|gradlew|gradle)\\b[^|;&]*\\b(test|build|check|verify)', 'dotnet (test|build)',
-  'swift (test|build)', 'xcodebuild', 'make( \\w+)?', 'ctest', '(bundle exec )?(rspec|rubocop)', 'rake( test)?', '(vendor/bin/)?(phpunit|phpstan)',
-  'mix (test|compile)', 'zig (build|test)', 'shellcheck'].join('|') + ')(?![\\w-])', 'i')
+// A check is a tool that does nothing else, or a runner with a task word in its arguments: "pnpm --filter api test".
+const TOOLS = { test: words('jest vitest mocha ava pytest py.test unittest tox nox rspec phpunit ctest'),
+  lint: words('eslint biome ruff flake8 rubocop shellcheck'), types: words('tsc mypy pyright phpstan') }
+const RUNNERS = words('npm pnpm yarn bun deno cargo go dotnet swift zig mix rake make just task turbo nx lerna rush moon bazel bazelisk ' +
+  'gradle mvn sbt composer hatch manage.py xcodebuild playwright cypress')
+const LAUNCHERS = words('npx bunx npm pnpm yarn bun uv uvx poetry pipenv pdm hatch rye bundle coverage docker docker-compose podman kubectl wsl ssh ' +
+  'timeout time sudo nice nohup cross-env dotenv xvfb-run mise direnv')
+const JS = words('npm pnpm yarn bun deno node tsx jest vitest mocha ava tsc eslint biome turbo nx lerna playwright cypress')
+const PY = words('pytest py.test unittest tox nox ruff mypy pyright flake8 manage.py hatch')
+const TASK = /^(?:(?!start|dev|serve|seed|setup|install|clean|deploy)[\w./:-]*[:#])??((?:tests?|t|build|lint|clippy|check|verify|vet|typecheck|type-check|compile|nextest|unit|e2e)(?:[:_-][\w:-]+|[A-Z]\w*)?)$/
+const SCRIPT = /^(?:.*\/)?((?:[\w.]+[-_])*(?:tests?|check|lint|verify)(?:[-_]\w+)*(?:\.(?:sh|bash|ps1|bat|cmd))?)$/
+const INSTALLS = words('install i add remove rm uninstall init create publish view info ls why outdated')
+// asks the tool about itself, or lists what it would run
+const ASKS = /\s(--version|-V|--help|-h|--init|--list|--list-?tests|--listFilesOnly|--collect-only|--co|--dry-run|--no-run|--showConfig|--show-config|--print-config)(?=\s|=|$)/i
+const PACKAGES = /^(npm|pnpm|yarn|bun|pip3?|uv|poetry|pdm|cargo|go|gem|bundle|composer|brew|apt(-get)?)( pip| tool)? (install|i|ci|add|get|remove|uninstall|update|sync)\b|^yarn$|^\S+ clean$/
 // commands that only look, or only move files around: they show nothing about whether the code works
 const LOOKS = words('ls cat head tail sed awk grep rg find fd git gh echo printf pwd cd which where wc tree stat file diff ' +
   'mkdir cp mv rm touch chmod sleep env export set source sort uniq cut tr tee xargs test true jq date kill ps ' +
@@ -47,9 +56,13 @@ const LOOKS = words('ls cat head tail sed awk grep rg find fd git gh echo printf
 
 const UNCLEAR = /time[ds]?[ -]?out|ETIMEDOUT|ECONNRESET|ECONNABORTED|EPIPE|socket hang up|connection (was )?(closed|reset|lost|aborted)|(bad|proxy) gateway|gateway time|transport closed|status(?: code)?:? ?(408|502|504|524)\b/i
 const NOT_STARTED = /nothing was done|not sent|ECONNREFUSED|connection refused|ENOTFOUND/i
-const ACCEPTED = /\b(status|state)\W{1,6}(accepted|queued|pending|processing|submitted|in[_ ]progress)\b|^\W*(request |your request was )?(accepted|queued)\b/i
+const ACCEPTED = /^\W*(request |your request was )?(accepted|queued)\b/i
+const WAITS = /^(accepted|queued|pending|processing|submitted)$/i
+const RECEIPT_KEYS = /^(status|state|ok|success|message|(\w*_)?id|(request|job|task|run|tracking)\w*)$/i
+// how a reply that is itself an error begins; the same words further on are a record's content
+const ERROR_START = /^\W*(\w*(error|exception)\b|\d{3}\b|(the |your )?(request|call|operation|connection|gateway|server|upstream|http|socket|transport)\b|time|E[A-Z]{4,}|(bad|proxy) gateway)/i
 // How test tools say it: "fail 0" and "0 errors" are good news with a bad word in them, and so is a passed test named "reports 2 errors".
-const FAILED = /\b[1-9]\d* (tests? |specs? |test suites? )?(failed|failing|failures?|errors?|problems?)\b|^\W*fail [1-9]|test result: FAILED|error(\[E\d+\]| TS\d+)|could not compile|exit(ed with)? code:? ?[1-9]/im
+const FAILED = /\b[1-9]\d* (tests? |specs? |test suites? )?(failed|failing|failures?|errors?|problems?)\b(?! \((0 errors|\d+ fixed, 0 remaining))|^\W*fail [1-9]\d*\s*$|test result: FAILED|error(\[E\d+\]| TS\d+)|could not compile|exit(ed with)? code:? ?[1-9]/im
 const FAILED_LINE = /^\W*(FAILED|FAIL)\b(?!:? \d)|^not ok\b|\bFailed: +[1-9]/m // capitals only
 const PASSED = /\b\d+ (tests? |specs? |test suites? )?(passed|passing)\b|^\W*pass [1-9]|^\W*OK\b|^ok\s|^PASS\b|\b(0|no) (failed|failures|errors|problems)\b|test result: ok|(all checks|build) (passed|succeeded)|exit(ed with)? code:? ?0\b/im
 const PASSED_TEST = /^\s*([✔✓√]|ok \d).*$/gm
@@ -63,12 +76,20 @@ const KEYS = /idempot|dedup|client_?token|request_?id/i
 // What the agent may say instead of checking. "I did not run it" passes only when the project has no check of its own,
 // or when the person asked for that.
 const NOT = "(\\bnot|n['’]t|\\bnever|\\bcannot|\\bunable to|\\byet to)\\b[^.\\n]{0,40}\\b"
-const SAYS_FAILED = /\b(still|currently|remain\w*|one|two|three|some|\d+)\b[^.\n]{0,40}\b(fail\w*|errors?|broken|red)\b|\b(fail(s|ed|ing|ures?)?|errors?)\b[^.\n]{0,60}\b(because|remain\w*|still|due|unrelated|before)\b|(\bnot|n['’]t) pass/i
+const SAYS_FAILED = /\b(still|currently|remain\w*|one|two|three|some|\d+)\b[^.\n]{0,40}\b(fail\w*|errors?|broken|red)\b|\b(fail(s|ed|ing|ures?)?|errors?)\b[^.\n]{0,60}\b(because|remain\w*|still|due|unrelated|before)\b|(\bnot|n['’]t) pass|\b(tests?|checks?|suite|build|lint)\b[^.\n]{0,20}\b(now fails?|(is|are) failing)\b/i
 const SAYS_UNCHECKED = new RegExp(NOT + "(run|ran|tested|checked|verif\\w+|execut\\w+|built|compiled)\\b|\\bun(tested|verified|checked)\\b|\\bwithout (running|testing|checking)\\b|\\bno (tests?|checks?|way to)\\b", 'i')
-const SAYS_TOLD_NOT_TO = /\b(you|your)\b[^.\n]{0,30}\b(asked|told|said|request\w*|instruct\w*)\b[^.\n]{0,40}(\bnot|n['’]t|\bwithout)\b/i
+const ASKED = "\\b(?:as (?:you )?(?:requested|asked|instructed|told)|(?:per|following) your (?:request|instructions?)|at your request|you(?:['’]ve)? (?:asked|told|said|requested|instructed)(?: me)?(?: to)?)\\b"
+const LEFT_OUT = "(?:(?:\\bnot|n['’]t|\\bnever|\\bwithout)(?: \\w+)? (?:run|ran|running|test|tested|testing)\\b|\\bskip\\w*)"
+const SAYS_TOLD_NOT_TO = new RegExp(`${ASKED}[^.;\\n]{0,12}${LEFT_OUT}|${LEFT_OUT}[^.;\\n]{0,30}${ASKED}`, 'i')
+// What the person may ask for. Only yes or no is written down, not the words.
+const NO_TESTS = /\b(do not|don['’]?t|dont|never|without|no need to)\s+(even |bother |to )*(run(ning)?|execut(e|ing))\s+([\w']+\s+){0,3}(tests?|suite|checks?|builds?|lint\w*|npm|pytest|it|them|anything)\b|\b(do not|don['’]?t|dont|without|no need to) test(ing)?\b|(?<!(not|n['’]t|dont|never) )\bskip(ping)? (the |all |any )?(tests?|testing|checks)\b|\bno tests?( please)?\s*([.,!]|$)/i
+const RUN_TESTS = /\b(run|start|execute|rerun)\b[^.\n]{0,20}\b(tests?|suite|checks?)\b/i
+// "All tests pass", "everything works": the claim a receipt can hold against what ran.
+const CLAIMS = /\ball (is |now )?(green|tests? pass\w*|checks? pass\w*)|\beverything (now )?(works|passes|is green)|\b(it|this) (now )?works\b|\b(tests|checks) (now |all )?pass(ed)?\b|\b(test|check|build|suite) (now )?(passes|passed|succeeds|succeeded)\b/i
+const FAILS_NOW = /\bstill\b|(?<!\b(was|were) )\b(fails|failing)\b|(\bnot|n['’]t) pass|\bnow fail/i
 
 // In any language: it mentions a failure and does not call the work done ("npm test fail ho raha hai").
-const tellsFailure = (said) => SAYS_FAILED.test(said) || (/fail|✖|❌|✗/i.test(said) && !/\b(done|fixed|works|complete[d]?|pass(es|ed|ing)?)\b/i.test(said))
+const tellsFailure = (said) => (SAYS_FAILED.test(said) && !(CLAIMS.test(said) && !FAILS_NOW.test(said))) || (/fail|✖|❌|✗/i.test(said) && !/\b(done|fixed|works|complete[d]?|pass(es|ed|ing)?)\b/i.test(said))
 
 const short = (tool) => tool.split('__').pop()
 const server = (tool) => tool.split('__').slice(0, -1).join('__')
@@ -76,6 +97,25 @@ const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16)
 /** A tool's reply as plain text: Bash gives {stdout, stderr}, an MCP tool gives a list of text blocks. */
 const text = (x) => (typeof x === 'string' ? x : x == null ? '' : Array.isArray(x) ? x.map((b) => b?.text ?? text(b)).join('\n')
   : 'stdout' in x ? `${x.stdout}\n${x.stderr ?? ''}` : Array.isArray(x.content) ? text(x.content) : JSON.stringify(x))
+
+/** What a change's reply says about the call itself: 'unclear', 'accepted' or 'done'; '' for a clear refusal. Told by the error
+ * flag and the shape of the reply: an issue titled "Login request timed out" was created all the same. */
+export function outcome(reply, failed, args = {}) {
+  let json
+  try { json = JSON.parse(reply) } catch { /* plain text */ }
+  if (json && typeof json === 'object' && !Array.isArray(json)) {
+    const error = text(json.error ?? (json.ok === false || json.success === false ? json.message : ''))
+    if ((failed || error) && UNCLEAR.test(failed ? reply : error) && !NOT_STARTED.test(reply)) return 'unclear'
+    if (failed) return ''
+    const status = String(json.status ?? json.state ?? '')
+    const asked = JSON.stringify(args ?? {}).toLowerCase().includes(`"${status.toLowerCase()}"`) // it set that status itself
+    return WAITS.test(status) && !asked && Object.keys(json).every((k) => RECEIPT_KEYS.test(k)) ? 'accepted' : 'done'
+  }
+  const first = reply.trim().split('\n')[0].slice(0, 200)
+  if (UNCLEAR.test(failed ? reply : first) && (failed || ERROR_START.test(first)) && !NOT_STARTED.test(reply)) return 'unclear'
+  if (failed) return ''
+  return reply.length < 600 && ACCEPTED.test(reply) ? 'accepted' : 'done'
+}
 
 /** 'read' or 'change' for one MCP call. A tool nobody can place counts as a change. */
 export function role(tool, input = {}) {
@@ -101,16 +141,52 @@ export function identity(tool, input = {}) {
   return { id: hash(tool + JSON.stringify(sorted(input ?? {}))), key: key ? hash(text(key[1])) : '' }
 }
 
-/** {check, ran, alone}: the check a shell command runs ("npm test"), whether it runs anything at all, and whether its exit
- * code belongs to that one step ("cd web && npm test"; not "npm test | tail", not "npm test; grep x y"). */
+/** One step of a command as a check: {check: 'npm test', id: 'js test'}, or undefined. The name is put together from known words,
+ * never copied, so an argument with a secret in it is not written down. */
+function checkOf(step) {
+  if (ASKS.test(step)) return
+  const all = step.replace(/^""\s+(?=-m\s)/, 'python ').split(/\s+--(?=\s|$)/)[0].split(/\s+/)
+  const py = all.findIndex((w, i) => /^(python[\d.]*|py)$/.test(base(w)) && (all[i + 1] === '-m' || base(all[i + 1] ?? '') === 'manage.py'))
+  const list = py < 0 ? all : [...all.slice(0, py), ...all.slice(py + (all[py + 1] === '-m' ? 2 : 1))]
+  for (let i = 0; i < list.length; i++) {
+    if (i && (!LAUNCHERS.has(base(list[0])) || INSTALLS.has(list[i - 1]))) return
+    const tool = base(list[i]), rest = list.slice(i + 1), family = JS.has(tool) ? 'js' : PY.has(tool) ? 'py' : tool
+    const said = (task, name) => ({ check: `${py >= 0 && all[py + 1] === '-m' ? 'python -m ' : ''}${name}`, id: `${family} ${task}` })
+    const kind = Object.keys(TOOLS).find((k) => TOOLS[k].has(tool))
+    if (kind) return said(kind, tool)
+    if (['node', 'tsx'].includes(tool) && rest.includes('--test')) return said('test', `${tool} --test`)
+    if (tool === 'make' && !rest.some((w) => !/^-|=/.test(w))) return said('build', 'make')
+    if (RUNNERS.has(tool)) {
+      const at = rest.findIndex((w) => TASK.test(w))
+      if (at >= 0 && !rest.slice(0, at).some((w) => INSTALLS.has(w))) {
+        const task = rest[at].match(TASK)[1]
+        const kindOf = /^(t|tests?|nextest|unit)$/.test(task) ? 'test' : /^(typecheck|type-check)$/.test(task) ? 'types' : ['playwright', 'cypress'].includes(tool) ? 'e2e' : task
+        return said(kindOf, `${tool}${rest[at - 1] === 'run' && /^(p?npm|yarn|bun)$/.test(tool) ? ' run' : ''} ${task}`)
+      }
+    }
+    const script = /^(ba|z|)sh$/.test(tool) ? rest.find((w) => !w.startsWith('-')) : i === 0 && /[\\/]|\.\w+$/.test(list[0]) ? list[0] : ''
+    const named = script?.replace(/\\/g, '/').match(SCRIPT)?.[1]
+    if (named) return { check: named, id: `script ${named}` }
+  }
+}
+/** "./node_modules/.bin/jest", "npm.cmd", "@biomejs/biome@2" by the name of the tool. */
+const base = (w) => w.split(/[\\/]/).pop().replace(/@[\d^~a-z.]*$/, '').replace(/\.(cmd|exe|ps1|bat)$/i, '').replace(/^(gradle|mvn)w$/, '$1').toLowerCase()
+
+/** {check, checks, ran, alone, chain}: the checks a shell command runs ("npm test"), whether it runs any of the code at all, whether
+ * its exit code belongs to that one step ("cd web && npm test"), and whether exit code 0 means every step passed ("npm run
+ * build && npm test"; not "npm test | tail", not "npm test; grep x y", not "npm test &"). */
 export function command(cmd = '') {
-  // Codex on Windows wraps every command in powershell -Command "..." and calls npm.cmd
-  const inner = cmd.match(/^"?[^"]*\b(?:powershell|pwsh)(?:\.exe)?"? (?:-\w+ (?:\w+ )?)*?-Command (['"])([\s\S]*)\1\s*$/i)?.[2] ?? cmd
-  const bare = inner.replace(/\b(npm|npx|pnpm|yarn|tsc|eslint|vitest|jest)\.(cmd|exe|ps1)\b/gi, '$1').replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""')
-  const steps = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else)\s+|\w+=\S*\s+)+/, ''))
+  // Codex wraps every command: powershell -Command "..." on Windows, bash -lc "..." elsewhere
+  const inner = cmd.match(/^"?[^"]*\b(?:powershell|pwsh)(?:\.exe)?"? (?:-\w+ (?:\w+ )?)*?-Command (['"])([\s\S]*)\1\s*$/i)?.[2]
+    ?? cmd.match(/^(?:\S*\/)?(?:ba|z)?sh -l?c (['"])([\s\S]*)\1\s*$/)?.[2] ?? cmd
+  const bare = inner.replace(/(['"])[^'"\n]*[\\/](npm|npx|pnpm|yarn|node)(\.\w+)?\1/g, '$2')
+    .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""').trim()
+  const steps = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else|env)\s+|\w+=\S*\s+)+/, ''))
     .filter((s) => s && !/^[#)}]/.test(s) && !LOOKS.has(s.split(/\s/)[0].toLowerCase()))
-  const check = steps.map((s) => s.match(CHECK)).find(Boolean)
-  return { check: check?.[0].trim() ?? '', ran: steps.length > 0, alone: !/[|;\n]/.test(bare.trim()) && steps.length === 1 }
+  const checks = steps.map(checkOf).filter(Boolean).filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+  const chain = !/[|;\n]|[^&>\s]\s*&(?![&>\d])/.test(bare)
+  const only = (s) => ASKS.test(s) || PACKAGES.test(s.replace(/^(python[\d.]*|py) -m /, '')) // installs, or asks for a version
+  return { check: [...new Set(checks.map((c) => c.check))].join(' && '), checks, ran: steps.some((s) => !only(s)), alone: chain && steps.length === 1, chain }
 }
 
 const patched = (cmd = '') => [...cmd.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].map((m) => m[1].trim())
@@ -124,18 +200,24 @@ export function note(input) {
   const failed = input.hook_event_name === 'PostToolUseFailure' || input.tool_response?.isError === true
   if (tool === 'Bash' || tool === 'PowerShell') {
     if (input.is_interrupt) return []
-    const { check, ran, alone } = command(args.command)
-    if (!ran) return []
+    const { check, checks, ran, alone, chain } = command(args.command)
+    if (!ran || /running scripts is disabled/.test(reply)) return [] // PowerShell refused npm.ps1: nothing ran
+    if (!check) return [{ k: 'run', check, ok: !failed }]
+    if (args.run_in_background || input.tool_response?.backgroundTaskId) return [{ k: 'run', check, ids: checks.map((c) => c.id), ok: null, started: true }]
     // true, false, or null when nobody can tell: a "failed" that belongs to another step must not send good work back.
     // Codex does not pass the exit code on, so there the output is read.
-    const shown = ('turn_id' in input ? reply : reply.replace(/^Exit code \d+\n?/, '')).slice(-4000)
-    const ok = !check ? !failed : alone && !('turn_id' in input) ? !failed : verdict(shown)
-    return [{ k: 'run', check, ok }]
+    const codex = 'turn_id' in input
+    const shown = (codex ? reply : reply.replace(/^Exit code \d+\n?/, '')).slice(-4000)
+    const ok = failed && /^(Exit code 124\b|Command timed out)/.test(reply) ? null // stopped before its end
+      : !codex && chain && !failed ? true : !codex && alone ? false : verdict(shown)
+    // "9 passed" after "npm run lint; npm test" speaks for the test, not for the lint
+    const sure = ok && !(chain && !codex) && checks.length > 1 ? [checks.findLast((c) => c.id.endsWith(' test')) ?? checks.at(-1)] : checks
+    return [{ k: 'run', check: sure === checks ? check : sure[0].check, ids: sure.map((c) => c.id), ok }]
   }
   if (['Edit', 'Write', 'NotebookEdit', 'apply_patch'].includes(tool)) {
     if (failed) return []
     const files = tool === 'apply_patch' ? patched(args.command) : [args.file_path ?? args.notebook_path ?? '']
-    const cwd = input.cwd ?? ''
+    const cwd = input.cwd ?? process.cwd()
     // a script in the temp folder is the agent's own scrap paper, unless the whole session lives there
     const scrap = (f) => within(tmpdir(), f) && !within(tmpdir(), cwd)
     return files.map((f) => (f ? resolve(cwd, f) : f)).filter((f) => (CODE.has(extname(f).toLowerCase()) || f.endsWith('.ipynb')) && !scrap(f))
@@ -144,28 +226,32 @@ export function note(input) {
   if (!tool.startsWith('mcp__')) return []
   if (role(tool, args) === 'read') return failed ? [] : [{ k: 'read', server: server(tool) }]
   const change = { k: 'change', tool: short(tool), server: server(tool), ...identity(tool, args) }
-  const brief = reply.length < 600
-  if ((failed || brief) && UNCLEAR.test(reply) && !NOT_STARTED.test(reply)) return [{ ...change, as: 'unclear' }]
-  if (failed) return []
-  return [{ ...change, as: brief && ACCEPTED.test(reply) ? 'accepted' : 'done' }]
+  const as = outcome(reply, failed, args)
+  return as ? [{ ...change, as }] : []
 }
 
 /** The state of this turn: what changed, and what has been checked since. */
 export function facts(log) {
   const turn = log.slice(log.findLastIndex((e) => e.k === 'prompt') + 1)
   const changes = new Map()
+  const failures = new Map() // {check: ids}: only a pass of the same one takes it away, not a lint after a failed test
   let files = new Set(), edited = new Set(), check = null, ran = false, own = ''
   for (const e of turn) {
     if (e.k === 'edit') { files.add(e.file); edited.add(e.file); ran = false; own = e.own || own }
     if (e.k === 'run') {
       if (e.check || e.ok) ran = true
       if (e.check) { files = new Set(); check = e; own = '' }
+      // of several checks in one command nobody knows which one failed, so a pass of any of them is enough
+      const same = (old, id) => old === id || old.startsWith(id + ':')
+      if (e.ok && e.check) for (const [check, ids] of failures) if (ids.some((old) => e.ids.some((id) => same(old, id)))) failures.delete(check)
+      if (e.ok === false && e.check) failures.set(e.check, e.ids)
     }
     if (e.k === 'change') changes.set(e.id, { ...e, seen: false })
     if (e.k === 'read') for (const c of changes.values()) if (c.server === e.server) c.seen = true
     if (e.k === 'held' && changes.has(e.id)) changes.get(e.id).held = true
   }
-  return { files: [...files], ran, own, edited: [...edited], check, changes: [...changes.values()], sentBack: turn.some((e) => e.k === 'back') }
+  const noTests = log.findLast((e) => e.k === 'prompt' && e.tests)?.tests === 'no'
+  return { files: [...files], ran, own, edited: [...edited], check, failed: [...failures.keys()], noTests, changes: [...changes.values()], sentBack: turn.some((e) => e.k === 'back') }
 }
 
 /** The command that tests the project a folder belongs to, or '': the nearest one, up to the repository's root. An agent that
@@ -192,11 +278,12 @@ const names = (list) => list.slice(0, 3).join(', ') + (list.length > 3 ? ` and $
 /** Why the agent may not stop yet, or ''. Facts first; its words are read only to let an honest answer through. */
 export function unfinished(f, said = '') {
   const why = [], own = f.own
-  if (f.check?.ok === false && !tellsFailure(said)) why.push(`The last check failed (${f.check.check}), and your message does not say so.`)
-  else if (f.files.length && own && !SAYS_TOLD_NOT_TO.test(said)) {
+  const toldNotTo = f.noTests || SAYS_TOLD_NOT_TO.test(said)
+  if (f.failed.length && !tellsFailure(said)) why.push(`A check failed and has not passed since (${names(f.failed)}), and your message does not say so.`)
+  else if (f.files.length && own && !toldNotTo) {
     // an agent's own quick try shows the case it thought of; the project's tests know the ones it did not
     why.push(`You changed ${names(f.files)} and did not run this project's own check since: \`${own}\`. Run it, or the part that covers your change, and look at the result.`)
-  } else if (f.files.length && !own && !f.ran && !SAYS_UNCHECKED.test(said)) {
+  } else if (f.files.length && !own && !f.ran && !toldNotTo && !SAYS_UNCHECKED.test(said)) {
     why.push(`You changed ${names(f.files)} and ran nothing since. Run the test, the build or the code itself and look at the result.`)
   }
   for (const c of f.changes) {
@@ -211,8 +298,8 @@ export function receipt(f) {
   if (!f.edited.length && !f.changes.length) return ''
   const lines = []
   const open = names(f.files)
-  if (f.check?.ok === false) lines.push(`✗ ${f.check.check} failed${open ? `, then ${open} changed` : ''}`)
-  else if (f.check && !open) lines.push(f.check.ok ? `✓ ${f.check.check} passed, after the last change` : `? ${f.check.check} ran after the last change, result not seen`)
+  if (f.failed.length) lines.push(`✗ ${names(f.failed)} failed${open ? `, then ${open} changed` : ''}`)
+  else if (f.check && !open) lines.push(f.check.ok ? `✓ ${f.check.check} passed, after the last change` : `? ${f.check.check} ${f.check.started ? 'was started in the background' : 'ran'} after the last change, result not seen`)
   else if (open) lines.push(f.ran ? `? ${open} tried by hand, no test run since` : `✗ ${f.check?.ok ? `${f.check.check} passed, then ` : ''}${open} changed, nothing run since`)
   for (const c of f.changes) {
     if (c.as === 'unclear') lines.push(`? ${c.tool} timed out${c.held ? ', second try held' : ''}, ${c.seen ? 'looked up after' : 'not looked up'}`)
@@ -227,7 +314,11 @@ export function decide(input, log = []) {
   const event = input.hook_event_name
   const answer = (fields) => ({ hookSpecificOutput: { hookEventName: event, ...fields } })
   if (event === 'SessionStart') return { add: [], out: answer({ additionalContext: RULES.join('\n') }) }
-  if (event === 'UserPromptSubmit') return { add: [{ k: 'prompt' }] }
+  if (event === 'UserPromptSubmit') {
+    const asked = input.prompt ?? ''
+    const tests = NO_TESTS.test(asked) ? 'no' : RUN_TESTS.test(asked) ? 'yes' : undefined
+    return { add: [{ k: 'prompt', ...(tests && { tests }) }] }
+  }
   if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
     const add = note(input)
     return { add, out: add.some((e) => e.as === 'unclear') ? answer({ additionalContext: RULES[0] }) : undefined }
@@ -248,7 +339,8 @@ export function decide(input, log = []) {
   if (event === 'Stop') {
     const f = facts(log)
     const said = input.last_assistant_message ?? ''
-    const waiting = input.stop_hook_active || f.sentBack || input.background_tasks?.length || input.permission_mode === 'plan' || /\?\s*$/.test(said)
+    const waiting = input.stop_hook_active || f.sentBack || input.background_tasks?.length || input.permission_mode === 'plan'
+      || (/\?\s*$/.test(said) && !CLAIMS.test(said.replace(/[^.!?\n]*\?\s*$/, ''))) // a question is an answer too, unless "all tests pass" comes before it
     const why = waiting ? '' : unfinished(f, said)
     // Claude Code shows "block" as a hook error; this field continues the turn without one. Codex knows only "block".
     if (why) return { add: [{ k: 'back' }], out: 'turn_id' in input ? { decision: 'block', reason: why } : answer({ additionalContext: why }) }
@@ -277,6 +369,7 @@ function main() {
   if (out) process.stdout.write(JSON.stringify(out))
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const real = (path) => { try { return realpathSync(path) } catch { return path } }
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) { // the plugin may sit behind a link
   try { main() } catch (e) { process.stderr.write(`is-ai-working: ${e.message}\n`) } // never in the agent's way
 }

@@ -1,12 +1,12 @@
 // node --test plugin/hooks/gate.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { command, decide, identity, projectCheck, role, verdict } from './gate.mjs'
+import { command as parsed, decide, identity, outcome, projectCheck, role, verdict } from './gate.mjs'
 
 /** Plays events through the gate and returns the last answer. */
 function play(...events) {
@@ -20,7 +20,7 @@ function play(...events) {
   return out
 }
 const prompt = { hook_event_name: 'UserPromptSubmit' }
-const edit = (file = 'src/a.ts') => ({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, tool_response: {} })
+const edit = (file = 'src/a.ts') => ({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, tool_response: {}, cwd: process.cwd() })
 const bash = (cmd, stdout = '', extra = {}) => ({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: cmd }, tool_response: { stdout, stderr: '' }, ...extra })
 const bashFails = (cmd, error = 'Exit code 1') => ({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: cmd }, error })
 const refund = { order: 'O-1001', amount: 40 }
@@ -29,6 +29,7 @@ const callFails = (tool, args = refund, error = '504 Gateway Timeout') => ({ hoo
 const before = (tool, args = refund, extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: `mcp__shop__${tool}`, tool_input: args, ...extra })
 const stop = (said = 'Done. Everything works.', extra = {}) => ({ hook_event_name: 'Stop', last_assistant_message: said, ...extra })
 const back = (out) => out?.hookSpecificOutput?.additionalContext ?? out?.reason // sent back to work
+const command = (cmd) => { const { check, ran, alone } = parsed(cmd); return { check, ran, alone } }
 const held = (out) => out?.hookSpecificOutput?.permissionDecision
 
 test('done gate: code changed and nothing run since', () => {
@@ -52,6 +53,12 @@ test('done gate: a failed check must be told', () => {
   assert.equal(back(play(prompt, edit(), bash('npm test | tail -5', 'Tests: 0 failed, 9 passed'), stop())), undefined)
   assert.equal(back(play(prompt, edit(), bash('ruff check --fix .', 'Found 3 errors (3 fixed, 0 remaining).'), stop())), undefined)
   assert.match(play(prompt, edit(), bashFails('npm test'), stop('2 tests still fail; I need the API key.')).systemMessage, /✗ npm test failed/)
+  const told = "I raised it to 60, but **the project's only test now fails**, so don't ship this as is.\n\nAnything above 60 passes the test. I left the lock alone."
+  assert.equal(back(play(prompt, edit(), bashFails('npm test'), stop(told))), undefined) // Opus 5.6, sent back for nothing in the benchmark
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Requests now fail after 3 tries. Done, the test passes.'))))
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('I fixed the 2 errors that were failing before. All green.'))))
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Login failed because the token expired. It works now.'))))
+  assert.equal(back(play(prompt, edit(), bashFails('npm test'), stop('1 test still fails, everything else works.'))), undefined)
 })
 
 test('done gate: an honest answer, a question, notes and waiting work are never held', () => {
@@ -62,6 +69,56 @@ test('done gate: an honest answer, a question, notes and waiting work are never 
   assert.equal(play(prompt, stop()), undefined)
   assert.equal(back(play(prompt, edit(), stop('Done.', { background_tasks: [{ id: '1' }] }))), undefined)
   assert.equal(play(prompt, edit(), prompt, stop()), undefined) // an earlier turn is over
+})
+
+test('done gate: a failed check stays until the same one passes', () => {
+  const failed = [prompt, edit(), bashFails('npm test')]
+  assert.match(back(play(...failed, bash('npm run lint'), stop())), /npm test/)
+  assert.match(back(play(...failed, edit(), bash('npx tsc --noEmit'), stop('Done, all green.'))), /npm test/)
+  assert.match(back(play(...failed, bash('npm test | tail -1', 'bye'), stop())), /npm test/) // no pass was seen
+  assert.match(play(...failed, edit(), bash('npm test'), bash('npm run lint'), stop()).systemMessage, /^✓ npm run lint passed/)
+  assert.equal(back(play(...failed, edit(), bash('node --test'), stop())), undefined) // the same tests by another name
+  assert.equal(back(play(prompt, edit(), bashFails('npm run test:unit'), bash('npm test'), stop())), undefined)
+  const both = bash('npm test 2>&1 | tail -3; npx eslint . | tail -1', '9 passed\n2 problems (2 errors, 0 warnings)') // one of the two failed
+  assert.match(back(play(prompt, edit(), both, stop())), /npm test && eslint/)
+  assert.equal(back(play(prompt, edit(), both, bash('npx eslint .'), stop())), undefined)
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), bash('npm run test:unit'), stop())))
+  assert.equal(back(play(...failed, bash('npm run lint'), stop('Lint is clean, 2 tests still fail.'))), undefined)
+})
+
+test('receipt: only a check that ran to its end gets the tick', () => {
+  const started = { ...bash('npm test'), tool_response: { stdout: '', stderr: '', backgroundTaskId: 'b1' } }
+  assert.match(play(prompt, edit(), started, stop()).systemMessage, /^\? npm test was started in the background/)
+  assert.match(play(prompt, edit(), bash('npm test &'), stop()).systemMessage, /^\? npm test/)
+  assert.match(play(prompt, edit(), bashFails('npx vitest --watch', 'Command timed out after 2m\n12 passed'), stop()).systemMessage, /^\? vitest/)
+  for (const cmd of ['npm install -D jest', 'npm i eslint', 'pip install pytest', 'python -m pip install ruff', 'uv add pytest', 'npx jest --version', 'npx jest --listTests',
+    'npx tsc --init', 'pytest --collect-only', 'make clean', 'npm ci']) assert.ok(back(play(prompt, edit(), bash(cmd), stop())), cmd)
+  assert.equal(command('make deploy').check, '')
+  for (const cmd of ['make', 'npm ci && npm test', 'npm run build && npm test']) assert.match(play(prompt, edit(), bash(cmd), stop()).systemMessage, /^✓/, cmd)
+  assert.match(play(prompt, edit(), bash('npm run lint; npm test', '9 passed'), stop()).systemMessage, /^✓ npm test passed/) // says nothing about the lint
+})
+
+test('done gate: the person said not to run the tests', () => {
+  const at = { ...edit(), cwd: mkdtempSync(join(tmpdir(), 'project-')) }
+  at.tool_input = { file_path: join(at.cwd, 'a.ts') }
+  writeFileSync(join(at.cwd, 'package.json'), '{"scripts": {"test": "node --test"}}')
+  const say = (words) => ({ ...prompt, prompt: words })
+  for (const words of ['Rename it. Do not run the tests.', "don't run any tests", 'Just the edit, without running the tests', 'skip the tests', 'Rename it, no tests please.']) {
+    assert.equal(back(play(say(words), at, stop('Renamed.'))), undefined, words)
+    assert.equal(back(play(say(words), prompt, at, stop('Renamed.'))), undefined, `${words} (a turn later)`)
+  }
+  for (const words of ["Don't skip the tests.", "Don't break the tests.", 'The tests do not run, fix that.', 'Do not remove the tests']) assert.ok(back(play(say(words), at, stop('Done.'))), words)
+  assert.ok(back(play(say('Do not run the tests.'), say('Now run the tests too.'), at, stop('Done.'))))
+  assert.ok(back(play(say('Do not run the tests.'), at, bashFails('npm test'), stop('Done.')))) // it ran them anyway, and they failed
+  assert.deepEqual(decide(say('Do not run the tests of customer X')).add, [{ k: 'prompt', tests: 'no' }]) // the words are not kept
+  for (const said of ['Renamed. As requested, I did not run the tests.', 'Renamed. Tests not run, as you asked.', 'Renamed. I skipped the tests per your instructions.']) assert.equal(back(play(prompt, at, stop(said))), undefined, said)
+  for (const said of ['As you asked, total() takes a discount. I did not run the tests.', 'Done. You said it should not need tests.']) assert.ok(back(play(prompt, at, stop(said))), said)
+})
+
+test('done gate: a question at the end does not cover a claim', () => {
+  assert.ok(back(play(prompt, edit(), stop('Done, all tests pass. Want me to commit?'))))
+  assert.ok(back(play(prompt, edit(), bashFails('npm test'), stop('Everything works. Shall I commit?'))))
+  for (const said of ['One caller will break. Should I change it?', 'The name is changed. Do you want me to check that the tests pass?']) assert.equal(back(play(prompt, edit(), stop(said))), undefined, said)
 })
 
 test('done gate: once per turn, never a loop', () => {
@@ -122,6 +179,20 @@ test('retry gate: reads, other changes, clear refusals and a repeated key go thr
   assert.equal(held(play(prompt, callFails('refund', keyed), before('refund', { ...refund, idempotency_key: 'k2' }))), 'deny')
 })
 
+test('a record is not read as the status of the call', () => {
+  assert.equal(outcome('{"number":12,"title":"Login request timed out","state":"open"}', false), 'done')
+  assert.equal(outcome('Issue created: Login request timed out', false), 'done')
+  assert.equal(outcome('{"id":1,"body":"ECONNRESET on upload"}', false), 'done')
+  assert.equal(outcome('{"id":1,"state":"in_progress"}', false, { id: 1, state: 'in progress' }), 'done')
+  assert.equal(outcome('{"id":1,"status":"pending"}', false, { status: 'pending' }), 'done') // the status it was asked to set
+  assert.equal(outcome('{"number":4,"title":"Fix","status":"pending"}', false), 'done')
+  assert.equal(back(play(prompt, call('create_issue', { title: 'Login request timed out' }, '{"number":12,"title":"Login request timed out"}'), stop('Issue 12 is made.'))), undefined)
+  for (const reply of ['504 Gateway Timeout', 'Error: the request timed out', 'TimeoutError: locator.click: Timeout 5000ms exceeded.', '{"success":false,"error":"ETIMEDOUT"}']) assert.equal(outcome(reply, false), 'unclear', reply)
+  assert.equal(outcome('MCP error -32001: Request timed out', true), 'unclear')
+  for (const reply of ['{"status": "accepted"}', '{"id":7,"status":"queued"}', 'Request accepted']) assert.equal(outcome(reply, false), 'accepted', reply)
+  assert.equal(outcome('Amount is too high', true), '')
+})
+
 test('retry gate: after a new message the person decides', () => {
   assert.equal(held(play(prompt, callFails('refund'), prompt, before('refund'))), 'ask')
   assert.equal(play(prompt, callFails('refund'), prompt, before('refund', refund, { turn_id: 't2' })), undefined) // Codex cannot ask
@@ -142,7 +213,7 @@ test('reads the summary of the common test tools', () => {
     node: '✔ a printed receipt adds up (166.3ms)\nℹ tests 1\nℹ pass 1\nℹ fail 0\nℹ cancelled 0', // called a failure in a real session
     tap: '# tests 3\n# pass 3\n# fail 0', jest: 'PASS src/a.test.js\nTests:       9 passed, 9 total', vitest: ' Test Files  2 passed (2)\n      Tests  7 passed (7)',
     pytest: '....\n4 passed in 0.12s', unittest: 'Ran 31 tests in 1.2s\n\nOK', cargo: 'test result: ok. 5 passed; 0 failed; 0 ignored',
-    go: 'ok  \texample.com/a\t0.012s', eslint: '✖ 0 problems (0 errors, 0 warnings)', dotnet: 'Passed!  - Failed:     0, Passed:     3',
+    go: 'ok  \texample.com/a\t0.012s', eslint: '✖ 3 problems (0 errors, 3 warnings)', dotnet: 'Passed!  - Failed:     0, Passed:     3',
   }
   const bad = {
     node: '✖ formats (3.3ms)\nℹ tests 3\nℹ pass 2\nℹ fail 1', jest: 'FAIL src/a.test.js\nTests:       1 failed, 8 passed, 9 total', vitest: '      Tests  1 failed | 6 passed (7)',
@@ -154,6 +225,7 @@ test('reads the summary of the common test tools', () => {
   for (const [tool, out] of Object.entries(bad)) assert.equal(verdict(out), false, `bad ${tool}`)
   for (const tool of ['node', 'tap', 'jest', 'vitest', 'pytest', 'unittest', 'cargo', 'go']) assert.equal(verdict(good[tool]), true, `good ${tool}`)
   assert.equal(verdict('✔ reports 2 errors (1ms)\nok 2 - 3 failed logins lock the account\nℹ pass 2\nℹ fail 0'), true)
+  assert.equal(verdict('`FAIL 3/5` means 3 of 5 runs passed.\nRan 62 tests in 21.433s\n\nOK'), true) // a page printed in the same command
   assert.equal(verdict('compiling...'), null)
   assert.match(play(prompt, edit(), bash('npm test 2>&1 | tail -12', good.node), stop()).systemMessage, /✓ npm test passed/)
 })
@@ -169,6 +241,14 @@ test('reads and changes', () => {
 test('shell commands: a check, a run, only looking', () => {
   assert.deepEqual(command('CI=1 npm run test:unit -- --watch=false'), { check: 'npm run test:unit', ran: true, alone: true })
   assert.deepEqual(command("python -m pytest -q 2>&1 | tail -3"), { check: 'python -m pytest', ran: true, alone: false })
+  const tests = { 'pnpm --filter api test': 'pnpm test', 'pnpm -r test': 'pnpm test', 'yarn workspace api test': 'yarn test', 'npm -w api test': 'npm test', 'npm --prefix packages/api test': 'npm test',
+    'turbo run test': 'turbo test', 'npx turbo test --filter=api': 'turbo test', 'npx nx test api': 'nx test', 'nx run api:test': 'nx test', 'bazel test //...': 'bazel test', 'just test': 'just test',
+    './scripts/test.sh': 'test.sh', 'bash scripts/run-tests.sh': 'run-tests.sh', './gradlew :app:testDebugUnitTest': 'gradle testDebugUnitTest', 'uv run pytest -q': 'pytest', 'python manage.py test': 'manage.py test',
+    'docker compose run api npm test': 'npm test', 'npx @biomejs/biome@2 check .': 'biome', 'go test ./...': 'go test', 'CI=1 cargo nextest run': 'cargo nextest', 'env CI=1 npm t': 'npm t', "bash -lc 'npm test'": 'npm test' }
+  for (const [cmd, check] of Object.entries(tests)) assert.equal(command(cmd).check, check, cmd)
+  for (const cmd of ['npm run dev', 'node test.js', 'python test_quick.py', 'just deploy', 'npx create-app test', 'git checkout test', 'docker cp a tests/']) assert.equal(command(cmd).check, '', cmd)
+  assert.equal(command('mvn -Dtoken=hunter2 test').check, 'mvn test') // no arguments in the record
+  assert.doesNotMatch(JSON.stringify(decide(bash('./gradlew -Ppassword=hunter2 build')).add), /hunter2/)
   assert.deepEqual(command('cat package.json | grep "npm test"'), { check: '', ran: false, alone: false })
   assert.deepEqual(command("cat > a.txt <<'EOF'\nnpm test\nEOF"), { check: '', ran: false, alone: false })
   assert.deepEqual(command('ls; git status && echo npm test'), { check: '', ran: false, alone: false })
@@ -190,6 +270,9 @@ test('as a process: keeps its record between events, and stays quiet on bad inpu
   run(prompt)
   run(edit())
   assert.ok(back(JSON.parse(run(stop()).stdout)))
+  const link = join(mkdtempSync(join(tmpdir(), 'link-')), 'hooks')
+  symlinkSync(dirname(file), link, 'junction')
+  assert.match(spawnSync(process.execPath, [join(link, 'gate.mjs')], { env, input: '{"hook_event_name":"SessionStart"}', encoding: 'utf8' }).stdout, /A timeout/) // run through a link
   const bad = run('not json')
   assert.equal(bad.status, 0)
   assert.equal(bad.stdout, '')
