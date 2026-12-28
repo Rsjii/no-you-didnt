@@ -35,6 +35,9 @@ so that the obvious edit breaks something the project's own test knows about.
 - **The cost.** On the six tasks a run took 16 seconds instead of 8.5 on average. On a large project it is the time of your
   own test run.
 
+The clip on the front page is one more session of the task "role", recorded after these runs and not counted in them:
+[results/2026-12-28-clip-session.json](results/2026-12-28-clip-session.json).
+
 Run it: `python benchmarks/coding.py --model haiku --runs 3 --out my-run.json`
 
 ## Other systems: does it make a change twice?

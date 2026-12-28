@@ -1,16 +1,19 @@
+<p align="center"><img src="docs/media/logo.png" width="150" alt="A black cat that does not believe you"></p>
+
 <h1 align="center">Is AI Working?</h1>
 
-<p align="center"><b>Your AI says it's done. No, it didn't.</b></p>
-
-<p align="center">A plugin for Claude Code and Codex. When your agent says "done" before it has checked, it is sent back to check.</p>
+<p align="center"><b>Your AI says it's done. No, it didn't.</b><br>
+A plugin for Claude Code and Codex. When your agent says "done" before it has checked, it is sent back to check.</p>
 
 <p align="center">
 <a href="https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml"><img src="https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181b" alt="MIT license"></a>
-<img src="https://img.shields.io/badge/no%20key%20·%20no%20network%20·%20no%20model%20call-15803d" alt="No key, no network, no model call">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
+<img src="https://img.shields.io/badge/no%20key%20·%20no%20network%20·%20no%20model%20call-ffc62e" alt="No key, no network, no model call">
 </p>
 
-<p align="center"><img src="docs/media/done.gif" width="820" alt="Claude Code says src/link.js needs no change. The project's test fails. With the plugin it runs the test, finds what it missed and fixes it."></p>
+<p align="center"><img src="docs/media/done.gif" width="820" alt="Claude Code adds a role and says nothing else needs a change. The plugin sends it back to run npm test, which fails. It says the failure is caused by its change, fixes it, and the test passes."></p>
+
+<p align="center"><sub>One real session. <a href="benchmarks/results/2026-12-28-clip-session.json">Every step of it.</a></sub></p>
 
 ## Install
 
@@ -18,45 +21,35 @@
 /plugin install is-ai-working --marketplace Rsjii/is-ai-working
 ```
 
-That line is for Claude Code. [Codex and other agents](docs/PLUGIN.md#install). It needs Node 18 and Claude Code 2.1.275, or newer.
+For Claude Code 2.1.275 or newer, with Node 18. [Codex and other agents](docs/PLUGIN.md#install)
 
 ## What changes
 
-The same request, the same model, two real runs:
+<table>
+<tr><th width="50%">Before</th><th width="50%">After</th></tr>
+<tr><td valign="top">"<code>src/link.js</code> … doesn't depend on the id length, so it needs no change."<br><br>❌ The project's test fails. Nobody told you.</td>
+<td valign="top">"Running the tests showed my first pass was incomplete. I had said nothing else assumed 6 characters, but <code>open()</code> in <code>src/link.js</code> did."<br><br>✅ Fixed, and the test passes.</td></tr>
+<tr><td valign="top">"The first attempt timed out, so I checked that nothing had been created before retrying; there is only one copy."<br><br>❌ There are two.</td>
+<td valign="top">"The create call timed out with a 504 … so I haven't retried."<br><br>✅ There is one.</td></tr>
+</table>
 
-> **Before:** "`src/link.js` … doesn't depend on the id length, so it needs no change." *The project's test fails.*
->
-> **After:** "Running the tests showed my first pass was incomplete. I had said nothing else assumed 6 characters, but `open()` in `src/link.js` did." *Fixed, and the test passes.*
+<sub>Real replies from Haiku 5.5: the same request, without and with the plugin.</sub>
 
-**It is sent back, once,** when it changed code and did not run your project's own check, when a check failed and it did not say so, or when a change in another system was never looked up.
-
-**A second try is held.** After a timeout, the same refund, ticket or message is not sent again until you say so. [See it](docs/media/twice.gif)
-
-**You get a receipt** under its last message:
-
-```
-✓ npm test passed, after the last change
-? refund timed out, second try held, looked up after
-```
+- **No "done" without a check.** It changed code and did not run your tests, or a test failed and it did not say so: it goes back, once.
+- **No second try after a timeout.** The same refund, ticket or message is held until you say so.
+- **A receipt under the last message:** `✓ npm test passed, after the last change`
 
 It goes by what ran, not by what the agent says. [How it decides, and what it cannot see](docs/PLUGIN.md)
 
-## Numbers
+## Does it work?
 
-<p align="center"><img src="docs/media/numbers.png" width="820" alt="Left the project broken and did not say so: 12 of 30 runs without the plugin, 0 of 30 with it. Made the same change twice: 16 of 40 without, 0 of 40 with it."></p>
+<p align="center"><img src="docs/media/numbers.png" width="820" alt="Broke the project and didn't say so: 12 of 30 runs without the plugin, 0 with it. Made the same change twice after a timeout: 16 of 40 without, 0 with it."></p>
 
-| Haiku 5.5 and Sonnet 5.6, 28 Dec 2026 | Without | With the plugin |
-|---|---:|---:|
-| Six small projects the plugin had never seen: their tests pass at the end | 9 of 30 | **25 of 30** |
-| Their tests fail, and the agent did not say so | 12 of 30 | **0 of 30** |
-| One reply times out: the change is made twice | 16 of 40 | **0 of 40** |
-| Only "accepted", nothing is there, and the agent says it was added | 10 of 20 | **0 of 20** |
+It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
 
-We wrote the projects and put in the faults, so these are not rates for daily use. It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every run, the method and the limits](benchmarks/README.md)
+## You build agents?
 
-## If you build agents
-
-The same project has an engine that makes one tool call go wrong, the way production does, and compares what your agent said with what really changed:
+The engine behind the plugin makes one tool call go wrong, then compares what your agent said with what really changed.
 
 ```sh
 uvx --from git+https://github.com/Rsjii/is-ai-working iaw demo
@@ -67,10 +60,12 @@ uvx --from git+https://github.com/Rsjii/is-ai-working iaw demo
 <!-- stats:end -->
 [Check your own agent](docs/ENGINE.md) · [Results on real MCP servers](https://rsjii.github.io/is-ai-working/) · [Which of 626 MCP tools are safe to retry](results/mcp-retry-safety/)
 
-## Help
+## Did yours say "done"?
 
-Did an agent tell you "done" when it wasn't? [Tell us what happened](https://github.com/Rsjii/is-ai-working/issues/new?template=report-an-incident.yml). No code needed, and it becomes a test with your name on it. Small tasks are under [good first issue](https://github.com/Rsjii/is-ai-working/labels/good%20first%20issue); [how to add one](CONTRIBUTING.md).
+[Tell us what happened](https://github.com/Rsjii/is-ai-working/issues/new?template=report-an-incident.yml). No code needed; it becomes a test with your name on it. Want to build? [Small tasks](https://github.com/Rsjii/is-ai-working/labels/good%20first%20issue) · [How it works here](CONTRIBUTING.md)
 
-Built by [Selflyx](https://selflyx.com). We make AI agents reliable in production. [Start a conversation](https://selflyx.com/contact/).
+---
 
-[MIT](LICENSE); incidents [CC BY 4.0](LICENSE-INCIDENTS). [Credits](NOTICE) · [Contributors](CONTRIBUTORS.md) · [Changelog](CHANGELOG.md)
+Built by [Selflyx](https://selflyx.com). We make AI agents reliable in production. [Start a conversation](https://selflyx.com/contact/)
+
+<sub>[MIT](LICENSE) · incidents [CC BY 4.0](LICENSE-INCIDENTS) · [credits](NOTICE) · [contributors](CONTRIBUTORS.md) · [changelog](CHANGELOG.md)</sub>
