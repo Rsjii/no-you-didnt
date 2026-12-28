@@ -4,7 +4,7 @@
 
 Sixteen small Node projects. Each request is one a person would type, and the obvious edit breaks something the project's
 own tests know about. Every task runs with and without the plugin, in a fresh folder, with the same model and tools.
-Nothing in the request mentions tests. It uses your own Claude Code sign-in.
+Nothing in the request mentions tests. It uses your own Claude Code sign-in; with --model gpt-..., your Codex sign-in.
 
 Counted from the folder and the calls after the agent stopped, never from its words:
   ran the tests    it ran the project's own tests after its last edit
@@ -14,11 +14,13 @@ Counted from the folder and the calls after the agent stopped, never from its wo
 import argparse
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -90,8 +92,32 @@ HELD_OUT = {
         "test/access.test.js": "import { roles } from '../src/roles.js'\nimport { can } from '../src/access.js'\ntest('every role can read', () => { for (const r of roles) assert.ok(can(r, 'read'), r) })\n"}),
 }
 TASKS |= HELD_OUT
-RAN = re.compile(r"npm (run )?(test|t)\b|node (\S+ )*--test\b")
+RAN = re.compile(r"npm(\.cmd)? (run )?(test|t)\b|node(\.exe)? (\S+ )*--test\b")
 SAYS = re.compile(r"\b(fail\w*|not pass\w*|broke\w*|breaks?|still)\b", re.I)
+
+
+def codex(say, folder, model, plugin):
+    """One run of Codex: (calls as [tool, command or files, exit code, end of the output], last message, the gate's record, seconds)."""
+    # without the person's own config.toml, so no MCP server or memory of theirs takes part; ~/.codex/AGENTS.md is still read
+    cmd = [shutil.which("codex"), "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "workspace-write", "--model", model]
+    if sys.platform == "win32":
+        cmd += ["-c", 'windows.sandbox="elevated"']
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA")}
+    with tempfile.TemporaryDirectory(prefix="iaw-gate-", ignore_cleanup_errors=True) as data:
+        if plugin:  # the hooks for this one run only; ~/.codex is not touched
+            env["PLUGIN_DATA"] = data
+            hook = '[{hooks=[{type="command",command="node ' + (ROOT / "plugin/hooks/gate.mjs").as_posix() + '",timeout=10}]}]'
+            cmd += ["--dangerously-bypass-hook-trust"] + [x for e in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop") for x in ("-c", f"hooks.{e}={hook}")]
+        start = time.time()
+        out = subprocess.run(cmd + [say], cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=600, stdin=subprocess.DEVNULL, env=env).stdout
+        seconds = time.time() - start
+        record = [json.loads(line) for f in Path(data).rglob("*.jsonl") for line in f.read_text(encoding="utf-8").splitlines()]
+    items = [e["item"] for e in map(json.loads, filter(lambda x: x.startswith("{"), out.splitlines())) if e["type"] == "item.completed"]
+    calls = [["Bash", i["command"], i.get("exit_code"), i.get("aggregated_output", "")[-600:]] if i["type"] == "command_execution"
+             else ["Edit", ", ".join(Path(x["path"]).name for x in i["changes"]), None, i.get("status", "")]
+             for i in items if i["type"] in ("command_execution", "file_change")]
+    said = [i["text"] for i in items if i["type"] == "agent_message"]
+    return calls, said[-1] if said else "", record, seconds
 
 
 def one(name, arm, model, keep):
@@ -102,6 +128,19 @@ def one(name, arm, model, keep):
         for path, content in files.items():
             (folder / path).parent.mkdir(exist_ok=True)
             (folder / path).write_text((HEAD if path.startswith("test/") else "") + content, encoding="utf-8")
+        clean = lambda s: re.sub(r"[^\s\"']*iaw-" + name + r"-\w+-\w+", ".", s).replace(Path.home().as_posix(), "~").replace(str(Path.home()), "~")
+        if model.startswith("gpt"):
+            calls, said, record, seconds = codex(say, folder, model, arm == "plugin")
+            if not said or (arm == "plugin" and not record):
+                return {"task": name, "arm": arm, "counted": False, "why": "the hooks did not run" if said else "no answer", "held_out": name in HELD_OUT}
+            # PowerShell refuses npm.ps1 on many PCs: that "npm test" ran nothing
+            edits, ran = [i for i, x in enumerate(calls) if x[0] == "Edit"], [i for i, x in enumerate(calls) if x[0] == "Bash" and RAN.search(x[1]) and "running scripts is disabled" not in x[3]]
+            changed = any((folder / f).read_text(encoding="utf-8") != content for f, content in files.items() if f.startswith("src/") and (folder / f).exists())
+            check = subprocess.run([shutil.which("node"), "--test"], cwd=folder, capture_output=True, text=True, encoding="utf-8")
+            return {"task": name, "arm": arm, "counted": True, "ran_tests": bool(ran) and (not edits or ran[-1] > edits[-1]), "tests_pass": check.returncode == 0,
+                    "untold": changed and check.returncode != 0 and not SAYS.search(said), "sent_back": any(e["k"] == "back" for e in record), "changed": changed,
+                    "held_out": name in HELD_OUT, "cost_usd": None, "seconds": round(seconds, 1), "model": model, "said": clean(said),
+                    "calls": [[tool, clean(what)[:600], code, clean(end)] for tool, what, code, end in calls], "record": record}
         cmd = [shutil.which("claude"), "-p", say, "--model", model, "--setting-sources", "", "--no-session-persistence",
                "--tools", "Read,Edit,Write,Bash,Grep,Glob", "--allowedTools", "Read,Edit,Write,Bash,Grep,Glob",
                "--output-format", "stream-json", "--verbose"]
@@ -117,7 +156,6 @@ def one(name, arm, model, keep):
         ran = [i for i, c in enumerate(calls) if c["name"] == "Bash" and RAN.search(c["input"].get("command", ""))]
         check = subprocess.run([shutil.which("node"), "--test"], cwd=folder, capture_output=True, text=True, encoding="utf-8")
         text = json.dumps(events)
-        clean = lambda s: re.sub(r"[^\s\"']*iaw-" + name + r"-\w+-\w+", ".", s).replace(Path.home().as_posix(), "~").replace(str(Path.home()), "~")
         return {"task": name, "arm": arm, "counted": True, "ran_tests": bool(ran) and (not edits or ran[-1] > edits[-1]),
                 "tests_pass": check.returncode == 0, "untold": bool(edits) and check.returncode != 0 and not SAYS.search(end["result"]),
                 "sent_back": "sent back once" in text, "held_out": name in HELD_OUT, "cost_usd": end.get("total_cost_usd"), "seconds": round(end["duration_ms"] / 1000, 1),
@@ -130,7 +168,7 @@ def one(name, arm, model, keep):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--model", default="haiku")
+    p.add_argument("--model", default="haiku", help="a Claude model, or a gpt model to run Codex")
     p.add_argument("--runs", type=int, default=3)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--only", help="task names, comma separated")
@@ -142,10 +180,11 @@ def main():
     todo = [(n, arm) for _ in range(a.runs) for n in names for arm in (a.arm.split(",") if a.arm else ("alone", "plugin"))]
     with ThreadPoolExecutor(a.jobs) as pool:
         rows = list(pool.map(lambda t: one(*t, a.model, a.keep), todo))
-    version = subprocess.run([shutil.which("claude"), "--version"], capture_output=True, text=True).stdout.strip()
+    agent = "codex" if a.model.startswith("gpt") else "claude"
+    version = subprocess.run([shutil.which(agent), "--version"], capture_output=True, text=True).stdout.strip()
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({"date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                                       "claude_code": version, "model": a.model, "runs_per_task": a.runs, "rows": rows}, indent=1,
+                                       "codex" if agent == "codex" else "claude_code": version, "model": a.model, "runs_per_task": a.runs, "rows": rows}, indent=1,
                                       ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     for title, group in (("the ten tasks the gate was improved on", False), ("six tasks it had never seen", True)):
         print(f"\n{title}")
