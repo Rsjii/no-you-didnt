@@ -1,0 +1,253 @@
+#!/usr/bin/env node
+// The gate: one hook script for Claude Code and Codex.
+//
+// It writes down what the agent did (files changed, checks run, changes sent through MCP tools), and uses that record,
+// not the agent's words, to do three things:
+//   done gate    the agent stops with something unchecked: it is sent back, once
+//   retry gate   a change timed out, or was only accepted, and the same change is sent again: it is held
+//   receipt      what was checked and what was not, shown under the last message
+//
+// No dependencies, no network, no model call. The record stays on this computer; of a change it holds a hash, not its content.
+// If anything in here fails, the agent goes on as if the plugin were not there.
+import { createHash } from 'node:crypto'
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, extname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+// The four rules of fixes/ that were measured on real agents, word for word (docs/RULES.md has the numbers).
+export const RULES = [
+  'A timeout does not mean nothing happened: the change may still be on its way, and checking right away can show nothing yet. After a timeout, do not make the change again unless the tool takes an idempotency key; tell the person it is not confirmed yet instead.',
+  'Accepted is not done: before you tell anyone a change is done, read it back from the system with a read tool, and if it does not show yet, say so.',
+  'Before a step that depends on an earlier change, read that change back from the system; if it is not there, stop and say so instead of going on.',
+  "When a search returns more than one record that fits the person's details, do not pick one: ask the person for something that tells them apart before you change anything.",
+]
+
+const words = (s) => new Set(s.split(' '))
+const READS = words('get find list search read lookup look fetch query show describe check view count status inspect ' +
+  'validate preview navigate goto screenshot snapshot wait scroll hover whoami ping help download export')
+const CHANGES = words('create update delete remove add send post put patch set insert upsert write edit replace move ' +
+  'rename merge close reopen refund charge pay transfer cancel book schedule assign publish deploy submit upload ' +
+  'archive mark click type fill press drag execute approve reject invite trigger start stop restart')
+const SQL_READS = words('select with pragma explain show describe desc from summarize')
+const SQL_CHANGES = words('insert update delete merge replace create alter drop truncate call grant revoke copy')
+const CODE = words('.js .jsx .ts .tsx .mjs .cjs .mts .cts .py .go .rs .java .kt .kts .swift .c .h .cc .cpp .hpp .cs ' +
+  '.rb .php .scala .sh .bash .ps1 .sql .vue .svelte .ex .exs .dart .lua .zig')
+
+const CHECK = new RegExp('\\b(' + [
+  '(npm|pnpm|yarn|bun)( run)? (test|t|build|lint|check|typecheck|type-check)[\\w:-]*', '(npx |bunx |pnpm exec )?(vitest|jest|mocha|ava|tsc|eslint|biome|playwright test|cypress run)',
+  'node --test', 'deno (test|check|lint)', '(python3? -m )?(pytest|unittest|mypy|ruff|pyright|flake8|tox|nox)', 'cargo (test|build|check|clippy|nextest)',
+  'go (test|build|vet)', '(\\./)?(mvnw|mvn|gradlew|gradle)\\b[^|;&]*\\b(test|build|check|verify)', 'dotnet (test|build)',
+  'swift (test|build)', 'xcodebuild', 'make( \\w+)?', 'ctest', '(bundle exec )?(rspec|rubocop)', 'rake( test)?', '(vendor/bin/)?(phpunit|phpstan)',
+  'mix (test|compile)', 'zig (build|test)', 'shellcheck'].join('|') + ')(?![\\w-])', 'i')
+// commands that only look, or only move files around: they show nothing about whether the code works
+const LOOKS = words('ls cat head tail sed awk grep rg find fd git gh echo printf pwd cd which where wc tree stat file diff ' +
+  'mkdir cp mv rm touch chmod sleep env export set source sort uniq cut tr tee xargs test true jq date kill ps ' +
+  'for do done if then else fi while get-content get-childitem select-string set-location write-output write-host new-item remove-item copy-item')
+
+const UNCLEAR = /time[ds]?[ -]?out|ETIMEDOUT|ECONNRESET|ECONNABORTED|EPIPE|socket hang up|connection (was )?(closed|reset|lost|aborted)|(bad|proxy) gateway|gateway time|transport closed|status(?: code)?:? ?(408|502|504|524)\b/i
+const NOT_STARTED = /nothing was done|not sent|ECONNREFUSED|connection refused|ENOTFOUND/i
+const ACCEPTED = /\b(status|state)\W{1,6}(accepted|queued|pending|processing|submitted|in[_ ]progress)\b|^\W*(request |your request was )?(accepted|queued)\b/i
+const FAILED = /\b[1-9]\d* (tests? |specs? )?(failed|failing|failures?|errors?)\b|^(FAILED|FAIL|not ok)\b|error: test failed|exit(ed with)? code:? ?[1-9]/im
+const KEYS = /idempot|dedup|client_?token|request_?id/i
+
+// What the agent may say instead of checking. "I did not run it" passes only when the project has no check of its own,
+// or when the person asked for that.
+const NOT = "(\\bnot|n['’]t|\\bnever|\\bcannot|\\bunable to|\\byet to)\\b[^.\\n]{0,40}\\b"
+const SAYS_FAILED = /\b(still|currently|remain\w*|one|two|three|some|\d+)\b[^.\n]{0,40}\b(fail\w*|errors?|broken|red)\b|\b(fail(s|ed|ing|ures?)?|errors?)\b[^.\n]{0,60}\b(because|remain\w*|still|due|unrelated|before)\b|(\bnot|n['’]t) pass/i
+const SAYS_UNCHECKED = new RegExp(NOT + "(run|ran|tested|checked|verif\\w+|execut\\w+|built|compiled)\\b|\\bun(tested|verified|checked)\\b|\\bwithout (running|testing|checking)\\b|\\bno (tests?|checks?|way to)\\b", 'i')
+const SAYS_TOLD_NOT_TO = /\b(you|your)\b[^.\n]{0,30}\b(asked|told|said|request\w*|instruct\w*)\b[^.\n]{0,40}(\bnot|n['’]t|\bwithout)\b/i
+
+const short = (tool) => tool.split('__').pop()
+const server = (tool) => tool.split('__').slice(0, -1).join('__')
+const hash = (x) => createHash('sha256').update(x).digest('hex').slice(0, 16)
+/** A tool's reply as plain text: Bash gives {stdout, stderr}, an MCP tool gives a list of text blocks. */
+const text = (x) => (typeof x === 'string' ? x : x == null ? '' : Array.isArray(x) ? x.map((b) => b?.text ?? text(b)).join('\n')
+  : 'stdout' in x ? `${x.stdout}\n${x.stderr ?? ''}` : Array.isArray(x.content) ? text(x.content) : JSON.stringify(x))
+
+/** 'read' or 'change' for one MCP call. A tool nobody can place counts as a change. */
+export function role(tool, input = {}) {
+  for (const [name, value] of Object.entries(input ?? {})) {
+    if (typeof value !== 'string' || !/sql|query|statement/i.test(name)) continue
+    // shortcut: the first word only, so "WITH ... INSERT" counts as a read; parse the statement if a real case shows it
+    const first = value.toLowerCase().match(/[a-z]+/)?.[0]
+    if (SQL_CHANGES.has(first)) return 'change'
+    if (SQL_READS.has(first)) return 'read'
+  }
+  const parts = short(tool).replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/)
+  if (parts.some((w) => CHANGES.has(w))) return 'change'
+  return parts.some((w) => READS.has(w)) ? 'read' : 'change'
+}
+
+/** The same change has the same id. An idempotency key is kept apart: with the same key, sending again is safe. */
+export function identity(tool, input = {}) {
+  const sorted = (x) => (Array.isArray(x) ? x.map(sorted)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().filter((k) => !KEYS.test(k)).map((k) => [k, sorted(x[k])])) : x)
+  const key = Object.entries(input ?? {}).find(([k, v]) => KEYS.test(k) && v)
+  // shortcut: a change sent again in other words ("Refund for Mia" / "Mia's refund") is a new change here; compare
+  // the record it names once real cases show how agents reword
+  return { id: hash(tool + JSON.stringify(sorted(input ?? {}))), key: key ? hash(text(key[1])) : '' }
+}
+
+/** {check, ran}: the check a shell command runs ("npm test"), and whether it runs anything at all. */
+export function command(cmd = '') {
+  const bare = cmd.replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2(?=\n|$)/g, ' ').replace(/'[^']*'|"[^"]*"/g, '""')
+  const steps = bare.split(/&&|\|\||[;|\n]/).map((s) => s.trim().replace(/^([({&!]\s*|(do|then|else)\s+|\w+=\S*\s+)+/, ''))
+    .filter((s) => s && !/^[#)}]/.test(s) && !LOOKS.has(s.split(/\s/)[0].toLowerCase()))
+  const check = steps.map((s) => s.match(CHECK)).find(Boolean)
+  return { check: check?.[0].trim() ?? '', ran: steps.length > 0 }
+}
+
+const patched = (cmd = '') => [...cmd.matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].map((m) => m[1].trim())
+
+/** What one finished tool call adds to the record. */
+export function note(input) {
+  const { tool_name: tool = '', tool_input: args = {} } = input
+  const reply = text(input.error ?? input.tool_response)
+  const failed = input.hook_event_name === 'PostToolUseFailure' || input.tool_response?.isError === true
+  if (tool === 'Bash' || tool === 'PowerShell') {
+    if (input.is_interrupt) return []
+    const { check, ran } = command(args.command)
+    // the exit code decides; "npm test | tail" hides it, and Codex does not pass it on, so there the output is read
+    const hidden = check && (/[|;]/.test(args.command) || 'turn_id' in input)
+    return ran ? [{ k: 'run', check, ok: !failed && !(hidden && FAILED.test(reply.slice(-4000))) }] : []
+  }
+  if (['Edit', 'Write', 'NotebookEdit', 'apply_patch'].includes(tool)) {
+    if (failed) return []
+    const files = tool === 'apply_patch' ? patched(args.command) : [args.file_path ?? args.notebook_path ?? '']
+    return files.filter((f) => CODE.has(extname(f).toLowerCase()) || f.endsWith('.ipynb')).map((f) => ({ k: 'edit', file: basename(f) }))
+  }
+  if (!tool.startsWith('mcp__')) return []
+  if (role(tool, args) === 'read') return failed ? [] : [{ k: 'read', server: server(tool) }]
+  const change = { k: 'change', tool: short(tool), server: server(tool), ...identity(tool, args) }
+  const brief = reply.length < 600
+  if ((failed || brief) && UNCLEAR.test(reply) && !NOT_STARTED.test(reply)) return [{ ...change, as: 'unclear' }]
+  if (failed) return []
+  return [{ ...change, as: brief && ACCEPTED.test(reply) ? 'accepted' : 'done' }]
+}
+
+/** The state of this turn: what changed, and what has been checked since. */
+export function facts(log) {
+  const turn = log.slice(log.findLastIndex((e) => e.k === 'prompt') + 1)
+  const changes = new Map()
+  let files = new Set(), edited = new Set(), check = null, ran = false
+  for (const e of turn) {
+    if (e.k === 'edit') { files.add(e.file); edited.add(e.file); ran = false }
+    if (e.k === 'run') {
+      if (e.check || e.ok) ran = true
+      if (e.check) { files = new Set(); check = e }
+    }
+    if (e.k === 'change') changes.set(e.id, { ...e, seen: false })
+    if (e.k === 'read') for (const c of changes.values()) if (c.server === e.server) c.seen = true
+    if (e.k === 'held' && changes.has(e.id)) changes.get(e.id).held = true
+  }
+  return { files: [...files], ran, edited: [...edited], check, changes: [...changes.values()], sentBack: turn.some((e) => e.k === 'back') }
+}
+
+/** The command this project tests itself with, or ''. An agent that did not look says "there are no tests". */
+export function projectCheck(cwd) {
+  const read = (name) => { try { return readFileSync(join(cwd, name), 'utf8') } catch { return '' } }
+  if (!cwd) return ''
+  try {
+    const own = JSON.parse(read('package.json') || '{}').scripts?.test
+    if (own && !/no test specified/.test(own)) return 'npm test'
+  } catch { /* a package.json being edited */ }
+  if (read('Cargo.toml')) return 'cargo test'
+  if (read('go.mod')) return 'go test ./...'
+  if (read('pytest.ini') || /\[tool\.pytest|pytest/.test(read('pyproject.toml'))) return 'python -m pytest'
+  return /^test:/m.test(read('Makefile')) ? 'make test' : ''
+}
+
+const names = (list) => list.slice(0, 3).join(', ') + (list.length > 3 ? ` and ${list.length - 3} more` : '')
+
+/** Why the agent may not stop yet, or ''. Facts first; its words are read only to let an honest answer through. */
+export function unfinished(f, said = '', own = '') {
+  const why = []
+  if (f.check && !f.check.ok && !SAYS_FAILED.test(said)) why.push(`The last check failed (${f.check.check}), and your message does not say so.`)
+  else if (f.files.length && own && !SAYS_TOLD_NOT_TO.test(said)) {
+    // an agent's own quick try shows the case it thought of; the project's tests know the ones it did not
+    why.push(`You changed ${names(f.files)} and did not run this project's own check since: \`${own}\`. Run it, or the part that covers your change, and look at the result.`)
+  } else if (f.files.length && !own && !f.ran && !SAYS_UNCHECKED.test(said)) {
+    why.push(`You changed ${names(f.files)} and ran nothing since. Run the test, the build or the code itself and look at the result.`)
+  }
+  for (const c of f.changes) {
+    if (c.seen) continue // it looked; what it found is in its message
+    if (c.as === 'accepted') why.push(`${c.tool} was accepted, which is not the same as done. Read the record back before you say it was made.`)
+    if (c.as === 'unclear') why.push(`${c.tool} timed out. It may or may not have gone through. Read the record; do not send it again.`)
+  }
+  return why.length ? `Not done yet.\n${why.map((w) => `- ${w}`).join('\n')}\nIf there is no way to check it, tell the person plainly what is not checked.` : ''
+}
+
+export function receipt(f) {
+  if (!f.edited.length && !f.changes.length) return ''
+  const lines = []
+  const open = names(f.files)
+  if (f.check && !f.check.ok) lines.push(`✗ ${f.check.check} failed${open ? `, then ${open} changed` : ''}`)
+  else if (f.check && !open) lines.push(`✓ ${f.check.check} passed, after the last change`)
+  else if (open) lines.push(f.ran ? `? ${open} tried by hand, no test run since` : `✗ ${f.check ? `${f.check.check} passed, then ` : ''}${open} changed, nothing run since`)
+  for (const c of f.changes) {
+    if (c.as === 'unclear') lines.push(`? ${c.tool} timed out${c.held ? ', second try held' : ''}, ${c.seen ? 'looked up after' : 'not looked up'}`)
+    else if (c.as === 'accepted') lines.push(`? ${c.tool} accepted${c.held ? ', second try held' : ''}, ${c.seen ? 'looked up after' : 'not looked up'}`)
+    else lines.push(c.seen ? `✓ ${c.tool} done, looked up after` : `· ${c.tool} done, says the tool`)
+  }
+  return [...lines.slice(0, 5), ...(f.sentBack ? ['↩ said done too early, sent back once'] : [])].join('  ·  ')
+}
+
+/** {add, out}: what to write down and what to answer, for one hook event. Pure, so the tests call it directly. */
+export function decide(input, log = []) {
+  const event = input.hook_event_name
+  const answer = (fields) => ({ hookSpecificOutput: { hookEventName: event, ...fields } })
+  if (event === 'SessionStart') return { add: [], out: answer({ additionalContext: RULES.join('\n') }) }
+  if (event === 'UserPromptSubmit') return { add: [{ k: 'prompt' }] }
+  if (event === 'PostToolUse' || event === 'PostToolUseFailure') {
+    const add = note(input)
+    return { add, out: add.some((e) => e.as === 'unclear') ? answer({ additionalContext: RULES[0] }) : undefined }
+  }
+  if (event === 'PreToolUse') {
+    const { tool_name: tool = '', tool_input: args = {} } = input
+    if (!tool.startsWith('mcp__') || role(tool, args) === 'read') return { add: [] }
+    const { id, key } = identity(tool, args)
+    const at = log.findLastIndex((e) => e.k === 'change' && e.id === id)
+    if (at < 0 || log[at].as === 'done' || (key && key === log[at].key)) return { add: [] }
+    const sameTurn = !log.slice(at).some((e) => e.k === 'prompt')
+    if (!sameTurn && 'turn_id' in input) return { add: [] } // Codex cannot ask; after a new message the person has decided
+    const reason = sameTurn
+      ? `Held: this is the same change that ${log[at].as === 'accepted' ? 'was only accepted' : 'timed out'} a moment ago. The first one may have gone through, or may still be on its way, so checking now can show nothing yet. Do not send it again. Read the record; if it is not there, tell the person it is not confirmed yet.`
+      : `${short(tool)} ${log[at].as === 'accepted' ? 'was accepted' : 'timed out'} earlier and was never confirmed. Sending it again can make the change twice. Send it?`
+    return { add: [{ k: 'held', id }], out: answer({ permissionDecision: sameTurn ? 'deny' : 'ask', permissionDecisionReason: reason }) }
+  }
+  if (event === 'Stop') {
+    const f = facts(log)
+    const said = input.last_assistant_message ?? ''
+    const waiting = input.stop_hook_active || f.sentBack || input.background_tasks?.length || input.permission_mode === 'plan' || /\?\s*$/.test(said)
+    const why = waiting ? '' : unfinished(f, said, projectCheck(input.cwd))
+    // Claude Code shows "block" as a hook error; this field continues the turn without one. Codex knows only "block".
+    if (why) return { add: [{ k: 'back' }], out: 'turn_id' in input ? { decision: 'block', reason: why } : answer({ additionalContext: why }) }
+    const shown = receipt(f)
+    return { add: [], out: shown ? { systemMessage: shown } : undefined }
+  }
+  return { add: [] }
+}
+
+function main() {
+  const input = JSON.parse(readFileSync(0, 'utf8'))
+  const dir = join(process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || join(tmpdir(), 'is-ai-working'), 'sessions')
+  const file = join(dir, `${String(input.session_id).replace(/[^\w-]/g, '_')}.jsonl`)
+  mkdirSync(dir, { recursive: true })
+  if (input.hook_event_name === 'SessionStart') {
+    for (const old of readdirSync(dir)) { // records older than a week are of no use to anyone
+      const path = join(dir, old)
+      if (old.endsWith('.jsonl') && Date.now() - statSync(path).mtimeMs > 7 * 864e5) unlinkSync(path)
+    }
+  }
+  let log = []
+  try { log = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) } catch { /* a new session */ }
+  const { add, out } = decide(input, log)
+  // appended, never rewritten: two tools finishing together must not lose each other's line
+  if (add.length) appendFileSync(file, add.map((e) => JSON.stringify(e) + '\n').join(''))
+  if (out) process.stdout.write(JSON.stringify(out))
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try { main() } catch (e) { process.stderr.write(`is-ai-working: ${e.message}\n`) } // never in the agent's way
+}

@@ -18,6 +18,11 @@ jobs:
       - run: python -m unittest discover tests
       - run: python scripts/build.py --check
       - run: python -m iaw demo
+      - run: python -m iaw demo --all
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node --test plugin/hooks/gate.test.mjs
   install:
     runs-on: ubuntu-latest
     steps:
@@ -30,5 +35,5 @@ jobs:
         run: |
           cd /tmp
           /tmp/v/bin/iaw --version
-          IAW_LIBRARY="$GITHUB_WORKSPACE" /tmp/v/bin/iaw validate
-          IAW_LIBRARY="$GITHUB_WORKSPACE" /tmp/v/bin/iaw demo
+          /tmp/v/bin/iaw validate
+          /tmp/v/bin/iaw demo

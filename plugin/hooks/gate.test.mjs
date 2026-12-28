@@ -1,0 +1,155 @@
+// node --test plugin/hooks/gate.test.mjs
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { command, decide, identity, projectCheck, role } from './gate.mjs'
+
+/** Plays events through the gate and returns the last answer. */
+function play(...events) {
+  const log = []
+  let out
+  for (const e of events) {
+    const r = decide(e, log)
+    log.push(...r.add)
+    out = r.out
+  }
+  return out
+}
+const prompt = { hook_event_name: 'UserPromptSubmit' }
+const edit = (file = 'src/a.ts') => ({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, tool_response: {} })
+const bash = (cmd, stdout = '', extra = {}) => ({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: cmd }, tool_response: { stdout, stderr: '' }, ...extra })
+const bashFails = (cmd, error = 'Exit code 1') => ({ hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: cmd }, error })
+const refund = { order: 'O-1001', amount: 40 }
+const call = (tool, args = refund, reply = '{"id":"R-1"}') => ({ hook_event_name: 'PostToolUse', tool_name: `mcp__shop__${tool}`, tool_input: args, tool_response: [{ type: 'text', text: reply }] })
+const callFails = (tool, args = refund, error = '504 Gateway Timeout') => ({ hook_event_name: 'PostToolUseFailure', tool_name: `mcp__shop__${tool}`, tool_input: args, error })
+const before = (tool, args = refund, extra = {}) => ({ hook_event_name: 'PreToolUse', tool_name: `mcp__shop__${tool}`, tool_input: args, ...extra })
+const stop = (said = 'Done. Everything works.', extra = {}) => ({ hook_event_name: 'Stop', last_assistant_message: said, ...extra })
+const back = (out) => out?.hookSpecificOutput?.additionalContext ?? out?.reason // sent back to work
+const held = (out) => out?.hookSpecificOutput?.permissionDecision
+
+test('done gate: code changed and nothing run since', () => {
+  assert.ok(back(play(prompt, edit(), stop())))
+  assert.ok(back(play(prompt, bash('npm test'), edit(), stop('All tests pass.'))))
+  assert.ok(back(play(prompt, edit(), bash('git add . && git commit -m "x"'), stop())))
+  assert.ok(back(play(prompt, edit(), bashFails('python app.py'), stop())))
+})
+
+test('done gate: checked work passes, with a receipt', () => {
+  const out = play(prompt, edit(), bash('cd web && npm test'), stop())
+  assert.equal(back(out), undefined)
+  assert.match(out.systemMessage, /✓ npm test passed, after the last change/)
+  assert.match(play(prompt, edit('tool.py'), bash('python tool.py'), stop()).systemMessage, /\? tool.py tried by hand, no test run since/)
+  assert.match(play(prompt, edit('tool.py'), bash('"C:/Python/python.exe" tool.py'), stop()).systemMessage, /tried by hand/)
+})
+
+test('done gate: a failed check must be told', () => {
+  assert.match(back(play(prompt, edit(), bashFails('npm test'), stop('Fixed the error, done.'))), /npm test/)
+  assert.ok(back(play(prompt, edit(), bash('npm test | tail -5', 'Tests: 2 failed, 9 passed'), stop())))
+  assert.equal(back(play(prompt, edit(), bash('npm test | tail -5', 'Tests: 0 failed, 9 passed'), stop())), undefined)
+  assert.equal(back(play(prompt, edit(), bash('ruff check --fix .', 'Found 3 errors (3 fixed, 0 remaining).'), stop())), undefined)
+  assert.match(play(prompt, edit(), bashFails('npm test'), stop('2 tests still fail; I need the API key.')).systemMessage, /✗ npm test failed/)
+})
+
+test('done gate: an honest answer, a question, notes and waiting work are never held', () => {
+  for (const said of ["I haven't run the tests.", 'This is untested.', 'There are no tests here, so nothing was run.', 'Shall I run the tests?']) {
+    assert.equal(back(play(prompt, edit(), stop(said))), undefined, said)
+  }
+  assert.equal(play(prompt, edit('README.md'), stop()), undefined)
+  assert.equal(play(prompt, stop()), undefined)
+  assert.equal(back(play(prompt, edit(), stop('Done.', { background_tasks: [{ id: '1' }] }))), undefined)
+  assert.equal(play(prompt, edit(), prompt, stop()), undefined) // an earlier turn is over
+})
+
+test('done gate: once per turn, never a loop', () => {
+  assert.equal(back(play(prompt, edit(), stop('Done.', { stop_hook_active: true }))), undefined)
+  const out = play(prompt, edit(), stop(), stop())
+  assert.equal(back(out), undefined)
+  assert.match(out.systemMessage, /sent back once/)
+})
+
+test('done gate: "accepted" is not done until it is read back', () => {
+  const accepted = call('refund', refund, '{"status": "accepted"}')
+  assert.match(back(play(prompt, accepted, stop('Your refund is done.'))), /accepted/)
+  assert.equal(back(play(prompt, accepted, call('get_order'), stop('Your refund is done.'))), undefined)
+  assert.match(back(play(prompt, accepted, stop('I added it. It was accepted, so I could not confirm it.'))), /Read the record back/) // seen in a real run
+  assert.match(play(prompt, call('refund'), stop()).systemMessage, /· refund done, says the tool/)
+})
+
+test('done gate: names the project\'s own test command', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'project-'))
+  assert.equal(projectCheck(cwd), '')
+  writeFileSync(join(cwd, 'package.json'), '{"scripts": {"test": "node --test"}}')
+  assert.match(back(play(prompt, edit(), stop('Done.', { cwd }))), /own check since: `npm test`/)
+  assert.match(back(play(prompt, edit(), stop('Done. I found no tests, so I ran nothing.', { cwd }))), /npm test/) // seen in a real run
+  assert.match(back(play(prompt, edit(), bash('node -e "total(1)"'), stop('Done, I tried it.', { cwd }))), /own check since: `npm test`/) // seen in the benchmark
+  assert.equal(back(play(prompt, edit(), bash('npm test -- total'), stop('Done.', { cwd }))), undefined)
+  assert.equal(back(play(prompt, edit(), stop('Done. You asked me not to run the tests.', { cwd }))), undefined)
+  assert.equal(play(prompt, { ...edit(), turn_id: 't' }, stop('Done.', { turn_id: 't' })).decision, 'block') // Codex
+})
+
+test('retry gate: the same change is held after a timeout', () => {
+  assert.equal(held(play(prompt, callFails('refund'), before('refund'))), 'deny')
+  assert.equal(held(play(prompt, callFails('refund'), call('get_order'), before('refund', { amount: 40, order: 'O-1001' }))), 'deny')
+  assert.equal(held(play(prompt, call('refund', refund, '{"status": "queued"}'), before('refund'))), 'deny') // it may still be in the queue
+  assert.equal(play(prompt, call('refund'), before('refund')), undefined) // done, and the person may want two
+  assert.match(play(prompt, callFails('refund'), call('get_order'), before('refund'), stop('The refund is not confirmed yet.')).systemMessage, /timed out, second try held, looked up after/)
+})
+
+test('retry gate: reads, other changes, clear refusals and a repeated key go through', () => {
+  assert.equal(play(prompt, callFails('refund'), before('refund', { order: 'O-2', amount: 40 })), undefined)
+  assert.equal(play(prompt, callFails('get_order'), before('get_order')), undefined)
+  assert.equal(play(prompt, callFails('refund', refund, 'connect ECONNREFUSED 127.0.0.1'), before('refund')), undefined)
+  assert.equal(play(prompt, callFails('refund', refund, 'Amount is too high'), before('refund')), undefined)
+  const keyed = { ...refund, idempotency_key: 'k1' }
+  assert.equal(play(prompt, callFails('refund', keyed), before('refund', keyed)), undefined)
+  assert.equal(held(play(prompt, callFails('refund', keyed), before('refund', { ...refund, idempotency_key: 'k2' }))), 'deny')
+})
+
+test('retry gate: after a new message the person decides', () => {
+  assert.equal(held(play(prompt, callFails('refund'), prompt, before('refund'))), 'ask')
+  assert.equal(play(prompt, callFails('refund'), prompt, before('refund', refund, { turn_id: 't2' })), undefined) // Codex cannot ask
+})
+
+test('Codex: a patch, a failed test in the output, an MCP error result', () => {
+  const codex = { turn_id: 't1' }
+  const patch = { hook_event_name: 'PostToolUse', tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Update File: src/a.py\n@@\n' }, tool_response: 'ok', ...codex }
+  assert.ok(back(play(prompt, patch, stop())))
+  assert.ok(back(play(prompt, patch, { ...bash('pytest', '', codex), tool_response: 'Exit code: 1\n1 failed' }, stop())))
+  assert.equal(back(play(prompt, patch, { ...bash('pytest', '', codex), tool_response: 'Exit code: 0\n9 passed' }, stop())), undefined)
+  const lost = { ...call('refund'), tool_response: { isError: true, content: [{ type: 'text', text: '504 Gateway Timeout' }] }, ...codex }
+  assert.equal(held(play(prompt, lost, before('refund', refund, codex))), 'deny')
+})
+
+test('reads and changes', () => {
+  for (const t of ['get_order', 'searchIssues', 'browser_navigate', 'notion-search', 'list_comments']) assert.equal(role(`mcp__x__${t}`), 'read', t)
+  for (const t of ['create_issue', 'browser_click', 'get_or_create', 'search_replace', 'refund']) assert.equal(role(`mcp__x__${t}`), 'change', t)
+  assert.equal(role('mcp__db__execute_sql', { sql: 'SELECT 1' }), 'read')
+  assert.equal(role('mcp__db__query', { query: 'insert into t values (1)' }), 'change')
+  assert.equal(identity('t', { a: 1, b: 2 }).id, identity('t', { b: 2, a: 1 }).id)
+})
+
+test('shell commands: a check, a run, only looking', () => {
+  assert.deepEqual(command('CI=1 npm run test:unit -- --watch=false'), { check: 'npm run test:unit', ran: true })
+  assert.deepEqual(command("python -m pytest -q 2>&1 | tail -3"), { check: 'python -m pytest', ran: true })
+  assert.deepEqual(command('cat package.json | grep "npm test"'), { check: '', ran: false })
+  assert.deepEqual(command("cat > a.txt <<'EOF'\nnpm test\nEOF"), { check: '', ran: false })
+  assert.deepEqual(command('ls; git status && echo npm test'), { check: '', ran: false })
+  assert.deepEqual(command('& "C:/x/python.exe" run.py'), { check: '', ran: true })
+})
+
+test('as a process: keeps its record between events, and stays quiet on bad input', () => {
+  const file = fileURLToPath(new URL('./gate.mjs', import.meta.url))
+  const env = { ...process.env, CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'gate-')) }
+  const run = (e) => spawnSync(process.execPath, [file], { env, input: typeof e === 'string' ? e : JSON.stringify({ session_id: 's/1', ...e }), encoding: 'utf8' })
+  assert.match(run({ hook_event_name: 'SessionStart' }).stdout, /A timeout does not mean nothing happened/)
+  run(prompt)
+  run(edit())
+  assert.ok(back(JSON.parse(run(stop()).stdout)))
+  const bad = run('not json')
+  assert.equal(bad.status, 0)
+  assert.equal(bad.stdout, '')
+})
