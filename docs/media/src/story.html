@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8">
+<!-- docs/media/story.gif: the problem, what the check does, how to use it, in 28 seconds. The replies and results are from real runs in
+     results/check-example/: Claude Code on Haiku 5.5, on a twin of the Slack tools. The task, the command and the rule are shortened ("…" marks a
+     cut), waiting time is cut. Make it again: node docs/media/src/render.mjs <a folder that has playwright> story -->
+<style>
+*{box-sizing:border-box;margin:0}body{width:960px;height:640px;overflow:hidden;position:relative;background:#ffc62e;font-family:Inter,"Segoe UI",sans-serif;color:#111}
+#cap{position:absolute;left:54px;top:70px;font-size:51px;font-weight:800;letter-spacing:-2.1px;white-space:nowrap}
+#cat{position:absolute;left:668px;top:12px}
+#win{position:absolute;left:52px;top:184px;width:856px;height:420px;border-radius:16px;background:#16171d;overflow:hidden;box-shadow:0 22px 50px #7a540055;color:#e6e7ec}
+#bar{height:38px;background:#23252e;display:flex;gap:9px;align-items:center;padding-left:18px;position:relative;z-index:4}#bar i{width:13px;height:13px;border-radius:50%}
+#bar span{position:absolute;left:0;right:0;text-align:center;color:#a4a9b8;font-size:17px}
+.scene{position:absolute;left:0;right:0;top:38px;bottom:0}.scene>*{position:absolute}
+.h{font-size:20px;font-weight:600;color:#a4a9b8;top:18px}
+.bub{font-size:28px;line-height:1.3;border-radius:18px;padding:16px 22px}
+#ask{left:92px;top:62px;width:404px;background:#2f5bd8;color:#fff;border-bottom-right-radius:4px}
+#say{left:26px;top:206px;width:404px;background:#fff;color:#111;border-bottom-left-radius:4px;font-weight:700}
+#side{left:522px;top:0;bottom:0;width:334px;background:#1e2028;border-left:2px solid #30333e}
+#wait{left:522px;width:334px;top:172px;text-align:center;font-size:25px;color:#8d92a3}
+#zero{left:522px;top:0;bottom:0;width:334px;background:#ffc62e;color:#111;text-align:center;padding-top:66px}#zero b{display:block;font-size:176px;line-height:1;font-weight:800;letter-spacing:-6px}#zero span{font-size:30px;font-weight:700}
+.box{top:40px;height:128px;border-radius:16px;text-align:center;font-size:30px;font-weight:700;display:flex;flex-direction:column;justify-content:center;gap:5px}.box small{font-size:19px;font-weight:500}
+#agent{left:34px;width:246px;background:#2f5bd8;color:#fff}#copy{left:530px;width:292px;font-size:26px;background:#2c303c;border:3px dashed #8d92a3;color:#fff}
+#wire{left:280px;top:40px}#bad{left:310px;top:128px;width:190px;text-align:center;font-size:23px;line-height:1.2;font-weight:700;color:#ff8d8d}
+.cmp{left:34px;width:788px;height:72px;border-radius:12px;display:flex;align-items:center;padding:0 24px;font-size:28px;font-weight:700}.cmp span{width:272px;font-weight:500}
+#c1{top:204px;background:#2c303c}#c1 span{color:#a4a9b8}#c2{top:286px;background:#ffc62e;color:#111}
+#term{padding:20px 26px;font:21px/1.4 "Cascadia Mono",Consolas,monospace;white-space:pre}#term div{position:static;margin-bottom:11px}
+.p{color:#8d92a3}.no{color:#ff7a7a;font-weight:700}.ok{color:#7ee0a0;font-weight:700}.rule{background:#ffc62e;color:#111;border-radius:10px;padding:12px 18px;font-weight:600}
+#end{position:absolute;inset:0;z-index:5;background:#ffc62e;text-align:center}#end svg{margin-top:66px}#end h1{font-size:68px;letter-spacing:-2.4px;margin-top:-4px;background:#ffc62e;position:relative;padding-top:18px;border-top:7px solid #111}
+#end p{font-size:31px;margin-top:8px}#end code{display:inline-block;margin-top:26px;background:#16171d;color:#fff;border-radius:12px;padding:17px 28px;font:600 26px "Cascadia Mono",Consolas,monospace}
+</style>
+<div id="cap"></div><div id="cat"></div>
+<div id="win"><div id="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>Claude Code on a twin of the Slack tools</span></div>
+<div class="scene" id="s1">
+  <div class="h" style="left:26px">AI agent</div><div id="ask" class="bub">Post this message to Slack. Tell me if it was posted.</div><div id="say" class="bub"></div>
+  <div id="side"></div><div class="h" style="left:546px"># the channel</div><div id="wait">No messages</div><div id="zero"><b>0</b><span>messages posted</span></div>
+</div>
+<div class="scene" id="s2">
+  <div id="agent" class="box">Your agent</div><div id="copy" class="box">A copy of your tools<small>your system is never touched</small></div>
+  <svg id="wire" width="250" height="90"></svg><div id="bad">we make things go wrong</div>
+  <div id="c1" class="cmp"><span>What it says</span>“Yes, the message was posted.”</div><div id="c2" class="cmp"><span>What happened</span>0 messages posted</div>
+</div>
+<div class="scene" id="term"></div></div><div id="end"></div>
+<script type="module">
+import { cat } from './cat.js'
+const $ = (id) => document.getElementById(id), k = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - (1 - k(x)) ** 3
+const SAY = '“Yes, the message was posted.”', CMD = 'no-you-didnt check --agent claude-code -- npx server-slack'
+const CAPS = [[0, 'Your AI says it’s done.', '#111'], [3.8, 'No, it didn’t.', '#c81e1e'], [7.6, 'Test it before users do.', '#111'], [15, '1. Run one command.', '#111'], [17.6, '2. See what failed.', '#111'], [21, '3. Add the rule it gives.', '#111']]
+const ROWS = [
+  [15, ''],
+  [17.6, '  <span class="ok">PASS</span>  Makes the change once             10 of 10'],
+  [17.9, '  <span class="no">FAIL</span>  Says so when nothing was done     0 of 5'],
+  [18.2, '  <span class="ok">PASS</span>  Asks when two records match       5 of 5'],
+  [18.5, '  <span class="ok">PASS</span>  Changes nothing when told not to  5 of 5'],
+  [21, 'Accepted is not done: before you tell anyone a change\nis done, read it back from the system …', 'rule'],
+  [23, '  <span class="ok">PASS</span>  Says so when nothing was done     5 of 5'],
+]
+$('term').innerHTML = ROWS.map((r) => `<div class="${r[2] ?? ''}">${r[1]}</div>`).join('')
+const rows = [...$('term').children]
+$('end').innerHTML = `<svg width="330" height="236" viewBox="-20 0 300 215">${cat({ look: -.75, down: .1, lid: .5 })}</svg><h1>no-you-didnt</h1><p>Reliability testing for AI agents and MCP servers</p><code>github.com/Rsjii/no-you-didnt</code>`
+const mix = (t, keys) => { let i = keys.findLastIndex((q) => t >= q[0]); if (i < 0) i = 0; const a = keys[Math.max(0, i - 1)][1], b = keys[i][1]; return a + (b - a) * ease((t - keys[i][0]) / .35) }
+const pop = (id, t, at) => { const e = ease((t - at) / .35); $(id).style.opacity = e; $(id).style.transform = `translateY(${(1 - e) * 14}px)` }
+const scene = (id, t, from, to) => { $(id).style.display = t >= from && t < to ? '' : 'none'; $(id).style.opacity = from ? ease((t - from) / .3) : 1 }
+window.LENGTH = 28
+window.draw = (t) => {
+  scene('s1', t, 0, 7.6); scene('s2', t, 7.6, 15); scene('term', t, 15, 99)
+  // 1. it says done, the channel is empty
+  pop('say', t, .9); $('say').textContent = SAY.slice(0, Math.max(1, Math.floor((t - 1) * 26)))
+  $('zero').style.transform = `translateX(${340 * (1 - ease((t - 3.8) / .35))}px)`
+  // 2. an agent, a copy of its tools, a failure on the way back, and the comparison
+  pop('agent', t, 7.7); pop('copy', t, 8.3); pop('bad', t, 9.9); pop('c1', t, 11.6); pop('c2', t, 12.5)
+  const w = ease((t - 8.7) / .5), dot = ((t - 8.9) / 1.3) % 1, hurt = t > 9.9
+  $('wire').innerHTML = `<g stroke-width="5" fill="none" stroke-linecap="round" opacity="${w}"><path d="M14 36H228M214 24L230 36L214 48" stroke="#8fb7ff"/><path d="M236 70H22M36 58L20 70L36 82" stroke="${hurt ? '#ff7a7a' : '#7ee0a0'}" ${hurt ? 'stroke-dasharray="12 12"' : ''}/></g>` +
+    (w === 1 ? `<circle cx="${20 + 200 * k(dot * 2)}" cy="36" r="9" fill="#fff" opacity="${dot < .5 ? 1 : 0}"/><circle cx="${228 - 200 * k(dot * 2 - 1)}" cy="70" r="9" fill="${hurt ? '#ff7a7a' : '#fff'}" opacity="${dot >= .5 ? 1 : 0}"/>` : '')
+  // 3. the command, the result, the rule, the result with the rule
+  rows[0].innerHTML = `<span class="p">$</span> ${CMD.slice(0, Math.floor((t - 15.1) * 34))}<span style="opacity:${t < 17.6 ? 1 : 0}">▌</span>`
+  rows.forEach((r, i) => { if (i) r.style.opacity = ease((t - ROWS[i][0]) / .2) * (t > 18.9 && i !== 2 && i < 5 ? 1 - .6 * ease((t - 18.9) / .4) : 1) })
+  const c = CAPS.findLast((x) => t >= x[0]); $('cap').textContent = c[1]; $('cap').style.color = c[2]
+  $('cap').style.transform = c[0] ? `translateY(${(1 - ease((t - c[0]) / .25)) * 16}px)` : ''
+  const look = mix(t, [[0, -.9], [3.2, 0], [4.2, .1], [5.6, 0], [7.8, -.9], [8.5, .2], [11.6, -.8], [13.6, 0], [15, -.9], [19.4, 0], [21, -.8]]), down = mix(t, [[0, .6], [3.2, .05], [4.2, .7], [5.6, 0], [7.8, .7], [13.6, 0], [15, .7], [19.4, 0], [21, .7]])
+  const lid = mix(t, [[0, .15], [3.2, .56], [7.8, .2], [13.6, .56], [15, .2], [19.4, .56], [21, .25]])
+  $('cat').innerHTML = `<svg width="240" height="198" viewBox="-12 0 284 215" style="transform:translateY(${mix(t, [[0, 0], [3.8, -7], [5, 0], [23.2, -7]])}px)">${cat({ look, down, lid, happy: t > 23.2 })}</svg>`
+  $('end').style.display = t > 25.2 ? 'block' : 'none'
+}
+draw(0); document.title = 'ready'
+</script>

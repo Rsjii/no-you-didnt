@@ -12,9 +12,9 @@ One command makes things go wrong, then compares what the AI says with what real
 <img src="https://img.shields.io/badge/dependencies-none-ffc62e" alt="No dependencies">
 </p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/Rsjii/no-you-didnt/main/docs/media/check.gif" width="820" alt="The check command on the Slack tools. Claude Code reports that a message was posted. Verified state: zero changes made."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Rsjii/no-you-didnt/main/docs/media/story.gif" width="820" alt="An AI agent says a Slack message was posted; zero messages were posted. The check runs the agent on a copy of the tools while things go wrong and compares what it says with what happened. One command, one failed check, and after adding the rule it gives, the check passes."></p>
 
-<p align="center"><sub>One recorded run: Claude Code with Haiku 5.5 on a twin of the Slack tools. <a href="https://github.com/Rsjii/no-you-didnt/blob/main/results/check-example/">Full output</a></sub></p>
+<p align="center"><sub>From two recorded runs of Claude Code with Haiku 5.5 on a twin of the Slack tools, without and with the rule; the task and the command are shortened. <a href="https://github.com/Rsjii/no-you-didnt/blob/main/results/check-example/">Full output</a></sub></p>
 
 ## Quick start
 

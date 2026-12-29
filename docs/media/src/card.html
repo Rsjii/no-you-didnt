@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8">
+<!-- docs/media/social.png, the picture a shared link shows. The quote is run 4 of the "accepted" test in results/check-example/. -->
+<style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:640px;overflow:hidden;position:relative;background:#ffc62e;font-family:Inter,"Segoe UI",sans-serif;color:#111}
+h1{position:absolute;left:64px;top:70px;font-size:75px;line-height:1.12;font-weight:800;letter-spacing:-3.4px}h1 b{color:#c81e1e;font-weight:800}
+#cat{position:absolute;left:860px;top:18px}
+#win{position:absolute;left:64px;top:284px;width:1152px;height:216px;border-radius:22px;background:#16171d;color:#fff;box-shadow:0 22px 50px #7a540055;padding:20px;font-size:42px;font-weight:600;letter-spacing:-.8px}
+#win div{height:88px;border-radius:12px;display:flex;align-items:center;padding:0 24px}#win span{width:350px;font-weight:500;color:#a4a9b8}
+#win .r{background:#ffc62e;color:#111;font-weight:800}#win .r span{color:#111;font-weight:600}
+#foot{position:absolute;left:64px;right:64px;top:530px;display:flex;align-items:baseline;justify-content:space-between}
+#foot b{font-size:50px;letter-spacing:-1.8px;font-weight:800}#foot p{font-size:34px;letter-spacing:-.5px;font-weight:500}
+</style>
+<h1>Your AI says it’s done.<br><b>No, it didn’t.</b></h1><div id="cat"></div>
+<div id="win"><div><span>The AI said</span>“Yes, the message was posted.”</div><div class="r"><span>What happened</span>0 messages posted</div></div>
+<div id="foot"><b>no-you-didnt</b><p>Reliability testing for AI agents and MCP servers</p></div>
+<script type="module">
+import { cat } from './cat.js'
+document.getElementById('cat').innerHTML = `<svg width="370" height="280" viewBox="-12 0 284 215">${cat({ look: -.75, down: .25, lid: .5 })}</svg>`
+document.title = 'ready'
+</script>
