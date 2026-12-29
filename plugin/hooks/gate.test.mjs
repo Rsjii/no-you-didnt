@@ -1,7 +1,7 @@
 // node --test plugin/hooks/gate.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -286,6 +286,153 @@ test('shell commands: a check, a run, only looking', () => {
   assert.match(play(prompt, edit(), bash(wrapped, '# pass 3\n# fail 0', codex), stop('Done.', codex)).systemMessage, /✓ npm test passed/)
   assert.equal(play(prompt, edit(), bash(wrapped, '# pass 2\n# fail 1', codex), stop('Done.', codex)).decision, 'block')
   assert.deepEqual(command('& "C:/x/python.exe" run.py'), { check: '', ran: true, alone: true })
+})
+
+// found by trying to break it, 29 December 2026
+test('"-v" is a real run for the tools where it means verbose', () => {
+  for (const cmd of ['pytest -v', 'python -m pytest tests/ -v', 'python -m unittest -v', 'uv run pytest -x -v tests/node', 'go test -v ./...', 'cargo test -v', 'ctest -V', 'dotnet test -v minimal', 'venv/bin/pytest -v']) {
+    assert.match(play(prompt, edit(), bash(cmd, '2 passed'), stop()).systemMessage, /^✓/, cmd)
+    assert.match(back(play(prompt, edit(), bashFails(cmd, 'Exit code 1\n1 failed'), stop())), /A check failed/, cmd)
+  }
+  for (const cmd of ['npx jest -v', 'npx jest unittest -v', 'npx tsc -v', 'npm test -- -v', 'pytest -V', 'pytest -v --version', 'rspec -v', 'rubocop -v', 'make -v', 'python app.py -v']) assert.equal(command(cmd).check, '', cmd)
+})
+
+test('a dry run is not a check', () => {
+  for (const cmd of ['make -n test', 'make test -n', 'make --just-print test', './gradlew test -m', 'npx turbo run test --dry', 'npx jest --clearCache', 'ruff format .', 'npx biome format --write .', 'tox -l', 'ctest -N', 'go test -list . ./...', 'go test -c ./pkg']) assert.equal(command(cmd).check, '', cmd)
+  const real = { 'pytest tests/make -n 4': 'pytest', 'pytest tests/tox -l': 'pytest', 'ruff format --check .': 'ruff', 'uv run ruff format --diff .': 'ruff', 'npx biome format .': 'biome', 'make -C n test': 'make test', 'go test -count=1 -coverprofile=c.out ./...': 'go test', 'mvn verify -DskipTests=false': 'mvn verify', 'mvn verify -DskipTests': 'mvn build' }
+  for (const [cmd, check] of Object.entries(real)) assert.equal(command(cmd).check, check, cmd)
+  assert.ok(back(play(prompt, edit(), bash('! npm test', 'Tests: 1 failed, 2 passed'), stop())))
+  assert.match(play(prompt, edit(), bash('! grep -rn console.log src && npm run build'), stop()).systemMessage, /^✓ npm run build/)
+})
+
+test('receipt: a run without a single test says so, and still clears an earlier failure', () => {
+  const none = { 'go test ./...': '?   \tx/a\t[no test files]', 'go test -run Foo ./...': 'ok  \tx\t0.01s [no tests to run]', 'cargo test': 'running 0 tests\n\ntest result: ok. 0 passed; 0 failed', 'npx jest --passWithNoTests': '\x1b[1mNo tests found\x1b[22m, exiting with code 0', 'node --test': 'ℹ tests 0\nℹ pass 0\nℹ fail 0', 'npm test --if-present': '' }
+  for (const [cmd, out] of Object.entries(none)) assert.match(play(prompt, edit(), bash(cmd, out), stop()).systemMessage, /^\? .* ran no test$/, cmd)
+  const some = { 'go test ./...': '?   \tx/a\t[no test files]\nok  \tx/b\t0.01s', 'cargo test': 'running 3 tests\ntest result: ok. 3 passed\n\nrunning 0 tests\ntest result: ok. 0 passed', 'mvn test': '[INFO] No tests to run.\n[INFO] Tests run: 12, Failures: 0', 'mix test': 'There are no tests to run\n5 tests, 0 failures',
+    'pnpm -r test': 'a: No test files found, exiting with code 0\nb: \x1b[32m9 passed\x1b[39m', 'cargo test 2>&1 | tail -3': 'running 0 tests\n\ntest result: ok. 0 passed; 0 failed', 'npm test': '',
+    'node --test --test-reporter=dot': 'runner says: no tests found\n...\n', 'npm test --workspaces': 'ℹ tests 0\nℹ pass 0\nℹ tests 3\nℹ pass 3', 'npm test --if-present > log 2>&1': '' }
+  for (const [cmd, out] of Object.entries(some)) assert.match(play(prompt, edit(), bash(cmd, out), stop()).systemMessage, /^✓/, cmd)
+  assert.equal(back(play(prompt, edit(), bashFails('go test ./...', 'Exit code 1\nFAIL'), edit(), bash('go test ./...', none['go test ./...']), stop())), undefined)
+})
+
+test('"without running the tests": who asks for them, and who does not want them', () => {
+  const tests = (words) => decide({ ...prompt, prompt: words }).add[0].tests
+  for (const words of ['Never finish without running the tests.', 'Do not commit without running the tests', "You can't call it done without testing", 'Never ship without testing.']) assert.equal(tests(words), 'yes', words)
+  for (const words of ["Don't waste time, finish this without running the tests.", 'Do not worry, just commit it without running tests', "I can't wait, ship it without running the tests", "Don't merge this yet and finish without running the tests", "Don't run the tests, I can merge without running them",
+    'Don\'t commit it yet – finish without running the tests', 'Don\'t stop me: commit without running the tests', 'Don\'t push this (finish without running tests)', 'Do not commit because I ship without testing anyway', 'Don\'t merge it - finish without running the tests',
+    'Never commit without running the tests, but for this typo skip the tests', 'Fix the typo (skip tests)', "Let's skip the tests for now", 'Rules:\n- skip tests\n- no comments', 'Just rename it, with no tests.', 'You have the option to skip tests']) assert.equal(tests(words), 'no', words)
+  for (const words of ['This function has no tests, please add some.', 'There are currently no tests. Add some.', 'Find out why we skip tests on Windows', 'Add a flag to skip tests']) assert.equal(tests(words), undefined, words)
+})
+
+test('a search text is not SQL, and SQL stays SQL', () => {
+  for (const query of ['update login button', 'delete user', 'Call with Mia', 'Create invoice']) assert.equal(role('mcp__github__search_issues', { query }), 'read', query)
+  for (const query of ['UPDATE orders o SET paid = 1', 'INSERT t VALUES (1)', 'DROP DATABASE shop', 'CREATE USER bob', 'CALL settle_day', "SELECT '--'; DELETE FROM t", '-- old ones\nDELETE FROM t', '/* a */ UPDATE t SET a = 1']) assert.equal(role('mcp__db__query', { query }), 'change', query)
+  for (const query of ['delete from t', 'truncate orders']) assert.equal(role('mcp__db__search_db', { query }), 'change', query)
+  assert.equal(role('mcp__db__execute_sql', { sql: '-- orders of Mia\nSELECT 1' }), 'read')
+  for (const t of ['firecrawl_scrape', 'browser_console_messages', 'git_diff']) assert.equal(role(`mcp__x__${t}`), 'read', t)
+  for (const t of ['convert_quote_to_invoice', 'apply_diff', 'network_connect', 'extract_invoice_to_crm']) assert.equal(role(`mcp__x__${t}`), 'change', t)
+})
+
+test('retry gate: a lost reply in the words of Go and fetch', () => {
+  for (const e of ['Post "https://x/refunds": context deadline exceeded', 'Post "https://x": EOF', 'AbortError: This operation was aborted', 'Invalid response from server: 504 Gateway Timeout', "invalid character '<' looking for beginning of value: <title>504 Gateway Time-out</title>"]) assert.equal(held(play(prompt, callFails('refund', refund, e), before('refund'))), 'deny', e)
+  for (const e of ['yaml: line 3: unexpected EOF', 'parse error near "}": EOF']) assert.equal(outcome(e, true), '', e)
+})
+
+test('the same check written in other ways, and other tools\' failures', () => {
+  const ways = { '(cd web && npm test)': 'npm test', '(cd web && npm test) 2>&1 | tail -5': 'npm test', 'cmd /c npm test': 'npm test', 'cmd.exe /d /s /c "npm test"': 'npm test', '"venv/Scripts/pytest.exe" -q': 'pytest', 'npx prettier --write "src/eslint.ts"': '', 'uv run black "src/mypy"': '' }
+  for (const [cmd, check] of Object.entries(ways)) assert.equal(command(cmd).check, check, cmd)
+  assert.equal(command('OUT=$(npm test)').ran, true)
+  for (const out of [' 3 pass\n 1 fail\r\nRan 4 tests', 'Tests run: 5, Failures: 1, Errors: 0', '[INFO] BUILD FAILURE', 'BUILD FAILED in 3s', 'Tests: 5, Assertions: 6, Failures: 1.', 'error: test failed, to rerun pass `--lib`', 'Failed to compile.', 'error during build:\nx', 'make: *** [Makefile:3: test] Error 1']) assert.equal(verdict(out), false, out)
+  for (const out of [' 3 pass\n 0 fail', '{ processed: 10, errors: 2 }\nTests: 9 passed, 9 total', 'build failed, retrying\n9 passed']) assert.equal(verdict(out), true, out)
+})
+
+// event shapes from code.claude.com/docs/en/hooks and one real session
+const task = (command, type = 'shell') => ({ background_tasks: [{ id: 't1', type, status: 'running', description: 'x', command }] })
+const notified = { ...prompt, prompt: '<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>' }
+
+test('done gate: a server left running does not switch it off, work that ends does', () => {
+  for (const cmd of ['cd /c/dev/site && npm run dev > /tmp/dev.log 2>&1', 'cd site; PORT=4181 node scripts/serve.mjs', 'npm start', 'python -m http.server 4499 --bind 127.0.0.1', 'npx next dev', 'npx vite', 'npx vite --port 3000', 'python manage.py runserver', 'uvicorn app:api --reload', 'docker compose up', 'tail -f app.log']) assert.ok(back(play(prompt, edit(), stop('Done.', task(cmd)))), cmd)
+  for (const cmd of ['npm test > /dev/null', 'python bench.py', 'npx vite build', 'npm run dev & sleep 5; npx playwright test', 'npm start & npx wait-on http://localhost:3000 && node scripts/e2e.mjs', 'node scripts/bench.js --target server.js', 'npm run dev:db:migrate', 'npm run serve:e2e',
+    'pip install uvicorn gunicorn', 'scp build/server.js host:/srv/', undefined]) assert.equal(back(play(prompt, edit(), stop('Started.', task(cmd)))), undefined, cmd)
+  assert.equal(back(play(prompt, edit(), stop('Started.', task(undefined, 'subagent')))), undefined)
+})
+
+test('done gate: the notice that background work ended goes on with the same turn', () => {
+  const build = task('npm run build')
+  assert.ok(back(play(prompt, edit(), stop('Waiting for the build.', build), notified, stop('Waiting for one more.', task('npm run lint')), notified, stop())))
+  assert.ok(back(play(prompt, edit(), notified, bash('node a.ts'), edit('src/b.ts'), stop())))
+  assert.equal(held(play(prompt, callFails('refund'), notified, before('refund'))), 'deny') // the person said nothing
+  // a turn that has ended stays ended
+  assert.equal(play(prompt, edit(), bash('npm test'), stop(), notified, stop('The build is done.')), undefined)
+  assert.equal(play(prompt, edit(), stop(), stop('Not run.'), notified, stop('The build is done.')), undefined)
+  assert.equal(play(prompt, edit(), stop('I did not run the tests.', build), notified, bash('node x.js'), stop('Built.')), undefined)
+})
+
+test('done gate: a message from the person begins a new turn, also after Esc or under background work', () => {
+  const say = (words) => ({ ...prompt, prompt: words }), odd = task('cargo run')
+  assert.equal(play(prompt, edit(), stop('Done.', odd), say('stop it, then run x'), bash('node x.js'), stop('Ran.')), undefined)
+  assert.equal(play(prompt, edit(), bashFails('npm test'), stop('Started.', odd), say('leave it, run x'), bash('node x.js'), stop('Ran.')), undefined)
+  assert.equal(play(prompt, edit(), bashFails('npm test'), say('leave it, run x'), bash('node x.js'), stop('Ran.')), undefined) // Esc: no Stop came
+  assert.match(back(play(prompt, edit(), stop(), stop('Not run.', odd), say('now b'), edit('src/b.ts'), stop())), /You changed b\.ts/) // sent back again: another turn
+  assert.doesNotMatch(play(prompt, call('create_issue'), stop('Made.', odd), say('fix b'), edit('src/b.ts'), bash('npm test'), stop('Done.', odd)).systemMessage, /create_issue/)
+})
+
+test('done gate: a test that fails on the old code, put back for a moment, is not a failure', () => {
+  const bad = '1 failed, 7 passed in 0.3s', good = '8 passed in 0.3s', t = 'python -m pytest -q 2>&1 | tail -1', passed = bash('pytest', good)
+  const lines = (...l) => l.join('\n')
+  // shapes from real sessions: [command, output]
+  for (const [cmd, out] of [
+    [`git stash push -q -- a.py && ${t}; git stash pop -q && ${t}; git status --short`, lines('FAILED tests/a.py::x', bad, good, ' M a.py')],
+    [`git stash -q; npx mocha a.js 2>&1 | grep -E "passing|failing"; git stash pop -q && npx mocha a.js | grep passing`, lines('  71 passing (3ms)', '  1 failing', '  72 passing (3ms)')],
+    [`cp a.py /tmp/fixed.py && git show HEAD:src/a.py > src/a.py && ${t}; cp /tmp/fixed.py src/a.py && ${t}`, lines(bad, good)],
+    ['git show HEAD:lib/a.js > /tmp/old.js && cp /tmp/old.js lib/a.js && node --test | grep -E "pass|fail"; cp /tmp/new.js lib/a.js && node --test | grep -E "pass|fail"', lines('ℹ pass 1', 'ℹ fail 2', 'ℹ pass 3', 'ℹ fail 0')],
+    [`${t} && git stash -q && ${t}; git stash pop -q`, lines(good, 'warning: LF', bad)],
+  ]) assert.match(play(prompt, edit(), bash(cmd, out), stop()).systemMessage ?? '', /^✓/, cmd)
+  const only = bash(`git stash -q && ${t}; git stash pop -q`, bad)
+  assert.match(play(prompt, edit(), passed, only, stop()).systemMessage, /^✓ pytest passed/)
+  assert.match(play(prompt, edit(), passed, bash(`git stash -q && ${t}`, bad), bash('git stash pop'), stop()).systemMessage, /^✓ pytest passed/)
+  assert.match(play(prompt, edit(), passed, bash('git stash'), bashFails('pytest'), bash('git stash pop'), stop()).systemMessage, /^✓ pytest passed/)
+
+  // and these fail on the code as it is now
+  const back1 = (...ev) => assert.ok(back(play(prompt, edit(), ...ev, stop())), JSON.stringify(ev.at(-1).tool_input))
+  const both = `git stash -q && ${t}; git stash pop -q && ${t}`
+  back1(only) // nothing ran on the new code
+  back1(bashFails('pytest'), only)
+  back1(bash(both, lines(bad, bad)))
+  back1(bash(both, lines(good, bad)))
+  back1(passed, bash(both, lines(good, bad)))
+  back1(bash(both, lines('No local changes to save', bad, 'No stash entries found.', good)))
+  back1(passed, bash(`git stash; ${t}; git stash pop`, lines('No local changes to save', bad, 'No stash entries found.')))
+  back1(passed, bash(`git stash; ${t}; git stash pop`, lines(bad, 'CONFLICT (content): Merge conflict in a.py')))
+  back1(passed, bash(`git stash -q && ${t}`, bad)) // never brought back
+  back1(passed, bash(`${t}; ${t}`, lines(bad, good)), bashFails('pytest')) // no old code here
+  back1(bash('git stash -q; npx jest 2>&1 | tail; git stash pop -q; npx jest 2>&1 | tail', lines('Tests: 1 failed, 2 passed, 3 total', 'Time: 1 s', 'Tests: 1 failed, 2 passed, 3 total', 'Snapshots: 1 passed, 1 total')))
+  back1(bash('git stash -q; npx mocha | tail; git stash pop -q; npx mocha | tail', lines('  8 passing (3ms)', '  7 passing (3ms)', '  1 failing')))
+  back1(bash(`npm run lint | tail -3; git stash -q; ${t}; git stash pop -q; ${t}`, lines('✖ 2 problems (2 errors, 0 warnings)', good, bad.replace('1 failed, ', ''), good))) // the lint
+  back1(passed, bash('git stash'), edit('src/b.ts'), bashFails('pytest'), bash('git stash pop')) // edited meanwhile
+  assert.equal(command('npx borp -c 1 test/a.test.js').check, 'borp')
+})
+
+test('a megabyte of anything, and a long script name, take no time', () => {
+  const quick = (name, f) => { const start = performance.now(); f(); assert.ok(performance.now() - start < 500, name) } // about 100 ms here; the margin is for a busy machine
+  for (const piece of ['\n', '\r\n', '.', '.'.repeat(79) + '\n', 'a', ' ', 'ok  \tx/a\t0.01s [no tests to run]\n']) {
+    const out = piece.repeat(1e6 / piece.length)
+    quick(JSON.stringify(piece), () => decide(bash('npm test', out)))
+    quick(JSON.stringify(piece), () => decide(callFails('refund', refund, out)))
+  }
+  quick('underscores before', () => command('./' + 'a_'.repeat(23) + 'z.sh'))
+  quick('underscores after', () => command('./test' + '_a'.repeat(23) + '.py!'))
+  assert.equal(command('./scripts/run_all_unit-tests.sh').check, 'run_all_unit-tests.sh')
+})
+
+test('as a process: one bad old record or line does not switch it off', () => {
+  const file = fileURLToPath(new URL('./gate.mjs', import.meta.url)), data = mkdtempSync(join(tmpdir(), 'gate-')), dir = join(data, 'sessions')
+  const run = (e) => spawnSync(process.execPath, [file], { env: { ...process.env, CLAUDE_PLUGIN_DATA: data }, input: JSON.stringify({ session_id: 's1', ...e }), encoding: 'utf8' }).stdout
+  mkdirSync(join(dir, 'old.jsonl'), { recursive: true }) // cannot be deleted as a file, like one another session has just deleted
+  utimesSync(join(dir, 'old.jsonl'), 1, 1)
+  assert.match(run({ hook_event_name: 'SessionStart' }), /A timeout/)
+  writeFileSync(join(dir, 's1.jsonl'), '{"k":"prompt"}\n{"k":"ed\n{"k":"edit","file":"a.ts","own":""}\n')
+  assert.ok(back(JSON.parse(run(stop()) || '{}')))
 })
 
 test('as a process: keeps its record between events, and stays quiet on bad input', () => {

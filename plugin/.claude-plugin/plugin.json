@@ -1,6 +1,6 @@
 {
   "name": "no-you-didnt",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Stops a coding agent from saying \"done\" before it has checked. Sends it back once, holds a change that timed out from being sent twice, and shows a receipt of what was checked.",
   "author": {
     "name": "Rudraksh Sharma",

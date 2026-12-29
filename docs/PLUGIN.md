@@ -34,7 +34,7 @@ When a check ran together with other steps (`npm test | tail -1; grep x y`) and 
 called a failure: the receipt says `? npm test ran after the last change, result not seen`. The same goes for a check that was
 started in the background or stopped before its end.
 
-`✓` checked · `✗` failed or not checked · `?` not certain · `·` only the tool's word for it.
+`✓` checked · `✗` failed or not checked · `?` not certain, or no test ran · `·` only the tool's word for it.
 
 **Done gate.** The agent is sent back when it stops and
 
@@ -47,7 +47,7 @@ started in the background or stopped before its end.
 writes for itself in the temp folder does not count.
 
 Once per turn. After that the agent may stop, and the receipt says what is still open. A question to you, plan mode, work
-still running in the background and edits to notes (`.md`, `.txt`, `.json`) never trigger it. One exception: "All tests pass. Shall I
+still running in the background (a server such as `npm run dev` is not waited for) and edits to notes (`.md`, `.txt`, `.json`) never trigger it. One exception: "All tests pass. Shall I
 commit?" is held against what ran.
 
 When you say "do not run the tests", that wins, until you ask for them.
@@ -87,6 +87,13 @@ not to run them"), and to notice "all tests pass" in front of a question. This r
 - Which step failed when a check is piped or joined with others. There it reads the output, and a line like "1 error" that your own
   test prints can be taken for a failure.
 - A test command with a name of its own (`just ci-full`, `node run-all.js`). It is taken for a quick try, and the agent is sent back once.
+- That no test ran, when the tool says so in other words: pytest, RSpec, PHPUnit or dotnet with every test skipped or none found.
+- A server started in the background by another name (`node index.js`, `npm run dev:api`, `cargo run`). While it runs, the agent is not sent back;
+  the receipt still says what was not checked.
+- Edits from before a message you send while the agent works, or before you press Esc. Your message begins a new turn.
+- That a test failed only because the agent had put the old code back for a moment, unless it did so with `git stash`, or with `git show` and
+  `cp`, and the output shows one result for each run. It then counts as a failure until the test passes again.
+- That an error only mentions a timeout ("timeout must be at most 60"). It is taken for one, and the same change is held.
 - Files written by a shell command (`sed -i`, `cat > file.py`), and tests you run in another window.
 - A retry in other words: the same refund with a different note or a new `request_id` looks like a new change.
 - Which record was read. After a timeout any read on the same server counts as looking; the receipt says "something was read there
