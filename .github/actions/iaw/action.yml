@@ -1,9 +1,12 @@
 name: no-you-didnt
-description: Run real AI agent failures as tests on your agent, write the report, and keep one pull request comment.
+description: Check your MCP server and the AI that uses it, or run the whole test library on an agent you built.
 inputs:
+  command:
+    description: "The command that starts your MCP server: runs no-you-didnt check on it. Leave empty to run the test library on agent"
+    default: ""
   agent:
-    description: The agent (an agent in agents/, a .toml, a .py file or a module name)
-    required: true
+    description: "With command: claude-code or codex, installed and signed in on the runner (empty = read the tool list only). Without: the agent to test (an agent in agents/, a .toml, a .py file or a module name)"
+    default: ""
   server:
     description: A server in servers/ to run the agent on (empty for a .toml or .py agent that brings its own tools)
     default: ""
@@ -44,7 +47,32 @@ runs:
         root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
         python -m pip install --quiet "$root"
         echo "IAW_LIBRARY=$root" >> "$GITHUB_ENV"
+    - name: Check the MCP server
+      if: inputs.command != ''
+      shell: bash
+      env:
+        IAW_COMMAND: ${{ inputs.command }}
+        IAW_AGENT: ${{ inputs.agent }}
+        IAW_RUNS: ${{ inputs.runs }}
+        IAW_SET: ${{ inputs.set }}
+        IAW_FAIL_ON: ${{ inputs.fail_on }}
+      run: |
+        mkdir -p iaw-out/report/check
+        args=()
+        if [ -n "$IAW_AGENT" ]; then
+          args+=(--agent "$IAW_AGENT" --runs "$IAW_RUNS" --html iaw-out/report/check/index.html)
+          while IFS= read -r kv; do [ -n "$kv" ] && args+=(--set "$kv"); done <<< "$IAW_SET"
+        fi
+        mapfile -t server < <(python -c 'import os, shlex; print(*shlex.split(os.environ["IAW_COMMAND"]), sep="\n")' | tr -d '\r')
+        code=0
+        python -m iaw check "${args[@]}" -- "${server[@]}" > iaw-out/report/check/output.txt 2>&1 || code=$?
+        cat iaw-out/report/check/output.txt
+        { echo '```'; cat iaw-out/report/check/output.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        # 2 is "could not check", which is never a pass
+        if [ "$code" = 1 ] && [ "$IAW_FAIL_ON" = never ]; then code=0; fi
+        exit "$code"
     - name: Run the tests
+      if: inputs.command == ''
       shell: bash
       env:
         IAW_AGENT: ${{ inputs.agent }}
@@ -53,6 +81,7 @@ runs:
         IAW_RUNS: ${{ inputs.runs }}
         IAW_SET: ${{ inputs.set }}
       run: |
+        [ -n "$IAW_AGENT" ] || { echo "give command (your MCP server) or agent"; exit 2; }
         args=("$IAW_AGENT" --runs "$IAW_RUNS" --save iaw-out/run/run.json)
         [ -n "$IAW_SERVER" ] && args+=(--server "$IAW_SERVER")
         [ -n "$IAW_PROFILE" ] && args+=(--profile "$IAW_PROFILE")
@@ -60,6 +89,7 @@ runs:
         python -m iaw run "${args[@]}" || true   # failing tests are judged by the gate below
     - name: Build results and the report
       id: report
+      if: inputs.command == ''
       shell: bash
       run: |
         python -m iaw results build iaw-out/run --out iaw-out/results
@@ -68,13 +98,13 @@ runs:
         echo "dir=$dir" >> "$GITHUB_OUTPUT"
         cat iaw-out/report/*/report.md >> "$GITHUB_STEP_SUMMARY"
     - name: Upload SARIF
-      if: inputs.sarif == 'true'
+      if: inputs.command == '' && inputs.sarif == 'true'
       uses: github/codeql-action/upload-sarif@v3
       with:
         sarif_file: ${{ steps.report.outputs.dir }}/report.sarif
         category: is-ai-working
     - name: Pull request comment
-      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      if: inputs.command == '' && inputs.comment == 'true' && github.event_name == 'pull_request'
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
@@ -83,6 +113,7 @@ runs:
         python -m iaw.ci comment --report iaw-out/comment.md --repo "$GITHUB_REPOSITORY" \
           --pr "${{ github.event.pull_request.number }}"
     - name: Gate
+      if: inputs.command == ''
       shell: bash
       env:
         IAW_BASELINE: ${{ inputs.baseline }}

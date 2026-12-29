@@ -41,6 +41,18 @@ jobs:
       - name: the installed command finds the tests and runs them
         run: |
           cd /tmp
+          /tmp/v/bin/no-you-didnt --version
+          /tmp/v/bin/no-you-didnt validate
+          /tmp/v/bin/no-you-didnt demo
           /tmp/v/bin/iaw --version
-          /tmp/v/bin/iaw validate
-          /tmp/v/bin/iaw demo
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/iaw
+        with:
+          command: python -m iaw office
+      - run: grep "declare" iaw-out/report/check/output.txt

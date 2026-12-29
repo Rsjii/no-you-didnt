@@ -9,7 +9,7 @@
 ## Checklist
 
 - [ ] One thing per pull request
-- [ ] Plugin only: `node --test plugin/hooks/gate.test.mjs` passes, with a line for the new case; skip the rest of this list
+- [ ] Guard only: `node --test plugin/hooks/gate.test.mjs` passes, with a line for the new case; skip the rest of this list
 - [ ] `python -m iaw validate` passes
 - [ ] `python -m unittest discover tests` passes (the test fails on `weak.py` and passes on `fixed.py`)
 - [ ] `python scripts/build.py` run, and its changes committed

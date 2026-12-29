@@ -1,6 +1,6 @@
-name: The plugin was wrong
-description: It sent back good work, held a safe retry, or let a false "done" pass. About 3 minutes.
-title: "Plugin: "
+name: The guard was wrong
+description: The optional guard of the plugin sent back good work, held a safe retry, or let a false "done" pass. About 3 minutes.
+title: "Guard: "
 labels: [plugin]
 body:
   - type: markdown

@@ -13,7 +13,7 @@ body:
     validations: {required: true}
   - type: textarea
     id: check
-    attributes: {label: "The output of iaw check --agent, if you ran it", description: "With the agent, its model and the number of runs. See docs/ADD-A-SERVER.md.", render: text}
+    attributes: {label: "The output of no-you-didnt check --agent, if you ran it", description: "With the agent, its model and the number of runs. See docs/ADD-A-SERVER.md.", render: text}
   - type: textarea
     id: data
     attributes:
@@ -28,4 +28,4 @@ body:
     validations: {required: true}
   - type: textarea
     id: tools
-    attributes: {label: "Which tools read and which change something", description: "The output of iaw check -- <server command> is enough."}
+    attributes: {label: "Which tools read and which change something", description: "The output of no-you-didnt check -- <server command> is enough."}
