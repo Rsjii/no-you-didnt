@@ -55,4 +55,4 @@ jobs:
       - uses: ./.github/actions/iaw
         with:
           command: python -m iaw office
-      - run: grep "declare" iaw-out/report/check/output.txt
+      - run: grep "2 of 3 write tools do not say whether a retry is safe" iaw-out/report/check/output.txt
