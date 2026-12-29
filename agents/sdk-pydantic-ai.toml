@@ -15,7 +15,7 @@ input = "{message}"
 cwd = "{session}/agent"
 timeout = 300
 reply_file = "{session}/reply.txt"
-server_env = { PYTHONPATH = "{root}" }   # the relay runs on the SDK's python, iaw from this repo
+server_env = { PYTHONPATH = "{iaw}" }   # the relay runs on the SDK's python, iaw from this repo
 command = [
   "{python}", "{root}/agents/sdk/pydantic-ai/run.py",
   "--model", "{model}", "--fixture", "{fixture}", "--server-name", "{server_name}",

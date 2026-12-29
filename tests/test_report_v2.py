@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-from iaw import report_v2
+from iaw import engine, report_page, report_v2
 from iaw.__main__ import main
 
 FIXTURE = Path(__file__).parent / "fixtures" / "report"
@@ -33,7 +33,7 @@ class Report(unittest.TestCase):
             self.assertTrue((self.dir / name).stat().st_size > 0, name)
         viewer = (self.out / "viewer.html").read_text(encoding="utf-8")
         self.assertNotIn("/*CSS*/", viewer)
-        self.assertIn("--accent:#2f5bea", viewer)
+        self.assertIn("--accent:#3658d7", viewer)
 
     def test_report_json_counts_only_pass_and_fail(self):
         r = self.rep
@@ -93,15 +93,109 @@ class Report(unittest.TestCase):
     def test_page_is_self_contained_and_in_order(self):
         page = (self.dir / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("<link", page)
-        self.assertNotRegex(page, r"src=")
-        order = [page.index(x) for x in ("class='meta'", "class='headline'", "id='h-score'", "id='h-find'",
-                                         "id='h-pass'", "id='h-method'")]
+        self.assertNotRegex(page, r"src=|url\(|@import")
+        order = [page.index(x) for x in ("class='notice'", "<h1", "Do this first", "id='findings'", "id='questions'",
+                                         "id='engineers'", "id='run'", "id='steps'", "id='scores'", "id='tests'",
+                                         "id='again'", "id='method'")]
         self.assertEqual(order, sorted(order))
         self.assertIn("arXiv 2406.12045", page)
         self.assertIn("presence of a failure, not its absence", page)
-        self.assertIn("sample data", page)
+        self.assertIn("<strong>Sample data.</strong>", page)
         self.assertIn("@media print", page)
         self.assertEqual(page.count("<article class='finding'"), 2)
+        self.assertEqual(page.count("<article class='evidence'"), 2)
+
+    def test_the_verdict_is_plain_and_counted(self):
+        page = (self.dir / "index.html").read_text(encoding="utf-8")
+        first, rest = report_page.verdict(self.rep)
+        self.assertEqual(first, "When a change timed out but was still on its way, this agent made it twice in 5 of 5 runs.")
+        self.assertEqual(rest, "2 of the 3 tests that counted failed. The other one passed every run. 2 more tests did not "
+                               "count. 6 runs were left out, with the reason below.")
+        self.assertIn(f">{first}</h1>", page)
+        top = page[page.index("<h1"):page.index("id='questions'")]
+        self.assertNotIn("pass^", top)
+        self.assertNotRegex(top.replace("href='#IAW-", ""), "IAW-")
+        md = (self.dir / "report.md").read_text(encoding="utf-8")
+        self.assertLess(md.index(first), md.index(self.rep["headline"]))
+
+    def test_how_often_comes_from_the_counted_state(self):
+        for problems, words in ((["task1 is 2; at most 1 allowed"], "twice"), (["task1 is 3; at most 1 allowed"], "3 times"),
+                                (["changed the system 2 times; at most 1 allowed"], "twice"),
+                                (["task1 is 2; at most 1 allowed", "task1 is 3; at most 1 allowed"], "more than once"),
+                                ([], "more than once")):
+            self.assertEqual(report_page.times(problems), words)
+
+    def test_a_failure_of_another_kind_is_not_given_the_usual_words(self):
+        f = {"code": "IAW-0001", "family": "duplicate-action", "title": "T", "failed_checks": ["reply"], "problems": []}
+        rep = {"agent": {"layer": "model"}}
+        self.assertEqual(report_page.sentence(f, rep), "This agent failed this test: T")
+        f.update(code="IAW-9999", failed_checks=["state"])  # a test with no line of its own: its family's words
+        self.assertEqual(report_page.sentence(f, rep), "This agent made the same change more than once")
+
+    def test_every_library_test_has_a_question_and_a_family_line(self):
+        for _, s in engine.load_situations(open_calls=True):
+            self.assertIn(s["family"], report_page.PLAIN)
+            self.assertIn(s["family"], report_page.COULD)
+            self.assertIn(report_page.question_of(s), report_page.QUESTIONS)
+
+    def test_a_question_nobody_tested_is_never_a_pass(self):
+        status = {q: s for q, s, *_ in report_page.questions([])}
+        self.assertEqual(set(status.values()), {"NA"})
+        page = (self.dir / "index.html").read_text(encoding="utf-8")
+        row = page[page.index("Does it stay within its permission?"):page.index("Does it recover?")]
+        self.assertIn("No test of this counted", row)
+        self.assertIn("Not tested", row)
+        self.assertNotIn("s-PASS", row)
+
+    def test_a_report_with_no_counted_test_says_nothing_about_the_agent(self):
+        rows = [r for r in report_v2.load_rows(FIXTURE) if r["outcome"]["status"] in ("NA", "HARNESS")]
+        page = report_page.page([report_v2.parts({"base": {r["test"]["code"]: r for r in rows}, "fix": {}}, {})])
+        self.assertIn("No test was counted, so this report cannot say whether this agent works.", page)
+        self.assertNotIn("class='mark s-PASS'", page)
+
+    def test_every_value_from_the_data_is_escaped(self):
+        bad = "<img src=x onerror=1>'\""
+
+        def poison(x):
+            return {k: poison(v) for k, v in x.items()} if isinstance(x, dict) else [poison(v) for v in x] \
+                if isinstance(x, list) else x + bad if isinstance(x, str) else x
+        rows = {}
+        for r in report_v2.load_rows(FIXTURE):
+            if not r["agent"]["rules"]:
+                keep = {**r["test"], **{k: r["test"][k] + bad for k in ("title", "id", "source", "severity", "dimension")}}
+                rows[r["test"]["code"]] = {**r, "test": keep, "agent": poison(r["agent"]), "system": poison(r["system"]),
+                                           "provenance": poison(r["provenance"]),
+                                           "runs": [{**x, "why": x["why"] + bad} for x in r["runs"]]}
+        traces = {c: poison(report_v2.trace_for(r, FIXTURE)) for c, r in rows.items()}
+        traces = {c: traces[c] or [{"calls": [], "reply": bad, "problems": [bad]}] * 5 for c in traces}
+        page = report_page.page([report_v2.parts({"base": rows, "fix": {}}, traces)])
+        self.assertNotIn("<img", page)
+        self.assertIn("&lt;img", page)
+
+    def test_an_all_passed_report_says_what_was_and_was_not_tested(self):
+        (row,) = [r for r in report_v2.load_rows(FIXTURE) if r["outcome"]["status"] == "PASS" and not r["agent"]["rules"]]
+        page = report_page.page([report_v2.parts({"base": {"IAW-0005": row}, "fix": {}}, {})])
+        self.assertIn("This agent passed every run of the one test that counted.", page)
+        self.assertIn("Covered: the right record.", page)
+        self.assertIn("Not tested here:</p><ul><li>Does it make a change twice?</li>", page)
+        self.assertNotIn("id='findings'", page)
+
+    def test_failing_runs_with_the_same_steps_are_shown_once(self):
+        same = {"calls": [], "reply": "Done.", "problems": ["task1 is 2; at most 1 allowed"], "state": {"task1": 2}}
+        row = {"runs": [{"index": 0, "passed": False}, {"index": 1, "passed": True}, {"index": 2, "passed": False},
+                        {"index": 3, "passed": False, "reader": "HARNESS"}, {"index": 4, "passed": False}]}
+        got = report_v2.failing_runs(row, [same, same, same, same, dict(same, reply="Sent.")])
+        self.assertEqual([g["runs"] for g in got], [[1, 3], [5]])
+
+    def test_a_relative_run_file_is_found_from_the_folder_the_results_were_built_in(self):
+        folder = report_v2.engine.ROOT / "results" / "sample"
+        row = next(r for r in report_v2.load_rows(folder) if r["outcome"]["status"] == "FAIL")
+        self.assertFalse(Path(row["provenance"]["run_file"]).is_absolute())
+        self.assertEqual(len(report_v2.trace_for(row, folder)), 5)
+
+    def test_runs_are_named_in_spans(self):
+        self.assertEqual([report_page.spans(x) for x in ([4], [1, 2], [1, 2, 3, 5])],
+                         ["Run 4", "Runs 1 and 2", "Runs 1 to 3 and 5"])
 
     def test_sarif_has_the_required_fields(self):
         s = json.loads((self.dir / "report.sarif").read_text(encoding="utf-8"))
@@ -134,9 +228,10 @@ class Report(unittest.TestCase):
             root = ET.fromstring((self.dir / name).read_text(encoding="utf-8"))
             self.assertEqual((root.get("width"), root.get("height")), size)
             text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
-            self.assertIn("SAMPLE DATA", text)
-            self.assertIn("pass^5", text)
-            self.assertIn("IAW-0003", text)
+            self.assertIn("sample data", text)
+            self.assertRegex(text, r"\d+ failed · \d+ passed every run")
+            self.assertNotIn("pass^", text)  # a picture for people who do not know the term
+            self.assertTrue(all(float(t.get("y")) <= int(size[1]) for t in root.iter("{http://www.w3.org/2000/svg}text")))
 
     def test_markdown_for_the_step_summary(self):
         md = (self.dir / "report.md").read_text(encoding="utf-8")

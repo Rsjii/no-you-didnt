@@ -159,7 +159,7 @@ dialog tbody th{min-width:210px;width:30%}dialog td{min-width:110px}
 
 /* how it evolved */
 .evolved{margin-top:var(--gap)}
-.timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(20px,2.4vw,38px);margin:clamp(30px,3vw,44px) 0 0;padding:0;list-style:none}
+.timeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:30px clamp(20px,2.4vw,38px);margin:clamp(30px,3vw,44px) 0 0;padding:0;list-style:none}
 .timeline li{position:relative;padding-top:24px;border-top:2px solid var(--border);font-size:16px;color:var(--muted)}
 .timeline li::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--text);box-shadow:0 0 0 6px var(--bg)}
 .timeline li:first-child::before{background:var(--accent);box-shadow:0 0 0 6px #dfe3ee}

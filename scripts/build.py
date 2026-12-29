@@ -1,6 +1,6 @@
 """Check the whole library and rebuild the files made from it.
 
-    python scripts/build.py            check, then rebuild README stats, TESTS.md, STATS.md and index.json
+    python scripts/build.py            check, then rebuild README stats, docs/TESTS.md, docs/STATS.md and index.json
     python scripts/build.py --check    check only; fails if anything is wrong or out of date (CI)
 
 Checks: every test (iaw validate), codes unique, every incident (fields, sections, the tests it names exist), every
@@ -51,7 +51,7 @@ def source_kind(src):
 def source_cell(src):
     if src == engine.NO_SOURCE:
         return "none yet"
-    return f"[incident]({src})" if src.startswith("incidents/") else f"[{source_kind(src)}]({src})"
+    return f"[incident](../{src})" if src.startswith("incidents/") else f"[{source_kind(src)}]({src})"
 
 
 def fix_name(root, fix):
@@ -70,12 +70,8 @@ def made_files(root, tests, incidents, open_calls=()):
     authors = {s["author"] for _, s in tests} | {f["added_by"] for _, f in incidents}
     fam = Counter(s["family"] for _, s in tests)
 
-    block = [f"**{len(tests)} tests · {len(incidents)} incidents · {len(authors)} "
-             f"contributor{'' if len(authors) == 1 else 's'}.** Every test: [TESTS.md](TESTS.md). "
-             "The numbers: [STATS.md](STATS.md)." + (f" {len(open_calls)} open calls wait for a real case."
-                                                    if open_calls else ""), "",
-             "| Family | What goes wrong | Tests |", "|---|---|---|"]
-    block += [f"| `{f}` | {d} | {fam[f] or 'open: add the first'} |" for f, d in engine.FAMILIES.items()]
+    block = [f"{len(tests)} tests from {len(incidents)} real incidents and papers, by {len(authors)} "
+             f"contributor{'' if len(authors) == 1 else 's'}: [every test](docs/TESTS.md), [the numbers](docs/STATS.md)."]
 
     lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", "",
              "\"Also known as\" maps a test to Berkeley MAST failure modes (arXiv 2503.13657) and the OWASP Top 10 for LLM",
@@ -84,15 +80,15 @@ def made_files(root, tests, incidents, open_calls=()):
         here = [(p, s) for p, s in tests if s["family"] == f]
         lines += [f"## `{f}`: {d}", ""]
         if not here:
-            lines += ["No test yet. [Add the first](GUIDE-ADD.md).", ""]
+            lines += ["No test yet. [Add the first](../GUIDE-ADD.md).", ""]
             continue
         lines += ["| Code | What goes wrong | Severity | Source | Fix in the agent | Fix in the system | Also known as |",
                   "|---|---|---|---|---|---|---|"]
         for p, s in here:
             rel = p.relative_to(root).as_posix()
-            server = f"[{fix_name(root, s['fix_server'])}]({s['fix_server']})" if s.get("fix_server") else ""
-            lines.append(f"| [{s['code']}]({rel}) | {s['title']} | {s['severity']} | {source_cell(s['source'])} | "
-                         f"[{fix_name(root, s['fix'])}]({s['fix']}) | {server} | {', '.join(s.get('maps_to', []))} |")
+            server = f"[{fix_name(root, s['fix_server'])}](../{s['fix_server']})" if s.get("fix_server") else ""
+            lines.append(f"| [{s['code']}](../{rel}) | {s['title']} | {s['severity']} | {source_cell(s['source'])} | "
+                         f"[{fix_name(root, s['fix'])}](../{s['fix']}) | {server} | {', '.join(s.get('maps_to', []))} |")
         lines.append("")
     if open_calls:
         lines += ["## Open calls", "", "Tests with no real case yet. They are not in the library, the numbers or the "
@@ -100,8 +96,8 @@ def made_files(root, tests, incidents, open_calls=()):
                   "an incident) and the test joins the library.", "", "| Code | What goes wrong | Fix in the agent |",
                   "|---|---|---|"]
         for p, s in sorted(open_calls, key=lambda pair: pair[1]["code"]):
-            lines.append(f"| [{s['code']}]({p.relative_to(root).as_posix()}) | {s['title']} | "
-                         f"[{fix_name(root, s['fix'])}]({s['fix']}) |")
+            lines.append(f"| [{s['code']}](../{p.relative_to(root).as_posix()}) | {s['title']} | "
+                         f"[{fix_name(root, s['fix'])}](../{s['fix']}) |")
         lines.append("")
     tests_md = "\n".join(lines).rstrip() + "\n"
 
@@ -132,7 +128,7 @@ def made_files(root, tests, incidents, open_calls=()):
     if START not in readme or END not in readme:
         raise ValueError("README.md: the stats markers are missing")
     readme = readme.split(START)[0] + START + "\n" + "\n".join(block) + "\n" + END + readme.split(END)[1]
-    return {root / "README.md": readme, root / "TESTS.md": tests_md, root / "STATS.md": stats_md,
+    return {root / "README.md": readme, root / "docs" / "TESTS.md": tests_md, root / "docs" / "STATS.md": stats_md,
             root / "index.json": json.dumps(index, indent=1, ensure_ascii=False) + "\n"}
 
 

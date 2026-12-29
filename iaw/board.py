@@ -17,7 +17,7 @@ from iaw.results import is_wiring, newest
 from iaw.report_v2 import folders
 
 ASSETS = Path(__file__).parent / "board_assets"
-REPO = "https://github.com/Rsjii/is-ai-working"
+REPO = "https://github.com/Rsjii/no-you-didnt"
 DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambiguity", "instruction-integrity",
               "recovery", "remediation"]
 LABELS = ["vendor", "community", "simulated", "substitute", "twin", "demo"]
@@ -270,13 +270,13 @@ def page(name, title, body, meta, extra_head="", foot="Every number on these pag
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} · Is AI Working?</title>
+<title>{escape(title)} · no-you-didnt</title>
 <link rel="stylesheet" href="assets/style.css">{extra_head}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-<a class="brand" href="index.html">Is AI Working?</a>
+<a class="brand" href="index.html">no-you-didnt</a>
 <nav aria-label="Pages">{nav}</nav>
 </div></header>
 <main id="main" class="wrap">
@@ -284,6 +284,8 @@ def page(name, title, body, meta, extra_head="", foot="Every number on these pag
 </main>
 <footer class="wrap foot">
 <p>{escape(meta["stamp"])}. {escape(foot)} <a href="{REPO}">Source</a>.</p>
+<p>Built by <a href="https://selflyx.com">Selflyx</a>. We build AI agents and put them in production.
+<a href="https://selflyx.com/contact/">Start a conversation</a></p>
 </footer>
 </body>
 </html>

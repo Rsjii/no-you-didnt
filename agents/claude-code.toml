@@ -11,7 +11,7 @@ rules = ""
 input = "{message}"
 cwd = "{session}/agent"   # outside this repo: Claude Code reads the git status of the folder it starts in
 timeout = 300
-server_env = { PYTHONPATH = "{root}" }   # Claude Code passes env to the server, so the proxy finds iaw here
+server_env = { PYTHONPATH = "{iaw}" }   # Claude Code passes env to the server, so the proxy finds iaw here
 command = [
   "claude", "-p", "--model", "{model}",
   "--mcp-config", '{"mcpServers": {"{server_name}": {"command": "python", "args": {proxy_args_json}, "env": {server_env_json}}}}',

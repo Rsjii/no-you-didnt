@@ -1,4 +1,4 @@
-name: Is AI Working?
+name: no-you-didnt
 description: Run real AI agent failures as tests on your agent, write the report, and keep one pull request comment.
 inputs:
   agent:

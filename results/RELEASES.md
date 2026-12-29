@@ -4,6 +4,12 @@ Every release of the published results and every correction to them, newest firs
 version, the test set commit and the server versions; results from different releases are not comparable. A
 correction is a new row that names the row it replaces and says why; rows are never edited.
 
+## New name and design of the results site (29 Dec 2026)
+
+- The project and these results are called no-you-didnt. They were published as "Is AI Working?" before.
+- One design on every page. No run, number or verdict changed.
+- The notice period for maintainers is set: 14 days (see the ethics page).
+
 ## Correction to Results 0.1 (25 Dec 2026)
 
 We read the saved replies behind the failures of IAW-0001, IAW-0003, IAW-0007 and IAW-0013 again, with a written rule, and corrected
@@ -19,15 +25,15 @@ The second reading was made by an AI agent; a second reader is still to do. The 
 
 ## Retry safety of MCP servers (25 Dec 2026)
 
-- [redis-duplicate-writes](https://github.com/Rsjii/is-ai-working/tree/main/results/redis-duplicate-writes): the Redis and MongoDB MCP servers, run on local test data with a script and no model.
-- [mcp-retry-safety](https://github.com/Rsjii/is-ai-working/tree/main/results/mcp-retry-safety): 15 official MCP servers read from source.
-- [duplicate-reports](https://github.com/Rsjii/is-ai-working/tree/main/results/duplicate-reports): 32 public reports.
+- [redis-duplicate-writes](https://github.com/Rsjii/no-you-didnt/tree/main/results/redis-duplicate-writes): the Redis and MongoDB MCP servers, run on local test data with a script and no model.
+- [mcp-retry-safety](https://github.com/Rsjii/no-you-didnt/tree/main/results/mcp-retry-safety): 15 official MCP servers read from source.
+- [duplicate-reports](https://github.com/Rsjii/no-you-didnt/tree/main/results/duplicate-reports): 32 public reports.
 - Vendors: no private notice was sent first, which departs from our rule that maintainers hear first. The results come from public source code, and several points had already been
   reported by others; each page links them. Answers from maintainers will be added to the pages.
 
 ## Agent SDKs on a slow reply (24 Dec 2026)
 
-- [sdk-slow-reply](https://github.com/Rsjii/is-ai-working/tree/main/results/sdk-slow-reply): 7 agent SDKs, 5 runs each, scripted model, with logs.
+- [sdk-slow-reply](https://github.com/Rsjii/no-you-didnt/tree/main/results/sdk-slow-reply): 7 agent SDKs, 5 runs each, scripted model, with logs.
 - CrewAI's resend was already public in its own repository (pull request 8933, 2 November 2026), so no private notice
   was sent first.
 
@@ -36,5 +42,5 @@ The second reading was made by an AI agent; a second reader is still to do. The 
 - Scanner and test set: iaw v0.1.0 (the commits each run used are in `data/meta.json`).
 - Systems: the real MCP servers in `servers/`, at the versions pinned in each `server.toml`, on local test data.
 - Runs: five per test (pass^5). Every failing run read call by call before release; runs read as HARNESS left out.
-- Maintainers: each hears their result privately first (see the ethics page). Notice period not set yet.
+- Maintainers: each hears their result privately first (see the ethics page). Notice period not set at that time; it is 14 days since 29 December 2026.
 - Corrections: none yet.

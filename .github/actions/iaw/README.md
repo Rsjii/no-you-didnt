@@ -1,4 +1,4 @@
-# Is AI Working? in CI
+# no-you-didnt in CI
 
 A composite action: it runs the tests on your agent, writes the report, puts `report.md` in the job summary, keeps one
 comment on the pull request updated in place, and fails the check only on new failures.
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - uses: Rsjii/is-ai-working/.github/actions/iaw@main
+      - uses: Rsjii/no-you-didnt/.github/actions/iaw@main
         with:
           agent: my-agent.toml
           profile: quick

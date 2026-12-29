@@ -4,6 +4,25 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **The project is now called no-you-didnt.** It was is-ai-working; old links to the repository lead here. The reports and the results
+  site, once "Is AI Working?", carry the new name too, in one design. If you installed the plugin under the old name, remove it and install it again.
+- **The report starts with one plain sentence** and what to do first; findings, tests by plain question and the engineer's part follow.
+  `iaw run --html` writes the same page, and the share cards show the same first screen.
+- **The plugin** for Claude Code and Codex (`plugin/`): sends the agent back once when it says "done" before checking, holds a
+  change that timed out from being sent twice, and shows a receipt ([docs/PLUGIN.md](docs/PLUGIN.md)). Before release it was
+  played over 538 of our own old sessions, which showed three faults, and went through two code reviews, which found more. The numbers
+  are in the [benchmarks](benchmarks/README.md).
+- [The four rules and what they changed](docs/RULES.md), counted from the public results with `scripts/rule_numbers.py`.
+- [Benchmarks](benchmarks/README.md) of the plugin itself, with and without it.
+- **Fixed:** `iaw` installed with pip or uvx had no tests and stopped with "no tests found". The tests, servers and agents now
+  come with the package, and an old download in `~/.iaw/library` no longer hides newer tests.
+- `iaw demo` tells one failure in plain words; every step is under `iaw demo --all`.
+- A card, a caption and a badge for everyone whose pull request is merged.
+- The report page starts with a verdict in plain words and what to do first, then the findings, what was tested and what was not,
+  and then every failing run for engineers. `iaw run --html` writes the same page. `report.md` starts with the same verdict.
+- **Fixed:** `iaw report` could not find saved runs named from the folder the results were built in, so their steps were missing.
+- The README is about the plugin; the engine moved to [docs/ENGINE.md](docs/ENGINE.md), and the long pages to `docs/`.
+
 - `python -m iaw behind`: does an MCP server send a change again by itself when the reply from its own database is lost? One
   tool call, no agent, no model.
 - A reader can correct a check that was wrong about one run (`PASS` and `FAIL` in a verdicts file), with the reason kept.
@@ -20,7 +39,7 @@ Every release names the people whose tests and incidents are in it.
 
 ## 0.1.0 (23 Dec 2026)
 
-Results: [Results 0.1](https://rsjii.github.io/is-ai-working/) (draft).
+Results: [Results 0.1](https://rsjii.github.io/no-you-didnt/) (draft).
 
 ### Tests
 
@@ -72,7 +91,7 @@ Six more real MCP servers, each pinned and on local test data:
 
 ### Repository
 
-- The results site: [rsjii.github.io/is-ai-working](https://rsjii.github.io/is-ai-working/). RESULTS.md points to it;
+- The results site: [rsjii.github.io/no-you-didnt](https://rsjii.github.io/no-you-didnt/). RESULTS.md points to it;
   the first findings stay in git history.
 - `CITATION.cff` and a citation in the README.
 

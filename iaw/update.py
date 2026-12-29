@@ -13,7 +13,7 @@ from pathlib import Path
 
 from iaw import engine
 
-DEFAULT = "https://github.com/Rsjii/is-ai-working/archive/refs/heads/main.tar.gz"
+DEFAULT = "https://github.com/Rsjii/no-you-didnt/archive/refs/heads/main.tar.gz"
 KEEP = ("situations", "fixes", "profiles", "incidents")  # the library; the engine comes from pip
 
 

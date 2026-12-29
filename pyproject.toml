@@ -3,12 +3,12 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "is-ai-working"
+name = "no-you-didnt"
 dynamic = ["version"]
-description = "Real AI agent failures, as tests you run on your own agent."
+description = "Your AI says it's done. Did it happen? Real agent failures as tests, run on your own agent."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "LICENSE-INCIDENTS", "NOTICE"]
 requires-python = ">=3.11"
 dependencies = []
 authors = [{ name = "Rudraksh Sharma" }]
@@ -20,16 +20,24 @@ classifiers = [
 ]
 
 [project.urls]
-Source = "https://github.com/Rsjii/is-ai-working"
+Source = "https://github.com/Rsjii/no-you-didnt"
 
 [project.scripts]
 iaw = "iaw.__main__:main"
 
 [tool.setuptools]
-packages = ["iaw", "iaw.samples"]
+packages = ["iaw", "iaw.samples", "iaw._library"]
+
+# the tests, servers and agents travel with the package, so one command works without a clone
+[tool.setuptools.package-dir]
+"iaw._library" = "."
 
 [tool.setuptools.package-data]
-iaw = ["viewer.html", "board_assets/*", "board_assets/products/*"]
+iaw = ["viewer.html", "report.css", "board_assets/*", "board_assets/products/*"]
+"iaw._library" = ["index.json", "situations/**/*", "incidents/*", "fixes/*", "profiles/*", "servers/**/*", "agents/**/*", "results/facts/*", "results/dimensions.toml"]
+
+[tool.setuptools.exclude-package-data]
+"iaw._library" = ["agents/**/.venv/**", "agents/**/node_modules/**"]
 
 [tool.setuptools.dynamic]
 version = { attr = "iaw.__version__" }

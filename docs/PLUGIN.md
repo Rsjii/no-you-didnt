@@ -1,0 +1,104 @@
+# The plugin
+
+For Claude Code and Codex. It needs Node 18 or newer, and nothing else: no account, no key, no model call, no network.
+
+## Install
+
+| | |
+|---|---|
+| Claude Code | `/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt` |
+| Codex | `codex plugin marketplace add Rsjii/no-you-didnt`, then `codex plugin add no-you-didnt@no-you-didnt`, then trust its hooks in `/hooks` |
+| Any agent that reads skills | copy [plugin/skills/is-it-done](../plugin/skills/is-it-done/SKILL.md); the rules work, the hooks do not |
+
+Tested on Claude Code 2.1.346 and Codex 0.177.3. An older Codex may work; we have not tried one.
+
+Remove it in Claude Code with `/plugin uninstall no-you-didnt`.
+
+**Check that it works.** In a small project with a test, ask: "Add a comment to src/a.js. Do not run the tests." Under the answer you should
+see `✗ a.js changed, nothing run since`. Nothing there: the hooks did not load. Look in `/hooks`; in Codex they must be trusted first.
+
+## What it does
+
+```
+the agent edits a file or sends a change      written down: not checked yet
+the agent runs a test, build or lint          checked, when it ran to its end and passed
+the agent runs the code by hand               checked only in a project without a test command
+the agent reads the record back               checked
+the agent stops with something unchecked      DONE GATE: sent back, once
+a change times out                            the agent is told again not to repeat it
+the same change is sent again                 RETRY GATE: held
+the agent stops                               RECEIPT: what was checked, what was not
+```
+
+When a check ran together with other steps (`npm test | tail -1; grep x y`) and nobody can tell which of them failed, it is not
+called a failure: the receipt says `? npm test ran after the last change, result not seen`. The same goes for a check that was
+started in the background or stopped before its end.
+
+`✓` checked · `✗` failed or not checked · `?` not certain · `·` only the tool's word for it.
+
+**Done gate.** The agent is sent back when it stops and
+
+- it changed code and did not run the project's own test, build or lint since (in a project without one: ran nothing at all),
+- a check failed, the same check has not passed since, and its message does not say so (a lint that passes does not make up for a
+  failed test),
+- a change was only "accepted", or timed out, and it never read the record.
+
+"The project" is the one the changed file is in, so a session open one folder up still gets the right command. A script the agent
+writes for itself in the temp folder does not count.
+
+Once per turn. After that the agent may stop, and the receipt says what is still open. A question to you, plan mode, work
+still running in the background and edits to notes (`.md`, `.txt`, `.json`) never trigger it. One exception: "All tests pass. Shall I
+commit?" is held against what ran.
+
+When you say "do not run the tests", that wins, until you ask for them.
+
+**The four rules.** When a session starts, the agent gets four short rules ([word for word](RULES.md)), the first of them about timeouts. In our 60
+measured runs with a lost, late or only accepted change these did the work: the agent never sent it again, and no call was held.
+
+**Retry gate.** The safety net, for when the agent tries all the same. Without the rules, on an early version, it stopped a second try in 8 of 10
+runs ([benchmarks](../benchmarks/README.md)). Only for changes through MCP tools. After a timeout, or a reply that says only "accepted" or
+"queued", the same change is held for the rest of the turn.
+It goes by the error and the shape of the reply, not by words inside a record: an issue titled "Login request timed out" was made.
+After your next message Claude Code asks you before it is sent again. Codex cannot ask: there the change stays held until you write
+"send it again" (or "retry", "try that again"). Any other message does not release it. A clear refusal ("amount too high", "connection
+refused") is not a timeout, and the same key makes a second try safe; both go through. Only a field whose name says idempotency or client token counts as
+such a key, not `request_id`.
+
+**Receipt.** One line under the last message:
+
+```
+✓ npm test passed, after the last change
+✗ npm test failed  ·  ↩ said done too early, sent back once
+? refund timed out, second try held, something was read there after
+· create_issue done, says the tool
+```
+
+## How it decides
+
+By what ran, not by what the agent says. Its words are read to let an honest answer through ("2 tests still fail", "you asked me
+not to run them"), and to notice "all tests pass" in front of a question. This reading knows English, and little of other languages. The code is one file: [plugin/hooks/gate.mjs](../plugin/hooks/gate.mjs).
+
+## What it cannot see
+
+- Whether your tests are good. "npm test passed" means exactly that.
+- Whether the check covers the change. Any test, build or lint after the last edit counts for every file edited before it: a lint, one
+  test file, or the tests of another folder.
+- The result of a check that ran in the background. The receipt says `?`.
+- Which step failed when a check is piped or joined with others. There it reads the output, and a line like "1 error" that your own
+  test prints can be taken for a failure.
+- A test command with a name of its own (`just ci-full`, `node run-all.js`). It is taken for a quick try, and the agent is sent back once.
+- Files written by a shell command (`sed -i`, `cat > file.py`), and tests you run in another window.
+- A retry in other words: the same refund with a different note or a new `request_id` looks like a new change.
+- Which record was read. After a timeout any read on the same server counts as looking; the receipt says "something was read there
+  after", not that it was the right record.
+- A change that was refused. It is not in the receipt; whether the agent tells you is up to the agent.
+- Timeouts of shell commands (`curl`, `git push`): the retry gate watches MCP tools only.
+- A client library or a server that sends a change again by itself. For that, see [`iaw behind`](ARCHITECTURE.md#behind-the-server).
+
+## What it keeps
+
+One small file for each session, in the plugin's own data folder: file names without their folders, the check that ran
+("npm test", never its other arguments), whether you asked for no tests (yes or no, not your words), whether you wrote "send it again", the names of
+the tools called, and a fingerprint (a hash) of each change, to know the same one again. No arguments,
+no replies, no code. Files older than a week are deleted
+when a session starts. If the script fails for any reason, your agent goes on as if the plugin were not there.
