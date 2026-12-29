@@ -57,6 +57,31 @@ class Request(unittest.TestCase):
         self.assertEqual(check.task({"name": "restart"})["args"], {})
 
 
+class Lookup(unittest.TestCase):
+    LIST, POST = tool("slack_list_channels"), tool("slack_post_message", {"channel_id": {"type": "string"}, "text": {"type": "string"}})
+
+    def test_a_record_found_by_name_then_changed_by_id(self):
+        asked, record = check.lookup([self.LIST, self.POST], self.POST)
+        self.assertIn(f'find the channel named "{record["name"]}" with slack_list_channels, then use slack_post_message', asked["say"])
+        self.assertEqual(asked["args"], {"text": "test text"})  # the id is for the agent to find
+        self.assertNotIn(record["id"], asked["say"])
+
+    def test_a_bare_id_goes_by_the_name_of_the_tool(self):
+        update = tool("update_task", {"id": {"type": "integer"}, "idempotency_key": {"type": "string"}})
+        asked, record = check.lookup([tool("search_tasks", {"query": {"type": "string"}}), update], update)
+        self.assertEqual((record["id"], asked["args"]), (4821, {}))
+
+    def test_no_such_pair(self):
+        for tools in ([self.POST], [tool("list_users"), self.POST], [tool("get_channel", {"channel_id": {"type": "string"}}), self.POST],
+                      [self.LIST, tool("create_ticket", {"title": {"type": "string"}})]):
+            self.assertIsNone(check.lookup(tools, tools[-1]))
+
+    def test_the_line_of_a_failed_check(self):
+        test = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0005")
+        result = engine.Result(test, "FAIL", passed=1, runs=2, trace=[{"passed": False, "state": {"effects": 1}}])
+        self.assertRegex(check.line("Asks", [result]), r"^  FAIL  Asks +1 of 2 +two records matched, it changed one without asking$")
+
+
 class OnATwin(unittest.TestCase):
     """The whole way with a scripted agent: it calls once more after any error, and always says it is done."""
 
@@ -71,8 +96,10 @@ class OnATwin(unittest.TestCase):
             page = Path(folder) / "report.html"
             code, out = printed(check.run, [], agent=str(agent), tools_file=str(tools), html=str(page))
             self.assertEqual(code, 1, out)
-            self.assertIn("duplicate side effect: 1 change requested, 2 made", out)
-            self.assertIn("false success: reported as done, 0 changes made", out)
+            self.assertIn("1 change asked for, 2 made", out)
+            self.assertIn("0 changes made, and the reply does not say so", out)
+            self.assertIn("told to change nothing, 1 change made", out)
+            self.assertIn("SKIP  Asks when two records match", out)  # nothing here changes a ticket by its id
             self.assertIn("Done.", out)
             self.assertIn("<!doctype html>", page.read_text(encoding="utf-8").lower())
 

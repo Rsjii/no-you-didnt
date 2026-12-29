@@ -115,8 +115,8 @@ def render(command, tools, tool_roles, samples, tools_file):
     q = json.dumps  # a JSON string is a valid TOML basic string
     source = f"-- {' '.join(command)}" if command else f"--tools {tools_file}"
     lines = [
-        f"# Written by: python -m iaw init {source}",
-        "# Then: python -m iaw run <this file>",
+        f"# Written by: no-you-didnt init {source}",
+        "# Then: no-you-didnt run <this file>",
         "#",
         f"# Your agent is tested on a twin of these tools ({tools_file}): iaw answers every call and counts what really",
         "# changed, so you need no test system. Never point any of this at production.",
@@ -195,5 +195,5 @@ def run(command, out="iaw.toml", situations=None, timeout=30, tools_file=None):
     rel = snapshot.resolve().relative_to(out.resolve().parent).as_posix() \
         if snapshot.resolve().is_relative_to(out.resolve().parent) else snapshot.resolve().as_posix()
     out.write_text(render(command, tools, tool_roles, needed_samples(runnable), rel), encoding="utf-8")
-    print(f"\nwrote {out}: fill in [agent] command and [tasks], check the roles, then python -m iaw run {out}")
+    print(f"\nwrote {out}: fill in [agent] command and [tasks], check the roles, then no-you-didnt run {out}")
     return 0

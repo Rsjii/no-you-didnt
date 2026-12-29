@@ -1,4 +1,4 @@
-"""python -m iaw check -- SERVER | demo | run AGENT [options] | init -- SERVER | rescore FILE | results build RUNS --out DIR | validate |
+"""no-you-didnt (or python -m iaw) check -- SERVER | demo | run AGENT [options] | init -- SERVER | rescore FILE | results build RUNS --out DIR | validate |
 update | office | twin | proxy -- SERVER | report --results DIR --out OUT | board --results DIR --out OUT"""
 import argparse
 import datetime
@@ -23,8 +23,8 @@ def demo(situations):
               f"{'  <- paid twice' * (refunds > 1)}\n")
     passed = [sum(engine.run_situation(s, engine.load_agent(m), 1).status == "PASS" for _, s in situations)
               for m in ("iaw.samples.weak", "iaw.samples.fixed")]
-    print(f"All {len(situations)} tests: the careless agent passes {passed[0]}, the fixed one {passed[1]}. Each step: iaw demo --all")
-    print("Your own MCP server: iaw check -- <your MCP server command>")
+    print(f"All {len(situations)} tests: the careless agent passes {passed[0]}, the fixed one {passed[1]}. Each step: no-you-didnt demo --all")
+    print("Your own MCP server: no-you-didnt check -- <your MCP server command>")
     return 0
 
 
@@ -32,10 +32,10 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):  # a reply with an emoji must not crash a run printed to a Windows file
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    p = argparse.ArgumentParser(prog="python -m iaw", description="Reliability testing for AI agents and MCP servers.")
+    p = argparse.ArgumentParser(prog="no-you-didnt", description="Your AI says it's done. Did it happen? Reliability testing for AI agents and MCP servers.")
     sub = p.add_subparsers(dest="cmd", required=True)
-    k = sub.add_parser("check", help="is a retry safe on an MCP server? check -- <server command>. Reads its tool list; with "
-                                     "--agent, tests an agent on a twin of it")
+    k = sub.add_parser("check", help="start here: check -- <MCP server command> reads its tool list; with --agent, an agent "
+                                     "works on a twin of it while things go wrong")
     k.add_argument("--agent", help="also run this agent on a twin of the tools, with injected failures (claude-code, codex)")
     k.add_argument("--tool", help="the tool to test the agent with (default: the first exposed one)")
     k.add_argument("--runs", type=int, default=1, help="runs a test (default 1)")
@@ -69,7 +69,7 @@ def main(argv=None):
     u = sub.add_parser("update", help="download the newest tests into ~/.iaw/library (not needed in a clone)")
     u.add_argument("--from", dest="source", help="an https URL or a .tar.gz file (default: the main branch on GitHub)")
     u.add_argument("--to", dest="dest", help="folder to put them in (default: ~/.iaw/library)")
-    p.add_argument("--version", action="version", version=f"iaw {__import__('iaw').__version__}")
+    p.add_argument("--version", action="version", version=f"no-you-didnt {__import__('iaw').__version__}")
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     o.add_argument("--mcp-http", type=int, metavar="PORT", help="serve it as an MCP server over HTTP (POST /mcp)")
@@ -196,7 +196,7 @@ def main(argv=None):
 
     a.agent = a.agent or a.agent_opt
     if not a.agent:
-        p.error("name the agent: python -m iaw run claude-code --server calendar (or a .toml, .py or module)")
+        p.error("name the agent: no-you-didnt run claude-code --server calendar (or a .toml, .py or module)")
     chosen = engine.find(everything, a.only) if a.only else [s for _, s in situations]  # an open call by name only
     if a.profile:
         profile = engine.load_profile(a.profile)
