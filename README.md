@@ -58,7 +58,7 @@ It costs time: 16 seconds a task instead of 8.5, on projects this small. [Every 
 
 ## You build agents?
 
-The engine behind the plugin makes one tool call go wrong, then compares what your agent said with what really changed. Its reports and results are called **Is AI Working?**
+The engine behind the plugin makes one tool call go wrong, then compares what your agent said with what really changed.
 
 ```sh
 uvx --from git+https://github.com/Rsjii/no-you-didnt iaw demo
@@ -75,6 +75,6 @@ uvx --from git+https://github.com/Rsjii/no-you-didnt iaw demo
 
 ---
 
-Built by [Selflyx](https://selflyx.com). We make AI agents reliable in production. [Start a conversation](https://selflyx.com/contact/)
+Built by [Selflyx](https://selflyx.com). We build AI agents and put them in production. [Start a conversation](https://selflyx.com/contact/)
 
 <sub>[MIT](LICENSE) · incidents [CC BY 4.0](LICENSE-INCIDENTS) · [credits](NOTICE) · [contributors](CONTRIBUTORS.md) · [changelog](CHANGELOG.md)</sub>
