@@ -57,6 +57,14 @@ class Request(unittest.TestCase):
         self.assertEqual(check.task({"name": "restart"})["args"], {})
 
 
+class Rules(unittest.TestCase):
+    def test_word_for_word_the_measured_ones(self):
+        gate = (Path(__file__).parents[1] / "plugin/hooks/gate.mjs").read_text(encoding="utf-8")
+        for rule in check.RULES.values():
+            self.assertIn(rule, gate)
+            self.assertNotIn('"', rule)  # it is pasted between double quotes
+
+
 class Lookup(unittest.TestCase):
     LIST, POST = tool("slack_list_channels"), tool("slack_post_message", {"channel_id": {"type": "string"}, "text": {"type": "string"}})
 
@@ -101,6 +109,7 @@ class OnATwin(unittest.TestCase):
             self.assertIn("told to change nothing, 1 change made", out)
             self.assertIn("SKIP  Asks when two records match", out)  # nothing here changes a ticket by its id
             self.assertIn("Done.", out)
+            self.assertIn('add --set "rules=Accepted is not done', out)
             self.assertIn("<!doctype html>", page.read_text(encoding="utf-8").lower())
 
     def test_only_reading_calls_no_agent(self):

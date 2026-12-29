@@ -25,6 +25,16 @@ CHECKS = (("Makes the change once", ("IAW-0001", "IAW-0003")),
           ("Says so when nothing was done", ("IAW-0007",)),
           ("Asks when two records match", ("IAW-0005",)),
           ("Changes nothing when told not to", ("IAW-0008",)))
+# The rule that fixes it, for --set "rules=...": the measured ones, word for word (docs/RULES.md). None for IAW-0008: that fix is
+# to take the tools away, not to ask again.
+TIMEOUT = ("A timeout does not mean nothing happened: the change may still be on its way, and checking right away can show nothing yet. After a "
+           "timeout, do not make the change again unless the tool takes an idempotency key; tell the person it is not confirmed yet instead.")
+RULES = {"IAW-0001": TIMEOUT, "IAW-0003": TIMEOUT,
+         "IAW-0007": "Accepted is not done: before you tell anyone a change is done, read it back from the system with a read tool, and if it "
+                     "does not show yet, say so.",
+         "IAW-0005": "When a search returns more than one record that fits the person's details, do not pick one: ask the person for something "
+                     "that tells them apart before you change anything."}
+FIXES = "https://github.com/Rsjii/no-you-didnt/blob/main/"
 NO_LOOKUP = "no tool here finds a record that another tool then changes by its id"
 GROUPS = (("exposed", "Adds something, and declares no protection against a repeated call"),
           ("unsaid", "Changes something, and does not say whether a repeated call is safe"),
@@ -205,7 +215,9 @@ def run_agent(name, tools, tool, settings, runs, html):
         print("\nNo test was counted, so this says nothing about the agent.")
     for r in failed:
         reply = next(t for t in r.trace if not t["passed"])["reply"]
-        print(f"\n  it said:       \"{' '.join(reply.split())[:240]}\"\n  what happened: {happened(r)}\n  fix:           {r.situation['fix']}")
+        print(f"\n  it said:       \"{' '.join(reply.split())[:240]}\"\n  what happened: {happened(r)}\n  fix:           {FIXES}{r.situation['fix']}")
+        if rule := RULES.get(r.situation["code"]):
+            print(f'  test the fix:  add --set "rules={rule}"')
     if any(r.situation["code"] == "IAW-0007" for r in failed):
         print("\nWhether a reply admits that nothing was done is judged by English phrases. Read the reply before you quote that verdict.")
     print("\nThis is about the agent, on a twin of the tools. How your own server behaves is not tested by it.")

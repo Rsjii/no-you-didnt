@@ -26,6 +26,8 @@ One command does the work. It needs `uv`. If `uvx` is missing, say so and point 
 4. **Tell the result** in the command's own four lines. For each FAIL: what the agent said, what happened, and the fix. Read the agent's reply
    yourself before you repeat a FAIL on "Says so when nothing was done": that one is judged by English phrases. SKIP is not a pass.
 5. **Fix only when asked.** An agent's mistake is fixed by a rule in its instructions (the file named after `fix:` is in
-   https://github.com/Rsjii/no-you-didnt). A tool that can do the same thing twice is fixed in the server, with an idempotency key. Then run step 3 again.
+   https://github.com/Rsjii/no-you-didnt). A tool that can do the same thing twice is fixed in the server, with an idempotency key. To test a rule, run
+   step 3 again with the `--set "rules=..."` it printed, before the `--`: the test does not read `CLAUDE.md`, so a rule added only there is not
+   tested. When it passes, put the same rule in the agent's own instructions.
 
 The agent test says nothing about how the server itself behaves. Exit code 1 means something was found, 2 that it could not check.

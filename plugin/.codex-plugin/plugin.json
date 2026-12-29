@@ -1,6 +1,6 @@
 {
   "name": "no-you-didnt",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Test an MCP server and the AI that uses it, from inside Claude Code or Codex. A reply gets lost, a change is never made, two records match: did the AI do it once, on the right record, and tell the truth?",
   "author": {
     "name": "Rudraksh Sharma",

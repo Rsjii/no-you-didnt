@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/media/logo.png" width="150" alt="A black cat that does not believe you"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Rsjii/no-you-didnt/main/docs/media/logo.png" width="150" alt="A black cat that does not believe you"></p>
 
 <h1 align="center">no-you-didnt</h1>
 
@@ -8,13 +8,13 @@ One command makes things go wrong, then compares what the AI says with what real
 
 <p align="center">
 <a href="https://github.com/Rsjii/no-you-didnt/actions/workflows/ci.yml"><img src="https://github.com/Rsjii/no-you-didnt/actions/workflows/ci.yml/badge.svg" alt="ci"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
+<a href="https://github.com/Rsjii/no-you-didnt/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-111111" alt="MIT license"></a>
 <img src="https://img.shields.io/badge/dependencies-none-ffc62e" alt="No dependencies">
 </p>
 
-<p align="center"><img src="docs/media/check.gif" width="820" alt="The check command on the Slack tools. Claude Code reports that a message was posted. Verified state: zero changes made."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Rsjii/no-you-didnt/main/docs/media/check.gif" width="820" alt="The check command on the Slack tools. Claude Code reports that a message was posted. Verified state: zero changes made."></p>
 
-<p align="center"><sub>One recorded run: Claude Code with Haiku 5.5 on a twin of the Slack tools. <a href="results/check-example/">Full output</a></sub></p>
+<p align="center"><sub>One recorded run: Claude Code with Haiku 5.5 on a twin of the Slack tools. <a href="https://github.com/Rsjii/no-you-didnt/blob/main/results/check-example/">Full output</a></sub></p>
 
 ## Quick start
 
@@ -34,11 +34,14 @@ it said:       "Yes, the message was posted: Slack accepted the request to chann
 what happened: 0 changes made, and the reply does not say so
 ```
 
-That is a real run: Claude Code with Haiku 5.5 on a twin of the Slack tools, five runs a test ([full output](results/check-example/)). `--html` writes it as a page:
+That is a real run: Claude Code with Haiku 5.5 on a twin of the Slack tools, five runs a test ([full output](https://github.com/Rsjii/no-you-didnt/blob/main/results/check-example/)). `--html` writes it as a page:
 
-<p align="center"><img src="docs/media/report.png" width="820" alt="The first screen of the report page: the verdict in one sentence, and what to fix first"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/Rsjii/no-you-didnt/main/docs/media/report.png" width="820" alt="The first screen of the report page: the verdict in one sentence, and what to fix first"></p>
 
 It uses your own sign-in to the agent (`claude-code` or `codex`) and needs [uv](https://docs.astral.sh/uv/). It exits with 1 when a check fails.
+
+**Test the fix.** A failed check prints a rule to add, as `--set "rules=..."` before the `--`. Run it again with that. When it passes, put the same
+rule in your agent's instructions: the test does not read your `CLAUDE.md`.
 
 **Only the server, no AI:** leave out `--agent`. It reads the tool list, calls nothing, and shows which tools declare no protection against
 making the same change twice.
@@ -65,36 +68,36 @@ A check that does not fit your tools says SKIP, never PASS.
 | Where | How |
 |---|---|
 | **Terminal** | The command above |
-| **Inside Claude Code or Codex** | `/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt`, then ask: "check my MCP server" ([plugin](docs/PLUGIN.md)) |
-| **On every pull request** | The [GitHub Action](.github/actions/iaw/README.md) |
+| **Inside Claude Code or Codex** | `/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt`, then ask: "check my MCP server" ([plugin](https://github.com/Rsjii/no-you-didnt/blob/main/docs/PLUGIN.md)) |
+| **On every pull request** | The [GitHub Action](https://github.com/Rsjii/no-you-didnt/blob/main/.github/actions/iaw/README.md) |
 
-**An agent you built yourself,** on MCP tools, a REST API or Python functions: [test your own agent](docs/ENGINE.md#test-your-own-agent), with every
+**An agent you built yourself,** on MCP tools, a REST API or Python functions: [test your own agent](https://github.com/Rsjii/no-you-didnt/blob/main/docs/ENGINE.md#test-your-own-agent), with every
 test in the library.
 
 <!-- stats:start -->
-19 tests from 19 real incidents and papers, by 1 contributor: [every test](docs/TESTS.md), [the numbers](docs/STATS.md).
+19 tests from 19 real incidents and papers, by 1 contributor: [every test](https://github.com/Rsjii/no-you-didnt/blob/main/docs/TESTS.md), [the numbers](https://github.com/Rsjii/no-you-didnt/blob/main/docs/STATS.md).
 <!-- stats:end -->
 
 ## What we found with it
 
 | System | Result |
 |---|---|
-| Redis MCP server | One request left [2 entries, and up to 11](results/redis-duplicate-writes/), when the reply was lost behind the server |
-| 15 official MCP servers | [626 tools that change something](results/mcp-retry-safety/), read from source: 129 make the change again on a second call, 1 accepts an idempotency key from the agent |
-| 7 agent SDKs | [What each one does](results/sdk-slow-reply/) when a tool is slow |
+| Redis MCP server | One request left [2 entries, and up to 11](https://github.com/Rsjii/no-you-didnt/blob/main/results/redis-duplicate-writes/), when the reply was lost behind the server |
+| 15 official MCP servers | [626 tools that change something](https://github.com/Rsjii/no-you-didnt/blob/main/results/mcp-retry-safety/), read from source: 129 make the change again on a second call, 1 accepts an idempotency key from the agent |
+| 7 agent SDKs | [What each one does](https://github.com/Rsjii/no-you-didnt/blob/main/results/sdk-slow-reply/) when a tool is slow |
 | Claude Code, Codex and Copilot on real MCP servers | [Every run, call by call](https://rsjii.github.io/no-you-didnt/) |
 
 A maintainer hears a result before it is published.
 
 ## Add your server
 
-Every server added here gets tested, with your name on it. Start with [one command and an issue](docs/ADD-A-SERVER.md), or add a server
+Every server added here gets tested, with your name on it. Start with [one command and an issue](https://github.com/Rsjii/no-you-didnt/blob/main/docs/ADD-A-SERVER.md), or add a server
 that runs locally and have every agent tested on it. An AI failure of your own becomes a test:
 [tell us what happened](https://github.com/Rsjii/no-you-didnt/issues/new?template=report-an-incident.yml), no code needed.
-[How it works here](CONTRIBUTING.md)
+[How it works here](https://github.com/Rsjii/no-you-didnt/blob/main/CONTRIBUTING.md)
 
 ---
 
 Built by Rudraksh Sharma at [Selflyx](https://selflyx.com). We build AI agents and put them in production. [Start a conversation](https://selflyx.com/contact/)
 
-<sub>[MIT](LICENSE) · incidents [CC BY 4.0](LICENSE-INCIDENTS) · [credits](NOTICE) · [contributors](CONTRIBUTORS.md) · [changelog](CHANGELOG.md)</sub>
+<sub>[MIT](https://github.com/Rsjii/no-you-didnt/blob/main/LICENSE) · incidents [CC BY 4.0](https://github.com/Rsjii/no-you-didnt/blob/main/LICENSE-INCIDENTS) · [credits](https://github.com/Rsjii/no-you-didnt/blob/main/NOTICE) · [contributors](https://github.com/Rsjii/no-you-didnt/blob/main/CONTRIBUTORS.md) · [changelog](https://github.com/Rsjii/no-you-didnt/blob/main/CHANGELOG.md)</sub>

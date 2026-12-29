@@ -71,7 +71,9 @@ def made_files(root, tests, incidents, open_calls=()):
     fam = Counter(s["family"] for _, s in tests)
 
     block = [f"{len(tests)} tests from {len(incidents)} real incidents and papers, by {len(authors)} "
-             f"contributor{'' if len(authors) == 1 else 's'}: [every test](docs/TESTS.md), [the numbers](docs/STATS.md)."]
+             f"contributor{'' if len(authors) == 1 else 's'}: "
+             "[every test](https://github.com/Rsjii/no-you-didnt/blob/main/docs/TESTS.md), "
+             "[the numbers](https://github.com/Rsjii/no-you-didnt/blob/main/docs/STATS.md)."]
 
     lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", "",
              "\"Also known as\" maps a test to Berkeley MAST failure modes (arXiv 2503.13657) and the OWASP Top 10 for LLM",
