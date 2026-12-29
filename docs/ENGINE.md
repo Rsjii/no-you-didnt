@@ -358,7 +358,7 @@ If you use the tests, the scanner or the results in your work, please cite it ([
   author  = {Sharma, Rudraksh},
   title   = {no-you-didnt: a reliability scanner for AI agents},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/Rsjii/no-you-didnt}
 }
 ```

@@ -7,8 +7,8 @@ authors:
     given-names: Rudraksh
 repository-code: "https://github.com/Rsjii/no-you-didnt"
 url: "https://rsjii.github.io/no-you-didnt/"
-version: 0.1.0
-date-released: "2026-12-23"
+version: 0.2.0
+date-released: "2026-12-29"
 license: MIT
 abstract: >-
   A reliability scanner for AI agents: it runs an agent on its real tools on local test data, makes one call go wrong

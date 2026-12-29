@@ -313,8 +313,11 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
     releases = sorted({str(r["release"]) for r in rows if r.get("release")})
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     # one version on the page (the test set ships with iaw); the commits the runs used stay in data/meta.json
-    results_name = "Results " + ".".join(__version__.split(".")[:2])
-    stamp = f"{results_name} · test set v{__version__} · updated {built}"
+    # named after the runs: a newer iaw that only shows them does not make them new results
+    ran = max((v for r in rows if re.fullmatch(r"\d+(\.\d+)+", v := str((r.get("provenance") or {}).get("iaw") or ""))),
+              key=lambda v: [int(n) for n in v.split(".")], default=__version__)
+    results_name = "Results " + ".".join(ran.split(".")[:2])
+    stamp = f"{results_name} · test set v{ran} · updated {built}"
     meta = {
         "iaw": __version__, "tests_commits": commits, "releases": releases, "built": built, "stamp": stamp,
         "runs_from": dates[0] if dates else "", "runs_to": dates[-1] if dates else "",
