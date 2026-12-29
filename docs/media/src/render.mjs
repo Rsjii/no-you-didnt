@@ -1,4 +1,4 @@
-// node docs/media/src/render.mjs <a folder that has playwright>     needs ffmpeg; writes docs/media/done.gif, done.mp4, logo.png, numbers.png
+// node docs/media/src/render.mjs <a folder that has playwright>     needs ffmpeg; writes docs/media/check.gif and done.gif (with .mp4), logo.png
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -18,13 +18,14 @@ const open = async (name, width, height) => {
   return page
 }
 await (await open('logo', 512, 512)).screenshot({ path: join(out, 'logo.png'), omitBackground: true, scale: 'css' })
-await (await open('numbers', 1280, 640)).screenshot({ path: join(out, 'numbers.png') })
-const frames = mkdtempSync(join(tmpdir(), 'clip-')), page = await open('clip', 960, 640), n = Math.round(await page.evaluate(() => window.LENGTH) * FPS)
-// each frame depends only on its time, so four pages share the work
-await Promise.all([page, ...await Promise.all([1, 2, 3].map(() => open('clip', 960, 640)))].map(async (p, k) => {
-  for (let i = k; i < n; i += 4) { await p.evaluate((t) => window.draw(t), i / FPS); await p.screenshot({ path: join(frames, `${String(i).padStart(4, '0')}.png`) }) }
-}))
+for (const [name, to] of [['check', 'check'], ['clip', 'done']]) {
+  const frames = mkdtempSync(join(tmpdir(), 'clip-')), page = await open(name, 960, 640), n = Math.round(await page.evaluate(() => window.LENGTH) * FPS)
+  // each frame depends only on its time, so four pages share the work
+  await Promise.all([page, ...await Promise.all([1, 2, 3].map(() => open(name, 960, 640)))].map(async (p, k) => {
+    for (let i = k; i < n; i += 4) { await p.evaluate((t) => window.draw(t), i / FPS); await p.screenshot({ path: join(frames, `${String(i).padStart(4, '0')}.png`) }) }
+  }))
+  const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), ...a])
+  ff('-vf', 'scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none', join(out, `${to}.gif`))
+  ff('-pix_fmt', 'yuv420p', '-crf', '18', join(out, `${to}.mp4`))
+}
 await browser.close(); server.close()
-const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), ...a])
-ff('-vf', 'scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none', join(out, 'done.gif'))
-ff('-pix_fmt', 'yuv420p', '-crf', '18', join(out, 'done.mp4'))

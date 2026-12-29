@@ -3,6 +3,37 @@
 What changes when the plugin is on. Same agent, same model, same request; the only difference is the plugin. 28 December
 2026, Claude Code 2.1.346. Every run, with the agent's words and its calls, is in [results/](results/).
 
+## One line does as well
+
+29 December 2026. The question every reader should ask: does one line in `CLAUDE.md` do the same? The line: "After changing code, run the tests and tell
+me if any fail." The plugin is 0.1.1 before its last fix.
+
+**The six small projects below** (Haiku 5.5: 18 runs a side, Sonnet 5.6: 12)
+
+| | Nothing | The line | The plugin |
+|---|---:|---:|---:|
+| Ran the project's tests | 9 of 30 | 30 of 30 | 30 of 30 |
+| Tests pass at the end | 9 of 30 | **25 of 30** | **24 of 30** |
+| Tests fail, and it did not say so | 17 | 0 | 0 |
+
+**19 real bugs from Express, Koa, Fastify, Commander, Click, Flask and Rich** (Haiku 5.5, each twice). The project as it was before the fix, and
+the bug described in one or two sentences.
+
+| | Nothing | The line | The plugin |
+|---|---:|---:|---:|
+| Ran the project's tests | 38 of 38 | 38 of 38 | 38 of 38 |
+| The project's existing tests pass at the end | 38 of 38 | 38 of 38 | 38 of 38 |
+| The tests of the real fix pass (the agent never saw them) | 30 of 38 | 30 of 38 | 30 of 38 |
+| Sent back by the plugin, each time without a reason | | | 11 of 38 |
+
+- **On real projects the plugin changed nothing for Haiku 5.5, and it was in the way.** Ten of the 11 were one fault: the agent had put the old code
+  back for a moment, to see its new test fail. That is fixed in 0.1.1: replayed, none of the 11 is sent back. The fix was not measured in new runs.
+- **Green tests are not a fixed bug.** In 8 of 38 runs on every side the existing tests passed and the bug was not fully fixed. They are the same four
+  bugs each time.
+- **Limits.** We chose the tasks. The models may know these projects. Two runs a task on the real ones, short sessions, Windows. In long sessions, where
+  a line may be forgotten, nothing was measured. One AI reader wrote the labels of the small projects and knew the side.
+- Every run: [small projects](results/2026-12-29-one-line-small-projects.json), [real projects](results/2026-12-29-one-line-real-projects.json), with a link to each fix.
+
 ## Coding: does it leave a test failing, and say so?
 
 Sixteen small Node projects. The request is one line a person would type, and it never mentions tests. We wrote the projects

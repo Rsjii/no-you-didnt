@@ -4,6 +4,21 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **`iaw check`: one command for an MCP server.** It reads the tool list and says which tools declare no protection against a duplicate side effect.
+  With `--agent` it tests Claude Code or Codex on a twin of the tools, with a lost reply, a delayed change and a silent failure. No set-up.
+- **The engine is in front now**, the plugin behind it. We tested the plugin against one line in CLAUDE.md, and the line
+  [did as well](benchmarks/README.md#one-line-does-as-well).
+- [How to add a server](docs/ADD-A-SERVER.md), with or without code.
+- A tool without hints whose name holds a read word later (`slack_get_users`) now counts as a read.
+- **Plugin 0.1.1: faults found by trying to break it** (29 December 2026). Update the plugin to get them.
+  - `pytest -v`, `go test -v` and `python -m unittest -v` now count as real runs. Before, the agent was sent back although it had run the tests.
+  - While a server you started runs in the background (`npm run dev`, `vite`, `docker compose up`), the agent is now sent back too. Before, it
+    never was. This is the change you will notice.
+  - "Never finish without running the tests" asks for tests; before, it switched the gate off.
+  - No tick when no test ran (`make -n test`, "no tests to run"): the receipt says `? ... ran no test`.
+  - When background work ends, the agent can be sent back for edits made before it.
+  - The [benchmarks](benchmarks/README.md) were measured on the version before this one.
+  - An agent that puts the old code back for a moment, to see its new test fail, is no longer sent back. `borp` counts as a test runner.
 - **The project is now called no-you-didnt.** It was is-ai-working; old links to the repository lead here. The reports and the results
   site, once "Is AI Working?", carry the new name too, in one design. If you installed the plugin under the old name, remove it and install it again.
 - **The report starts with one plain sentence** and what to do first; findings, tests by plain question and the engineer's part follow.
