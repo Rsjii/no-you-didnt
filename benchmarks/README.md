@@ -1,4 +1,6 @@
-# Benchmarks
+# Benchmarks of the guard
+
+The guard is the optional part of the plugin, [off by default](../docs/PLUGIN.md#the-guard-optional-off-by-default) since 0.2.0. "The plugin" below means the guard, switched on.
 
 What changes when the plugin is on. Same agent, same model, same request; the only difference is the plugin. 28 December
 2026, Claude Code 2.1.346. Every run, with the agent's words and its calls, is in [results/](results/).

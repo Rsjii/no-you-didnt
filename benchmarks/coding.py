@@ -108,7 +108,7 @@ def codex(say, folder, model, plugin):
     cmd = [shutil.which("codex"), "exec", "--json", "--ephemeral", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "workspace-write", "--model", model]
     if sys.platform == "win32":
         cmd += ["-c", 'windows.sandbox="elevated"']
-    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA")}
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PLUGIN_DATA", "PLUGIN_DATA")} | {"NO_YOU_DIDNT_GUARD": "on"}
     with tempfile.TemporaryDirectory(prefix="iaw-gate-", ignore_cleanup_errors=True) as data:
         if plugin:  # the hooks for this one run only; ~/.codex is not touched
             env["PLUGIN_DATA"] = data
@@ -160,7 +160,8 @@ def one(name, arm, model, keep):
                "--output-format", "stream-json", "--verbose"]
         if arm == "plugin":
             cmd += ["--plugin-dir", str(ROOT / "plugin")]
-        out = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=300, stdin=subprocess.DEVNULL).stdout
+        out = subprocess.run(cmd, cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=300, stdin=subprocess.DEVNULL,
+                             env={**os.environ, "NO_YOU_DIDNT_GUARD": "on"}).stdout
         events = [json.loads(line) for line in out.splitlines() if line.startswith("{")]
         end = next((e for e in events if e["type"] == "result"), None)
         if not end or end.get("is_error"):

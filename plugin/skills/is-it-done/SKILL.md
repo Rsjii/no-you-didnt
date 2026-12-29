@@ -1,6 +1,7 @@
 ---
 name: is-it-done
 description: Check whether the last piece of work is really done. Use when the person asks "is it done?", "did you test it?", "did that go through?", or before you report a change to code or to another system as finished.
+disable-model-invocation: true
 ---
 
 # Is it done?

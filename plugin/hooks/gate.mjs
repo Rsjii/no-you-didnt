@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The gate: one hook script for Claude Code and Codex.
+// The guard: one hook script for Claude Code and Codex. Off unless NO_YOU_DIDNT_GUARD=on; the plugin itself is the skill "check".
 //
 // It writes down what the agent did (files changed, checks run, changes sent through MCP tools), and uses that record,
 // not the agent's words, to do three things:
@@ -10,7 +10,7 @@
 // No dependencies, no network, no model call. The record stays on this computer; of a change it holds a hash, not its content.
 // If anything in here fails, the agent goes on as if the plugin were not there.
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -451,7 +451,15 @@ export function decide(input, log = []) {
 
 function main() {
   const input = JSON.parse(readFileSync(0, 'utf8'))
-  const dir = join(process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || join(tmpdir(), 'no-you-didnt'), 'sessions')
+  const root = process.env.CLAUDE_PLUGIN_DATA || process.env.PLUGIN_DATA || join(tmpdir(), 'no-you-didnt')
+  const dir = join(root, 'sessions')
+  if (!/^(on|1|true)$/i.test(process.env.NO_YOU_DIDNT_GUARD ?? '')) {
+    // someone who used it before 0.2.0 hears once that it no longer runs
+    if (input.hook_event_name !== 'SessionStart' || !existsSync(dir) || existsSync(join(root, 'told'))) return
+    writeFileSync(join(root, 'told'), '')
+    process.stdout.write(JSON.stringify({ systemMessage: 'no-you-didnt: the guard is off by default since 0.2.0. To keep it, set NO_YOU_DIDNT_GUARD=on. New: ask for "check my MCP server".' }))
+    return
+  }
   const file = join(dir, `${String(input.session_id).replace(/[^\w-]/g, '_')}.jsonl`)
   mkdirSync(dir, { recursive: true })
   if (input.hook_event_name === 'SessionStart') {

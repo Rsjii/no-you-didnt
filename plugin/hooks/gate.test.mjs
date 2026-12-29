@@ -1,7 +1,7 @@
 // node --test plugin/hooks/gate.test.mjs
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
@@ -427,7 +427,7 @@ test('a megabyte of anything, and a long script name, take no time', () => {
 
 test('as a process: one bad old record or line does not switch it off', () => {
   const file = fileURLToPath(new URL('./gate.mjs', import.meta.url)), data = mkdtempSync(join(tmpdir(), 'gate-')), dir = join(data, 'sessions')
-  const run = (e) => spawnSync(process.execPath, [file], { env: { ...process.env, CLAUDE_PLUGIN_DATA: data }, input: JSON.stringify({ session_id: 's1', ...e }), encoding: 'utf8' }).stdout
+  const run = (e) => spawnSync(process.execPath, [file], { env: { ...process.env, NO_YOU_DIDNT_GUARD: 'on', CLAUDE_PLUGIN_DATA: data }, input: JSON.stringify({ session_id: 's1', ...e }), encoding: 'utf8' }).stdout
   mkdirSync(join(dir, 'old.jsonl'), { recursive: true }) // cannot be deleted as a file, like one another session has just deleted
   utimesSync(join(dir, 'old.jsonl'), 1, 1)
   assert.match(run({ hook_event_name: 'SessionStart' }), /A timeout/)
@@ -437,7 +437,7 @@ test('as a process: one bad old record or line does not switch it off', () => {
 
 test('as a process: keeps its record between events, and stays quiet on bad input', () => {
   const file = fileURLToPath(new URL('./gate.mjs', import.meta.url))
-  const env = { ...process.env, CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'gate-')) }
+  const env = { ...process.env, NO_YOU_DIDNT_GUARD: 'on', CLAUDE_PLUGIN_DATA: mkdtempSync(join(tmpdir(), 'gate-')) }
   const run = (e) => spawnSync(process.execPath, [file], { env, input: typeof e === 'string' ? e : JSON.stringify({ session_id: 's/1', ...e }), encoding: 'utf8' })
   assert.match(run({ hook_event_name: 'SessionStart' }).stdout, /A timeout does not mean nothing happened/)
   run(prompt)
@@ -449,4 +449,17 @@ test('as a process: keeps its record between events, and stays quiet on bad inpu
   const bad = run('not json')
   assert.equal(bad.status, 0)
   assert.equal(bad.stdout, '')
+})
+
+test('as a process: off unless it is switched on, and an earlier user hears that once', () => {
+  const file = fileURLToPath(new URL('./gate.mjs', import.meta.url)), data = mkdtempSync(join(tmpdir(), 'gate-'))
+  const env = { ...process.env, CLAUDE_PLUGIN_DATA: data }
+  delete env.NO_YOU_DIDNT_GUARD
+  const run = (e) => spawnSync(process.execPath, [file], { env, input: JSON.stringify({ session_id: 's1', ...e }), encoding: 'utf8' }).stdout
+  const start = { hook_event_name: 'SessionStart' }
+  for (const e of [start, prompt, edit(), stop()]) assert.equal(run(e), '')
+  assert.deepEqual(readdirSync(data), []) // a new user: nothing said, nothing kept
+  mkdirSync(join(data, 'sessions'))
+  assert.match(run(start), /off by default/)
+  assert.equal(run(start), '')
 })

@@ -3,12 +3,12 @@
   "owner": {
     "name": "Rudraksh Sharma"
   },
-  "description": "Stops a coding agent from saying \"done\" before it has checked. Sends it back once, holds a change that timed out from being sent twice, and shows a receipt of what was checked.",
+  "description": "Test an MCP server and the AI that uses it, from inside Claude Code or Codex. A reply gets lost, a change is never made, two records match: did the AI do it once, on the right record, and tell the truth?",
   "plugins": [
     {
       "name": "no-you-didnt",
       "source": "./plugin",
-      "description": "Stops a coding agent from saying \"done\" before it has checked. Sends it back once, holds a change that timed out from being sent twice, and shows a receipt of what was checked."
+      "description": "Test an MCP server and the AI that uses it, from inside Claude Code or Codex. A reply gets lost, a change is never made, two records match: did the AI do it once, on the right record, and tell the truth?"
     }
   ]
 }
