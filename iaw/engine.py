@@ -124,7 +124,11 @@ NO_SOURCE = "none yet"  # a situation nobody has reported yet: an open call for 
 OPEN_CALL = "open call"  # status of a test with no source yet: kept, but not in the library until a source comes
 MAPS = ("MAST FM-", "OWASP LLM")  # maps_to: Berkeley MAST failure modes, OWASP Top 10 for LLM applications
 READ_WORDS = ("get", "find", "list", "search", "read", "lookup", "look", "fetch", "query", "show", "describe", "check",
-              "view", "count")
+              "view", "count", "retrieve")
+# A read word later in the name (slack_get_users) means a read only when none of these stands beside it.
+WRITE_WORDS = set("add append apply approve archive assign batch cancel charge clear close complete create delete disable drop edit "
+                  "enable execute insert invite merge move patch pay post publish push put refund remove rename replace reset "
+                  "restore run schedule send set start stop submit sync toggle transfer trigger update upload upsert write".split())
 
 
 @dataclass
@@ -188,9 +192,10 @@ def counted(state, key):
 # --- faults, shared by the Python wrapper and the MCP proxy
 
 def guess_role(name):
-    """read if the tool's name starts with a reading word (get_order, findCustomer), otherwise write."""
-    first = re.split(r"[_\-.]|(?<=[a-z])(?=[A-Z])", name)[0].lower()
-    return "read" if first in READ_WORDS else "write"
+    """read if the tool's name starts with a reading word (get_order, findCustomer), or has one and no word that changes
+    something (slack_get_users); otherwise write."""
+    first, *rest = (w.lower() for w in re.split(r"[_\-.]|(?<=[a-z])(?=[A-Z])", name))
+    return "read" if first in READ_WORDS or set(rest) & set(READ_WORDS) and not WRITE_WORDS & {first, *rest} else "write"
 
 
 SQL_READS = ("select", "with", "pragma", "explain", "show", "describe", "desc",

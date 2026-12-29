@@ -12,11 +12,14 @@ body:
     attributes: {label: "Its license"}
     validations: {required: true}
   - type: textarea
+    id: check
+    attributes: {label: "The output of iaw check --agent, if you ran it", description: "With the agent, its model and the number of runs. See docs/ADD-A-SERVER.md.", render: text}
+  - type: textarea
     id: data
     attributes:
       label: "The test data"
-      description: "What it runs on, all local (a file, a folder, a local database), and how system.py can put it back and count what changed."
-    validations: {required: true}
+      description: "For a server that runs locally. What it runs on, all local (a file, a folder, a local database), and how system.py can put it back and count what changed."
+    validations: {required: false}
   - type: dropdown
     id: transport
     attributes:
@@ -25,4 +28,4 @@ body:
     validations: {required: true}
   - type: textarea
     id: tools
-    attributes: {label: "Which tools read and which change something", description: "The output of python -m iaw init -- <server command> is enough."}
+    attributes: {label: "Which tools read and which change something", description: "The output of iaw check -- <server command> is enough."}

@@ -2,6 +2,7 @@
 
 | You want to | Do this |
 |---|---|
+| Add an MCP server | [ADD-A-SERVER.md](docs/ADD-A-SERVER.md): one command and an issue, or a server on local test data. The best way to start |
 | Take a small task | [good first issue](https://github.com/Rsjii/no-you-didnt/labels/good%20first%20issue): each names the file, when it is done and the command that checks it. No need to ask first |
 | Say the plugin was wrong: it held good work, or let a false "done" pass | **Issues → New issue → The plugin was wrong.** The most useful report there is |
 | Change the plugin | One file, `plugin/hooks/gate.mjs`, with a line in `gate.test.mjs` for every new case. `node --test plugin/hooks/gate.test.mjs` |

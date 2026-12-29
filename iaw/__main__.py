@@ -1,4 +1,4 @@
-"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | results build RUNS --out DIR | validate |
+"""python -m iaw check -- SERVER | demo | run AGENT [options] | init -- SERVER | rescore FILE | results build RUNS --out DIR | validate |
 update | office | twin | proxy -- SERVER | report --results DIR --out OUT | board --results DIR --out OUT"""
 import argparse
 import datetime
@@ -24,7 +24,7 @@ def demo(situations):
     passed = [sum(engine.run_situation(s, engine.load_agent(m), 1).status == "PASS" for _, s in situations)
               for m in ("iaw.samples.weak", "iaw.samples.fixed")]
     print(f"All {len(situations)} tests: the careless agent passes {passed[0]}, the fixed one {passed[1]}. Each step: iaw demo --all")
-    print("Your own agent: iaw init -- <your MCP server command>")
+    print("Your own MCP server: iaw check -- <your MCP server command>")
     return 0
 
 
@@ -32,8 +32,17 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):  # a reply with an emoji must not crash a run printed to a Windows file
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
-    p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI agent failures as tests on your own agent.")
+    p = argparse.ArgumentParser(prog="python -m iaw", description="Reliability testing for AI agents and MCP servers.")
     sub = p.add_subparsers(dest="cmd", required=True)
+    k = sub.add_parser("check", help="is a retry safe on an MCP server? check -- <server command>. Reads its tool list; with "
+                                     "--agent, tests an agent on a twin of it")
+    k.add_argument("--agent", help="also run this agent on a twin of the tools, with injected failures (claude-code, codex)")
+    k.add_argument("--tool", help="the tool to test the agent with (default: the first exposed one)")
+    k.add_argument("--runs", type=int, default=1, help="runs a test (default 1)")
+    k.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="a setting of the agent, e.g. --set model=haiku")
+    k.add_argument("--html", metavar="FILE", help="with --agent: write the report page")
+    k.add_argument("--tools", metavar="FILE", help="a saved tool list (tools/list JSON) instead of starting a server")
+    k.add_argument("server", nargs=argparse.REMAINDER)
     d = sub.add_parser("demo", help="what an agent said against what the system shows, in ten seconds; no model, no key")
     d.add_argument("--all", action="store_true", help="every test on the careless sample agents and on the fixed ones")
     r = sub.add_parser("run", help="run the tests on your agent")
@@ -154,6 +163,12 @@ def main(argv=None):
     if a.cmd == "update":
         from iaw import update
         return update.run(a.source or update.DEFAULT, a.dest)
+    if a.cmd == "check":
+        from iaw import check
+        command = a.server[1:] if a.server[:1] == ["--"] else a.server
+        if not command and not a.tools:
+            p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
+        return check.run(command, a.agent, a.tool, dict(kv.split("=", 1) for kv in a.set), a.runs, a.html, a.tools)
     if a.cmd == "init":
         from iaw import init
         command = a.server[1:] if a.server[:1] == ["--"] else a.server

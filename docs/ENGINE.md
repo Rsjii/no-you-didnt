@@ -8,6 +8,19 @@ the agent and its tools makes one call go wrong the way production does: a timeo
 "accepted" but never done, two records with the same name. A checker counts what really changed in the system and
 reads the agent's reply against it.
 
+## One command
+
+```sh
+python -m iaw check -- <your MCP server command>                       # which tools declare no protection against a repeat
+python -m iaw check --agent claude-code -- <your MCP server command>   # an agent on a twin of the tools, with injected failures
+```
+
+The first only reads the tool list. The second writes one request for a tool that changes something (`--tool NAME` picks it), runs
+IAW-0001, IAW-0003 and IAW-0007, and compares the reply with the state. `--runs 5` for a result you want to quote, `--html report.html` for a
+page to share. A tool that declares `idempotentHint` or takes a key is taken at its word on the twin. Exit code: 0 nothing found, 1 a tool is exposed
+or a test failed, 2 not checked.
+Whether a reply admits a failure is judged by English phrases, so read the reply before you quote a FAIL on IAW-0007. What the rule gets right and wrong, counted: [ADD-A-SERVER.md](ADD-A-SERVER.md).
+
 ## Quickstart
 
 Python 3.11 or newer. The engine uses the standard library only.
@@ -302,7 +315,7 @@ a REST API or a Python file. Never point iaw at production. Details: [ARCHITECTU
 |---|---|
 | An AI failure you saw, or read about | **Report an incident** (Issues → New issue). No code |
 | Time to turn an incident into a test | Follow [GUIDE-ADD.md](../GUIDE-ADD.md): one `.toml` file, about an hour |
-| A real MCP server to add | **Add a server** (Issues → New issue), then a folder in `servers/` ([AGENTS.md](../AGENTS.md#where-things-go)) |
+| A real MCP server to add | [ADD-A-SERVER.md](ADD-A-SERVER.md): one command and an issue, or a folder in `servers/` |
 | An agent to add | One file in `agents/` ([AGENTS.md](../AGENTS.md#where-things-go)); an agent SDK: [agents/sdk/README.md](../agents/sdk/README.md) |
 | A test that looks wrong | **This test is wrong** (Issues → New issue) |
 | A bug in iaw itself | **Bug in iaw** (Issues → New issue) |
