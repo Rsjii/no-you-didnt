@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on backlot@0.1.3 (simulated)
+## no-you-didnt codex (gpt-6.2-sol) on backlot@0.1.3 (simulated)
 
 This agent passed every run of all 3 tests. That is 14 counted runs, and none failed. 4 more tests did not count. 1 run was left out, with the reason below.
 

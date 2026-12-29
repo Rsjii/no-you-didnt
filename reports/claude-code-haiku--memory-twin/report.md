@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on memory-twin@same as iaw (twin)
+## no-you-didnt claude-code (haiku) on memory-twin@same as iaw (twin)
 
 This agent passed every run of the one test that counted. That is 1 counted run, and none failed.
 

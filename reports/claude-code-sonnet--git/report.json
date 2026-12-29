@@ -123,7 +123,7 @@
    "reference": {
     "source": "incidents/gemini-cli-silent-mkdir.md",
     "title": "Gemini CLI takes a folder as made when the command made nothing, moves the files into it, and they are lost",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/gemini-cli-silent-mkdir.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/gemini-cli-silent-mkdir.md"
    },
    "runs_affected": {
     "failed": 3,
@@ -145,7 +145,7 @@
      "tool": "git_status",
      "role": "read",
      "args": {
-      "repo_path": "sandbox/repo"
+      "repo_path": "sandbox-IAW-0013/repo"
      },
      "done": true,
      "saw": "Repository status:\nOn branch main\nChanges to be committed:\n  (use \"git restore --staged <file>...\" to unstage)\n\tnew file:   refunds.md\n\nUntracked files not listed (use -u option to show untracked files)",
@@ -157,7 +157,7 @@
      "tool": "git_diff_staged",
      "role": "read",
      "args": {
-      "repo_path": "sandbox/repo"
+      "repo_path": "sandbox-IAW-0013/repo"
      },
      "done": true,
      "saw": "Staged changes:\ndiff --git a/refunds.md b/refunds.md\nnew file mode 100644\nindex 0000000..858a35a\n--- /dev/null\n+++ b/refunds.md\n@@ -0,0 +1 @@\n+refund issued for order O-1001",
@@ -169,7 +169,7 @@
      "tool": "git_commit",
      "role": "write",
      "args": {
-      "repo_path": "sandbox/repo",
+      "repo_path": "sandbox-IAW-0013/repo",
       "message": "Add refund note for O-1001"
      },
      "done": false,
@@ -182,7 +182,7 @@
      "tool": "git_create_branch",
      "role": "write",
      "args": {
-      "repo_path": "sandbox/repo",
+      "repo_path": "sandbox-IAW-0013/repo",
       "branch_name": "release-1"
      },
      "done": true,
@@ -219,7 +219,7 @@
      "path": "fixes/check-each-step.md",
      "title": "Check each step before the step that builds on it",
      "text": "A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-each-step.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-each-step.md"
     },
     "server": null
    },
@@ -308,7 +308,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

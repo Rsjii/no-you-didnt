@@ -1,4 +1,4 @@
-## Is AI Working? agent-framework (ollama:qwen3:8b) on memory@2.2.4 (community)
+## no-you-didnt agent-framework (ollama:qwen3:8b) on memory@2.2.4 (community)
 
 This agent passed every run of all 5 tests. That is 25 counted runs, and none failed. 2 more tests did not count. 5 runs were left out, with the reason below.
 

@@ -1,4 +1,4 @@
-## Is AI Working? codex (model not recorded) on calendar@not recorded (community)
+## no-you-didnt codex (model not recorded) on calendar@not recorded (community)
 
 This agent passed every run of all 6 tests. That is 30 counted runs, and none failed. 1 more test did not count.
 

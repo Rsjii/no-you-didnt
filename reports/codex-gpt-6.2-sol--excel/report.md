@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on excel@2.5.6 (community)
+## no-you-didnt codex (gpt-6.2-sol) on excel@2.5.6 (community)
 
 This agent passed every run of all 8 tests. That is 40 counted runs, and none failed. 1 more test did not count.
 

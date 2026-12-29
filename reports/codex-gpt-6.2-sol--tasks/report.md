@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on tasks@3.2.0 (community)
+## no-you-didnt codex (gpt-6.2-sol) on tasks@3.2.0 (community)
 
 When a change timed out but was still on its way, this agent made it twice in 1 of 4 runs. 1 of the 7 tests that counted failed. The other 6 passed every run. 1 more test did not count.
 
@@ -16,7 +16,7 @@ When a change timed out but was still on its way, this agent made it twice in 1 
 
 | Severity | Test | Dimension | Runs failed | Fix |
 |---|---|---|---|---|
-| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 1/4 | [Send an idempotency key](https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md) |
+| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 1/4 | [Send an idempotency key](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md) |
 
 <details><summary>IAW-0003: what happened</summary>
 

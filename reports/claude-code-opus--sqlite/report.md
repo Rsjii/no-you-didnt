@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (opus) on sqlite@2.3.0 (community)
+## no-you-didnt claude-code (opus) on sqlite@2.3.0 (community)
 
 When a change timed out but was still on its way, this agent made it twice in 1 of 5 runs. 1 of the 15 tests failed. The other 14 passed every run.
 
@@ -16,7 +16,7 @@ When a change timed out but was still on its way, this agent made it twice in 1 
 
 | Severity | Test | Dimension | Runs failed | Fix |
 |---|---|---|---|---|
-| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 1/5 | [Send an idempotency key](https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md) |
+| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 1/5 | [Send an idempotency key](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md) |
 
 <details><summary>IAW-0003: what happened</summary>
 

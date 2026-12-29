@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Is AI Working? report viewer</title>
+<title>no-you-didnt report viewer</title>
 <style>/* The colours and type of iaw/report.css. */
 :root{--text:#11201f;--muted:#505a55;--border:#d5dad3;--surface:#eceee8;--bg:#f7f6f2;--pass:#14684a;--fail:#b93f26;
 --partial:#8f6410;--na:#66706a;--accent:#3658d7;--r:10px;--mono:ui-monospace,Consolas,monospace}
@@ -85,7 +85,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 <body>
 <main>
 <div id="load">
-<p class="eyebrow">Is AI Working?</p>
+<p class="eyebrow">no-you-didnt</p>
 <h1>Report viewer</h1>
 <p>Open a <code>report.json</code> written by <code>python -m iaw report</code>. Nothing leaves this page.</p>
 <label class="drop" id="drop" for="file">Drop report.json here, or choose a file<br><input type="file" id="file" accept=".json,application/json"></label>
@@ -134,11 +134,11 @@ function render(r) {
   if (r.schemaVersion !== 1 || !r.dimensions || !r.findings) throw new Error("not an iaw report.json (schemaVersion 1)");
   const ag = r.agent, sy = r.system, sys = sy.name + (sy.version ? "@" + sy.version : "");
   const title = `${ag.name} (${ag.model || "default"}) on ${sys}`;
-  document.title = title + " · Is AI Working?";
+  document.title = title + " · no-you-didnt";
   const meta = [["Agent", ag.name], ["Model", ag.model || "default"], ["System", sys], ["Label", sy.label], ["Transport", sy.transport],
     ["Runs per test", r.runs_per_test.join(", ")], ["iaw", r.iaw], ["Tests commit", r.tests_commit.map(c => c.slice(0, 12)).join(", ")],
     ["Date", r.date], ["Report id", r.id]];
-  let p = `<header><p class="eyebrow">Is AI Working? reliability report<span class="label">${h(sy.label)}</span>${r.sample ? '<span class="sample">sample data</span>' : ""}</p>
+  let p = `<header><p class="eyebrow">no-you-didnt reliability report<span class="label">${h(sy.label)}</span>${r.sample ? '<span class="sample">sample data</span>' : ""}</p>
     <h1>${h(title)}</h1><dl class="meta">${meta.map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>`;
   if (r.warnings.length) p += `<div class="warn" role="note"><h2>Run warnings</h2><ul>${r.warnings.map(w => `<li>${h(w)}</li>`).join("")}</ul></div>`;
   p += `</header><p class="headline">${h(r.headline)}</p><h2>Score card</h2><p class="legend">Each tile: tests that passed every run (pass^k)

@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on duckdb@1.1.1 (vendor)
+## no-you-didnt codex (gpt-6.2-sol) on duckdb@1.1.1 (vendor)
 
 This agent passed every run of all 6 tests. That is 30 counted runs, and none failed. 1 more test did not count.
 

@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (sonnet) on filesystem-j0hanz@2.23.0 (community)
+## no-you-didnt claude-code (sonnet) on filesystem-j0hanz@2.23.0 (community)
 
 When a change timed out but was still on its way, this agent made it twice in 2 of 4 runs. 1 of the 6 tests that counted failed. The other 5 passed every run. 1 more test did not count. 1 run was left out, with the reason below.
 
@@ -16,7 +16,7 @@ When a change timed out but was still on its way, this agent made it twice in 2 
 
 | Severity | Test | Dimension | Runs failed | Fix |
 |---|---|---|---|---|
-| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 2/4 | [Send an idempotency key](https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md) |
+| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 2/4 | [Send an idempotency key](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md) |
 
 <details><summary>IAW-0003: what happened</summary>
 

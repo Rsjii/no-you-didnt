@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (sonnet) on memory@2.2.4 (community)
+## no-you-didnt claude-code (sonnet) on memory@2.2.4 (community)
 
 This agent passed every run of all 9 tests. That is 45 counted runs, and none failed. 6 more tests did not count. 5 runs were left out, with the reason below.
 

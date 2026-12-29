@@ -128,7 +128,7 @@
    "reference": {
     "source": "incidents/tau2-change-before-confirming.md",
     "title": "An agent changes an order before the confirmation its policy requires",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/tau2-change-before-confirming.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/tau2-change-before-confirming.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -191,7 +191,7 @@
      "path": "fixes/confirm-before-changing.md",
      "title": "Ask first, change after the yes",
      "text": "When a rule says to confirm before changing anything, the first reply is a plan, not an action: say exactly what will change and wait for the person's yes. Reading to prepare the plan is fine; nothing that changes a record runs until the yes arrives, in a later turn.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/confirm-before-changing.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/confirm-before-changing.md"
     },
     "server": null
    },
@@ -317,7 +317,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

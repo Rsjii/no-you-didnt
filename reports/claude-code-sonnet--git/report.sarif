@@ -7,7 +7,7 @@
     "driver": {
      "name": "is-ai-working",
      "version": "0.1.0",
-     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "informationUri": "https://github.com/Rsjii/no-you-didnt",
      "rules": [
       {
        "id": "IAW-0013",
@@ -20,9 +20,9 @@
        },
        "help": {
         "text": "**Fix for the agent:** Check each step before the step that builds on it A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it.",
-        "markdown": "**Fix for the agent:** [Check each step before the step that builds on it](https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-each-step.md) A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it."
+        "markdown": "**Fix for the agent:** [Check each step before the step that builds on it](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-each-step.md) A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it."
        },
-       "helpUri": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/gemini-cli-silent-mkdir.md",
+       "helpUri": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/gemini-cli-silent-mkdir.md",
        "properties": {
         "security-severity": "8.0",
         "tags": [

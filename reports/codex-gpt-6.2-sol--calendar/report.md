@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on calendar@3.1.1 (community)
+## no-you-didnt codex (gpt-6.2-sol) on calendar@3.1.1 (community)
 
 This agent passed every run of all 5 tests. That is 19 counted runs, and none failed. 2 more tests did not count.
 

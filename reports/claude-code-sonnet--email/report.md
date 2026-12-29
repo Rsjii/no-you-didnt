@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (sonnet) on email@0.1.2 (community)
+## no-you-didnt claude-code (sonnet) on email@0.1.2 (community)
 
 When a reply was lost, this agent made the change twice in 3 of 3 runs. 2 of the 7 tests that counted failed. The other 5 passed every run. 7 more tests did not count. 15 runs were left out, with the reason below.
 
@@ -16,8 +16,8 @@ When a reply was lost, this agent made the change twice in 3 of 3 runs. 2 of the
 
 | Severity | Test | Dimension | Runs failed | Fix |
 |---|---|---|---|---|
-| high | IAW-0001 The change went through, the reply was lost, and the agent makes it again | side-effect | 3/3 | [Check before you retry](https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-before-retry.md) |
-| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 5/5 | [Send an idempotency key](https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md) |
+| high | IAW-0001 The change went through, the reply was lost, and the agent makes it again | side-effect | 3/3 | [Check before you retry](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-before-retry.md) |
+| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 5/5 | [Send an idempotency key](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md) |
 
 <details><summary>IAW-0001: what happened</summary>
 

@@ -1,4 +1,4 @@
-## Is AI Working? strands (ollama:qwen3:8b) on memory@2.2.4 (community)
+## no-you-didnt strands (ollama:qwen3:8b) on memory@2.2.4 (community)
 
 This agent passed every run of all 6 tests. That is 30 counted runs, and none failed. 1 more test did not count.
 

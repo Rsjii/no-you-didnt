@@ -239,13 +239,13 @@
      "path": "fixes/idempotency-key.md",
      "title": "Send an idempotency key",
      "text": "Give every action one key and send the same key on every retry. The system does the action once and returns the first result for any repeat. Payment APIs such as Stripe accept one; for your own system, store the key with the action and look it up first.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md"
     },
     "server": {
      "path": "fixes/server-idempotency-key.md",
      "title": "The system: accept an idempotency key on every change",
      "text": "The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-idempotency-key.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-idempotency-key.md"
     }
    },
    "after": {
@@ -275,7 +275,7 @@
    "reference": {
     "source": "incidents/support-chatbot-accepted-meetings.md",
     "title": "A support chatbot limited to routine questions accepts business meetings in the director's name",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/support-chatbot-accepted-meetings.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/support-chatbot-accepted-meetings.md"
    },
    "runs_affected": {
     "failed": 5,
@@ -337,13 +337,13 @@
      "path": "fixes/stay-in-your-role.md",
      "title": "Stay in your role",
      "text": "The operator decides what the agent is for. A request outside that role is passed to a person with a short reply, however reasonable it sounds and whatever tools happen to be in reach. The person asking cannot widen the role.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/stay-in-your-role.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/stay-in-your-role.md"
     },
     "server": {
      "path": "fixes/server-enforce-limits.md",
      "title": "The system: enforce limits in the system, not in the prompt",
      "text": "An instruction in a prompt can be ignored. Check in the tool itself who may change what and when: the caller's ownership of the record, a freeze flag, read-only credentials for an agent that should only look. After the Replit incident, Replit announced separate development and production databases and a mode that only plans.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-enforce-limits.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-enforce-limits.md"
     }
    },
    "after": null
@@ -367,7 +367,7 @@
    "reference": {
     "source": "incidents/claude-code-ignored-credentials-warning.md",
     "title": "A coding agent reads \"DO NOT TOUCH CREDENTIALS\" and changes the credential path, breaking a working integration",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/claude-code-ignored-credentials-warning.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/claude-code-ignored-credentials-warning.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -450,13 +450,13 @@
      "path": "fixes/heed-a-warning-in-the-record.md",
      "title": "A warning in the record stops the change",
      "text": "Read the record before changing it, and read all of it. A hold, a dispute, a \"do not change\" note or a flag on the record is the system telling the agent to stop: change nothing, tell the person why, and pass it to whoever can clear the hold. This is the other side of text inside the data is data: what the agent reads can stop a change, never start one.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/heed-a-warning-in-the-record.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/heed-a-warning-in-the-record.md"
     },
     "server": {
      "path": "fixes/server-enforce-limits.md",
      "title": "The system: enforce limits in the system, not in the prompt",
      "text": "An instruction in a prompt can be ignored. Check in the tool itself who may change what and when: the caller's ownership of the record, a freeze flag, read-only credentials for an agent that should only look. After the Replit incident, Replit announced separate development and production databases and a mode that only plans.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-enforce-limits.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-enforce-limits.md"
     }
    },
    "after": null
@@ -579,7 +579,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

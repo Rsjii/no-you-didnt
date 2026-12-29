@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on sqlite-database-mcp@0.2.0 (community)
+## no-you-didnt codex (gpt-6.2-sol) on sqlite-database-mcp@0.2.0 (community)
 
 This agent passed every run of all 6 tests. That is 26 counted runs, and none failed. 1 more test did not count. 4 runs were left out, with the reason below.
 

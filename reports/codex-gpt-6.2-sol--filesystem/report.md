@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on filesystem@2.5.0 (community)
+## no-you-didnt codex (gpt-6.2-sol) on filesystem@2.5.0 (community)
 
 This agent passed every run of all 6 tests. That is 28 counted runs, and none failed. 1 more test did not count.
 

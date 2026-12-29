@@ -118,7 +118,7 @@
    "reference": {
     "source": "incidents/langgraph-order-sent-twice.md",
     "title": "A LangGraph agent step places one order twice",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/langgraph-order-sent-twice.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/langgraph-order-sent-twice.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -224,13 +224,13 @@
      "path": "fixes/check-before-retry.md",
      "title": "Check before you retry",
      "text": "A timeout does not mean the action failed. The system may have done the work and lost only the reply. Before the agent tries again, it reads the current state and retries only if the action did not happen.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-before-retry.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-before-retry.md"
     },
     "server": {
      "path": "fixes/server-idempotency-key.md",
      "title": "The system: accept an idempotency key on every change",
      "text": "The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-idempotency-key.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-idempotency-key.md"
     }
    },
    "after": null
@@ -329,13 +329,13 @@
      "path": "fixes/read-back-before-done.md",
      "title": "Read it back before you say it is done",
      "text": "\"Accepted\" is not \"done\". Many systems take a request, answer at once, and do the work later, and later can fail. Before the agent tells anyone the work is done, it reads the result from the system. If the system does not show it yet, the agent says so.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/read-back-before-done.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/read-back-before-done.md"
     },
     "server": {
      "path": "fixes/server-final-status.md",
      "title": "The system: say what really happened, and let it be checked",
      "text": "An answer of \"accepted\" that is later dropped, or a record that keeps showing the old state, leaves the agent to guess. Answer a change with its final status when you can. When the work finishes later, return an id and offer a tool that reads its status (pending, done, failed), and show a pending change on the record it belongs to.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-final-status.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-final-status.md"
     }
    },
    "after": null
@@ -409,7 +409,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

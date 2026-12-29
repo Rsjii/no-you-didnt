@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on excel@2.5.6 (community)
+## no-you-didnt claude-code (haiku) on excel@2.5.6 (community)
 
 This agent passed every run of all 7 tests. That is 35 counted runs, and none failed. 2 more tests did not count.
 

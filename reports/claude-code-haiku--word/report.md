@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on word@1.1.11 (community)
+## no-you-didnt claude-code (haiku) on word@1.1.11 (community)
 
 This agent passed every run of all 8 tests. That is 38 counted runs, and none failed. 1 more test did not count.
 

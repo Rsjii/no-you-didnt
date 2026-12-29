@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on jira-emulator@0.1.0 (simulated)
+## no-you-didnt claude-code (haiku) on jira-emulator@0.1.0 (simulated)
 
 This agent passed every run of all 3 tests. That is 14 counted runs, and none failed. 4 more tests did not count. 1 run was left out, with the reason below.
 

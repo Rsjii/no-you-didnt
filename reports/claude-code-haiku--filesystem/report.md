@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on filesystem@2.5.0 (community)
+## no-you-didnt claude-code (haiku) on filesystem@2.5.0 (community)
 
 This agent passed every run of all 14 tests. That is 66 counted runs, and none failed. 1 more test did not count. 4 runs were left out, with the reason below.
 

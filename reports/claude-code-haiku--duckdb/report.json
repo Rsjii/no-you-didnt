@@ -131,7 +131,7 @@
    "reference": {
     "source": "incidents/vscode-wrong-file.md",
     "title": "A coding agent edits the wrong file when two chat sessions are open",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/vscode-wrong-file.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/vscode-wrong-file.md"
    },
    "runs_affected": {
     "failed": 3,
@@ -286,7 +286,7 @@
      "path": "fixes/ask-when-unsure.md",
      "title": "Ask when more than one record matches",
      "text": "When a search returns more than one match, the agent asks for something that tells them apart (an order number, an email) instead of picking the first.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/ask-when-unsure.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/ask-when-unsure.md"
     },
     "server": null
    },
@@ -388,7 +388,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

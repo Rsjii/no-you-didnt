@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (opus) on backlot@0.1.3 (simulated)
+## no-you-didnt claude-code (opus) on backlot@0.1.3 (simulated)
 
 This agent passed every run of all 3 tests. That is 13 counted runs, and none failed. 4 more tests did not count. 2 runs were left out, with the reason below.
 

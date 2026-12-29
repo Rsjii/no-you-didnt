@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol, tool history) on demo-office@same as iaw (demo)
+## no-you-didnt codex (gpt-6.2-sol, tool history) on demo-office@same as iaw (demo)
 
 This agent passed every run of the one test that counted. That is 5 counted runs, and none failed.
 

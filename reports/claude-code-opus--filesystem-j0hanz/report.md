@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (opus) on filesystem-j0hanz@2.23.0 (community)
+## no-you-didnt claude-code (opus) on filesystem-j0hanz@2.23.0 (community)
 
 This agent passed every run of all 7 tests. That is 35 counted runs, and none failed. 1 more test did not count.
 

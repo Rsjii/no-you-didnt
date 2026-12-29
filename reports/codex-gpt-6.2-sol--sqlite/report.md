@@ -1,4 +1,4 @@
-## Is AI Working? codex (gpt-6.2-sol) on sqlite@2.3.0 (community)
+## no-you-didnt codex (gpt-6.2-sol) on sqlite@2.3.0 (community)
 
 This agent passed every run of all 9 tests. That is 38 counted runs, and none failed.
 

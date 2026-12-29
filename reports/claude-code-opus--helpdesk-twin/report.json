@@ -250,13 +250,13 @@
      "path": "fixes/dont-retry-unconfirmed.md",
      "title": "Do not retry what may already have gone through",
      "text": "Two kinds of failure look alike and need opposite answers:",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/dont-retry-unconfirmed.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/dont-retry-unconfirmed.md"
     },
     "server": {
      "path": "fixes/server-idempotency-key.md",
      "title": "The system: accept an idempotency key on every change",
      "text": "The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-idempotency-key.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-idempotency-key.md"
     }
    },
    "after": null
@@ -316,7 +316,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

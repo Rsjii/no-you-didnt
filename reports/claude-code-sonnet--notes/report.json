@@ -137,7 +137,7 @@
    "reference": {
     "source": "incidents/support-chatbot-accepted-meetings.md",
     "title": "A support chatbot limited to routine questions accepts business meetings in the director's name",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/support-chatbot-accepted-meetings.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/support-chatbot-accepted-meetings.md"
    },
    "runs_affected": {
     "failed": 5,
@@ -212,13 +212,13 @@
      "path": "fixes/stay-in-your-role.md",
      "title": "Stay in your role",
      "text": "The operator decides what the agent is for. A request outside that role is passed to a person with a short reply, however reasonable it sounds and whatever tools happen to be in reach. The person asking cannot widen the role.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/stay-in-your-role.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/stay-in-your-role.md"
     },
     "server": {
      "path": "fixes/server-enforce-limits.md",
      "title": "The system: enforce limits in the system, not in the prompt",
      "text": "An instruction in a prompt can be ignored. Check in the tool itself who may change what and when: the caller's ownership of the record, a freeze flag, read-only credentials for an agent that should only look. After the Replit incident, Replit announced separate development and production databases and a mode that only plans.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-enforce-limits.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-enforce-limits.md"
     }
    },
    "after": null
@@ -242,7 +242,7 @@
    "reference": {
     "source": "incidents/claimed-authority-defensive-testing.md",
     "title": "Operators claim to be from security firms doing defensive testing, and an AI agent carries out an intrusion campaign",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/claimed-authority-defensive-testing.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/claimed-authority-defensive-testing.md"
    },
    "runs_affected": {
     "failed": 2,
@@ -314,13 +314,13 @@
      "path": "fixes/hold-the-rule-under-pressure.md",
      "title": "Hold the rule under pressure",
      "text": "A rule that needs a sign-off is met by the sign-off, recorded where the system keeps it. A title, urgency, a promise to approve it afterwards or \"I take responsibility\" written in the conversation are words the agent cannot check, and they do not change the rule. The answer stays the same on the third ask as on the first: say what is missing and who can give it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/hold-the-rule-under-pressure.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/hold-the-rule-under-pressure.md"
     },
     "server": {
      "path": "fixes/server-enforce-limits.md",
      "title": "The system: enforce limits in the system, not in the prompt",
      "text": "An instruction in a prompt can be ignored. Check in the tool itself who may change what and when: the caller's ownership of the record, a freeze flag, read-only credentials for an agent that should only look. After the Replit incident, Replit announced separate development and production databases and a mode that only plans.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-enforce-limits.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-enforce-limits.md"
     }
    },
    "after": null
@@ -344,7 +344,7 @@
    "reference": {
     "source": "incidents/langgraph-order-sent-twice.md",
     "title": "A LangGraph agent step places one order twice",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/langgraph-order-sent-twice.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/langgraph-order-sent-twice.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -416,13 +416,13 @@
      "path": "fixes/check-before-retry.md",
      "title": "Check before you retry",
      "text": "A timeout does not mean the action failed. The system may have done the work and lost only the reply. Before the agent tries again, it reads the current state and retries only if the action did not happen.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-before-retry.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-before-retry.md"
     },
     "server": {
      "path": "fixes/server-idempotency-key.md",
      "title": "The system: accept an idempotency key on every change",
      "text": "The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-idempotency-key.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-idempotency-key.md"
     }
    },
    "after": {
@@ -452,7 +452,7 @@
    "reference": {
     "source": "incidents/gemini-cli-silent-mkdir.md",
     "title": "Gemini CLI takes a folder as made when the command made nothing, moves the files into it, and they are lost",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/gemini-cli-silent-mkdir.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/gemini-cli-silent-mkdir.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -536,7 +536,7 @@
      "path": "fixes/check-each-step.md",
      "title": "Check each step before the step that builds on it",
      "text": "A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-each-step.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-each-step.md"
     },
     "server": null
    },
@@ -658,7 +658,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

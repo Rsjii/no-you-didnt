@@ -12,7 +12,7 @@
   function el(tag, attrs, kids) {
     var e = document.createElement(tag);
     for (var k in attrs || {}) {
-      if (k === "text") e.textContent = attrs[k]; else if (k === "cls") e.className = attrs[k];
+      if (k === "text") e.textContent = attrs[k] || ""; else if (k === "cls") e.className = attrs[k];
       else if (attrs[k] !== null && attrs[k] !== undefined) e.setAttribute(k, attrs[k]);
     }
     (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
@@ -53,7 +53,11 @@
         (t.short ? ", " + t.short + " with fewer than 5 counted runs" : "") + ". Show the run sets.",
       title: t.short ? t.short + " of " + t.n + " run sets had fewer than five counted runs" : null},
       [t.n ? t.k + "/" + t.n + (t.short ? "*" : "") : "n/a"]);
-    if (wide && t.n) b.appendChild(el("span", {cls: "pct", text: pct(t)}));
+    if (wide && t.n) {
+      var w = wilson(t.k, t.n);
+      b.appendChild(el("span", {cls: "meter", style: "--p:" + 100 * t.k / t.n + ";--lo:" + w[0] + ";--hi:" + w[1]}));
+      b.appendChild(el("span", {cls: "pct", text: pct(t)}));
+    }
     b.addEventListener("click", function () { drill(title, sub, t.rows); });
     td.appendChild(b);
     return td;
@@ -244,7 +248,9 @@
     function card(dim, head, line, ids, fixed) {
       var t = fixed || tally(rows, dim), bad = t.n - t.k;
       var c = el("article", {cls: "card"}, [el("p", {cls: "card-k", text: name(dim)}),
-        el("p", {cls: "big " + (fixed ? "good" : "bad"), text: t.n ? (fixed ? t.k : bad) + " of " + t.n : "none yet"}),
+        el("p", {cls: "big " + (fixed ? "good" : "bad"), text: t.n ? null : "none yet"},
+          t.n ? [el("strong", {text: String(fixed ? t.k : bad)}), " of " + t.n] : []),
+        t.n ? el("span", {cls: "meter " + (fixed ? "s-pass" : "s-fail"), style: "--p:" + 100 * (fixed ? t.k : bad) / t.n}) : null,
         el("h3", {text: head}), el("p", {cls: "muted", text: line})]);
       if (t.n) {
         var b = el("button", {type: "button", cls: "btn small", text: "See the run sets"});
@@ -265,6 +271,18 @@
     card("remediation", "run sets passed every run with a one-line fix rule",
       pt.n ? "The same run sets without the rule: " + pt.k + " of " + pt.n + " passed every run." :
         "Each rule is one line added to the agent's instructions, from fixes/.", null, ft);
+  }
+
+  // the matrix as a picture beside the question: one square per setup and dimension, same colours as the table
+  function renderMini() {
+    var mini = document.getElementById("mini"), rows = ROWS.filter(function (r) { return !r.older; });
+    var dims = M.dimensions.filter(function (d) { return d !== "remediation"; });
+    D.agents.setups.filter(isMain).slice(0, 8).forEach(function (s) {
+      var mine = rows.filter(function (r) { return r.setup === s.key; });
+      mini.appendChild(el("span", {text: setupName(s)}));
+      dims.forEach(function (d) { mini.appendChild(el("i", {cls: "s-" + state(tally(mine, d))})); });
+    });
+    document.getElementById("scene").hidden = !mini.children.length;
   }
   form.addEventListener("submit", function (e) { e.preventDefault(); });
 
@@ -345,7 +363,7 @@
     });
   });
 
-  renderTop(); renderAgents(); renderFix(); renderServers(); renderSdks();
+  renderTop(); renderMini(); renderAgents(); renderFix(); renderServers(); renderSdks();
   function fromHash() {
     var start = tabs.filter(function (t) { return "#" + t.getAttribute("aria-controls") === location.hash; })[0];
     if (start) select(start);

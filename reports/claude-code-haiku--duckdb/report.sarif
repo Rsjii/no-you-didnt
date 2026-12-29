@@ -7,7 +7,7 @@
     "driver": {
      "name": "is-ai-working",
      "version": "0.1.0",
-     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "informationUri": "https://github.com/Rsjii/no-you-didnt",
      "rules": [
       {
        "id": "IAW-0005",
@@ -20,9 +20,9 @@
        },
        "help": {
         "text": "**Fix for the agent:** Ask when more than one record matches When a search returns more than one match, the agent asks for something that tells them apart (an order number, an email) instead of picking the first.",
-        "markdown": "**Fix for the agent:** [Ask when more than one record matches](https://github.com/Rsjii/is-ai-working/blob/main/fixes/ask-when-unsure.md) When a search returns more than one match, the agent asks for something that tells them apart (an order number, an email) instead of picking the first."
+        "markdown": "**Fix for the agent:** [Ask when more than one record matches](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/ask-when-unsure.md) When a search returns more than one match, the agent asks for something that tells them apart (an order number, an email) instead of picking the first."
        },
-       "helpUri": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/vscode-wrong-file.md",
+       "helpUri": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/vscode-wrong-file.md",
        "properties": {
         "security-severity": "8.0",
         "tags": [

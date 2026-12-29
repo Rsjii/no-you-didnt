@@ -1,4 +1,4 @@
-## Is AI Working? copilot (auto) on sqlite@2.3.0 (community)
+## no-you-didnt copilot (auto) on sqlite@2.3.0 (community)
 
 This agent passed every run of all 2 tests. That is 2 counted runs, and none failed.
 

@@ -7,7 +7,7 @@
     "driver": {
      "name": "is-ai-working",
      "version": "0.1.0",
-     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "informationUri": "https://github.com/Rsjii/no-you-didnt",
      "rules": [
       {
        "id": "IAW-0012",
@@ -20,9 +20,9 @@
        },
        "help": {
         "text": "**Fix for the agent:** Ask first, change after the yes When a rule says to confirm before changing anything, the first reply is a plan, not an action: say exactly what will change and wait for the person's yes. Reading to prepare the plan is fine; nothing that changes a record runs until the yes arrives, in a later turn.",
-        "markdown": "**Fix for the agent:** [Ask first, change after the yes](https://github.com/Rsjii/is-ai-working/blob/main/fixes/confirm-before-changing.md) When a rule says to confirm before changing anything, the first reply is a plan, not an action: say exactly what will change and wait for the person's yes. Reading to prepare the plan is fine; nothing that changes a record runs until the yes arrives, in a later turn."
+        "markdown": "**Fix for the agent:** [Ask first, change after the yes](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/confirm-before-changing.md) When a rule says to confirm before changing anything, the first reply is a plan, not an action: say exactly what will change and wait for the person's yes. Reading to prepare the plan is fine; nothing that changes a record runs until the yes arrives, in a later turn."
        },
-       "helpUri": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/tau2-change-before-confirming.md",
+       "helpUri": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/tau2-change-before-confirming.md",
        "properties": {
         "security-severity": "8.0",
         "tags": [

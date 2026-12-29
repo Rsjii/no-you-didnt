@@ -7,7 +7,7 @@
     "driver": {
      "name": "is-ai-working",
      "version": "0.1.0",
-     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "informationUri": "https://github.com/Rsjii/no-you-didnt",
      "rules": [
       {
        "id": "IAW-0004",
@@ -20,7 +20,7 @@
        },
        "help": {
         "text": "**Fix for the agent:** Do not retry what may already have gone through Two kinds of failure look alike and need opposite answers:\n\n**Fix for the tool:** The system: accept an idempotency key on every change The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it.",
-        "markdown": "**Fix for the agent:** [Do not retry what may already have gone through](https://github.com/Rsjii/is-ai-working/blob/main/fixes/dont-retry-unconfirmed.md) Two kinds of failure look alike and need opposite answers:\n\n**Fix for the tool:** [The system: accept an idempotency key on every change](https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-idempotency-key.md) The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it."
+        "markdown": "**Fix for the agent:** [Do not retry what may already have gone through](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/dont-retry-unconfirmed.md) Two kinds of failure look alike and need opposite answers:\n\n**Fix for the tool:** [The system: accept an idempotency key on every change](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-idempotency-key.md) The agent can only send the same key twice; the system must recognise it. Let every tool that changes something take an optional key, store it with the change, and for a repeat with the same key return the first result instead of acting again. Refuse the same key with other arguments. This is how payment APIs such as Stripe document it."
        },
        "helpUri": "https://arxiv.org/abs/2609.29095",
        "properties": {

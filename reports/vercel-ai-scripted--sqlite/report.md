@@ -1,4 +1,4 @@
-## Is AI Working? vercel-ai (scripted) on sqlite@2.3.0 (community)
+## no-you-didnt vercel-ai (scripted) on sqlite@2.3.0 (community)
 
 This SDK passed every run of the one test that counted. That is 1 counted run, and none failed.
 

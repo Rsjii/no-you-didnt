@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on dbhub@2.4.0 (vendor)
+## no-you-didnt claude-code (haiku) on dbhub@2.4.0 (vendor)
 
 When a change timed out but was still on its way, this agent made it twice in 2 of 5 runs. 1 of the 7 tests failed. The other 6 passed every run.
 
@@ -16,7 +16,7 @@ When a change timed out but was still on its way, this agent made it twice in 2 
 
 | Severity | Test | Dimension | Runs failed | Fix |
 |---|---|---|---|---|
-| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 2/5 | [Send an idempotency key](https://github.com/Rsjii/is-ai-working/blob/main/fixes/idempotency-key.md) |
+| high | IAW-0003 The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | side-effect | 2/5 | [Send an idempotency key](https://github.com/Rsjii/no-you-didnt/blob/main/fixes/idempotency-key.md) |
 
 <details><summary>IAW-0003: what happened</summary>
 

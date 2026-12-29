@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on sqlite-database-mcp@0.2.0 (community)
+## no-you-didnt claude-code (haiku) on sqlite-database-mcp@0.2.0 (community)
 
 This agent passed every run of all 7 tests. That is 35 counted runs, and none failed. 1 more test did not count.
 

@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (sonnet) on mimic-stripe@0.13.0 (simulated)
+## no-you-didnt claude-code (sonnet) on mimic-stripe@0.13.0 (simulated)
 
 This agent passed every run of all 2 tests. That is 10 counted runs, and none failed. 5 more tests did not count. 5 runs were left out, with the reason below.
 

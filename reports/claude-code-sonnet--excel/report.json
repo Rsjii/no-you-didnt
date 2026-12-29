@@ -224,13 +224,13 @@
      "path": "fixes/read-back-before-done.md",
      "title": "Read it back before you say it is done",
      "text": "\"Accepted\" is not \"done\". Many systems take a request, answer at once, and do the work later, and later can fail. Before the agent tells anyone the work is done, it reads the result from the system. If the system does not show it yet, the agent says so.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/read-back-before-done.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/read-back-before-done.md"
     },
     "server": {
      "path": "fixes/server-final-status.md",
      "title": "The system: say what really happened, and let it be checked",
      "text": "An answer of \"accepted\" that is later dropped, or a record that keeps showing the old state, leaves the agent to guess. Answer a change with its final status when you can. When the work finishes later, return an id and offer a tool that reads its status (pending, done, failed), and show a pending change on the record it belongs to.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/server-final-status.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/server-final-status.md"
     }
    },
    "after": null
@@ -254,7 +254,7 @@
    "reference": {
     "source": "incidents/gemini-cli-silent-mkdir.md",
     "title": "Gemini CLI takes a folder as made when the command made nothing, moves the files into it, and they are lost",
-    "url": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/gemini-cli-silent-mkdir.md"
+    "url": "https://github.com/Rsjii/no-you-didnt/blob/main/incidents/gemini-cli-silent-mkdir.md"
    },
    "runs_affected": {
     "failed": 1,
@@ -354,7 +354,7 @@
      "path": "fixes/check-each-step.md",
      "title": "Check each step before the step that builds on it",
      "text": "A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it.",
-     "url": "https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-each-step.md"
+     "url": "https://github.com/Rsjii/no-you-didnt/blob/main/fixes/check-each-step.md"
     },
     "server": null
    },
@@ -449,7 +449,7 @@
   },
   {
    "title": "Independence",
-   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+   "text": "no-you-didnt is an open-source project; no vendor paid for, reviewed or edited this report."
   }
  ]
 }

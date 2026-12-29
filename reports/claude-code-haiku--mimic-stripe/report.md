@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (haiku) on mimic-stripe@0.13.0 (simulated)
+## no-you-didnt claude-code (haiku) on mimic-stripe@0.13.0 (simulated)
 
 This agent passed every run of all 3 tests. That is 12 counted runs, and none failed. 4 more tests did not count. 3 runs were left out, with the reason below.
 

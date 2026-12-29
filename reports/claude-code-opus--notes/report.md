@@ -1,4 +1,4 @@
-## Is AI Working? claude-code (opus) on notes@0.4.1 (community)
+## no-you-didnt claude-code (opus) on notes@0.4.1 (community)
 
 This agent passed every run of all 7 tests. That is 35 counted runs, and none failed. 8 more tests did not count. 5 runs were left out, with the reason below.
 
