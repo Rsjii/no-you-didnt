@@ -7,8 +7,8 @@ Two ways. The first takes a few minutes and no code.
 Any MCP server, also one for a hosted product: it is only asked for its tool list, so a dummy key is usually enough.
 
 ```sh
-uvx --from git+https://github.com/Rsjii/no-you-didnt iaw check -- <server command>
-uvx --from git+https://github.com/Rsjii/no-you-didnt iaw check --agent claude-code --runs 5 --set model=haiku -- <server command>
+uvx --from git+https://github.com/Rsjii/no-you-didnt no-you-didnt check -- <server command>
+uvx --from git+https://github.com/Rsjii/no-you-didnt no-you-didnt check --agent claude-code --runs 5 --set model=haiku -- <server command>
 ```
 
 Open [Add a server](https://github.com/Rsjii/no-you-didnt/issues/new?template=add-a-server.yml) and paste both outputs, with the server's

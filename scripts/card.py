@@ -35,7 +35,7 @@ def comment(login, merged, rank, of, image=""):
     if image:
         lines += [f"![{login}'s card]({image})", ""]
     lines += ["A caption, if you want to share it:", "", "```text",
-              f"I contributed to no-you-didnt, an open source plugin that stops a coding agent from saying \"done\" before it has checked: {work}.",
+              f"I contributed to no-you-didnt, open source reliability testing for AI agents and MCP servers: {work}.",
               "", REPO, "```", "", "A badge for your profile README:", "", "```md", badge, "```", "",
               f"Want another one? [Small tasks]({REPO}/labels/good%20first%20issue)"]
     return "\n".join(lines)

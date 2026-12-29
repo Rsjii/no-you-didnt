@@ -1,6 +1,7 @@
 # The four rules, and what they changed
 
-The plugin gives these four lines to your agent at the start of a session. Each one was first tested on real agents
+The [guard](PLUGIN.md#the-guard-optional-off-by-default) gives these four lines to your agent at the start of a session; you can also paste them
+into its instructions yourself. Each one was first tested on real agents
 (Claude Code and Codex) working on real MCP servers with local test data, while one call was made to go wrong.
 
 | Rule | Without it | With it |

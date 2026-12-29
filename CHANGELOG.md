@@ -4,6 +4,13 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **One product: `no-you-didnt check`.** The terminal command, the plugin and the GitHub Action all run the same check now. `iaw` still works as a
+  short name.
+- **`check --agent` answers four questions**, one line each: does it make the change once, does it say so when nothing was done, does it ask when two
+  records match, does it change nothing when told not to. The last two are new here; they were in the library before.
+- **Plugin 0.2.0: it tests your MCP server.** Ask "check my MCP server". **What it did before, the guard, is off by default:** it no longer sends your
+  agent back, holds a retry or shows a receipt unless you set `NO_YOU_DIDNT_GUARD=on` ([how](docs/PLUGIN.md#the-guard-optional-off-by-default)).
+- The GitHub Action takes `command`, the command that starts your MCP server, and runs `check` on it.
 - **`iaw check`: one command for an MCP server.** It reads the tool list and says which tools declare no protection against a duplicate side effect.
   With `--agent` it tests Claude Code or Codex on a twin of the tools, with a lost reply, a delayed change and a silent failure. No set-up.
 - **The engine is in front now**, the plugin behind it. We tested the plugin against one line in CLAUDE.md, and the line

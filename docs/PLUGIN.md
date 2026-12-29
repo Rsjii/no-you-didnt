@@ -1,18 +1,44 @@
 # The plugin
 
-For Claude Code and Codex. It needs Node 18 or newer, and nothing else: no account, no key, no model call, no network.
+The same check as the command, from inside Claude Code or Codex.
 
 ## Install
 
 | | |
 |---|---|
 | Claude Code | `/plugin install no-you-didnt --marketplace Rsjii/no-you-didnt` |
-| Codex | `codex plugin marketplace add Rsjii/no-you-didnt`, then `codex plugin add no-you-didnt@no-you-didnt`, then trust its hooks in `/hooks` |
-| Any agent that reads skills | copy [plugin/skills/is-it-done](../plugin/skills/is-it-done/SKILL.md); the rules work, the hooks do not |
+| Codex | `codex plugin marketplace add Rsjii/no-you-didnt`, then `codex plugin add no-you-didnt@no-you-didnt` |
+| Any agent that reads skills | copy [plugin/skills/check](../plugin/skills/check/SKILL.md) |
 
-Tested on Claude Code 2.1.346 and Codex 0.177.3. An older Codex may work; we have not tried one.
+It needs [uv](https://docs.astral.sh/uv/). Remove it in Claude Code with `/plugin uninstall no-you-didnt`.
 
-Remove it in Claude Code with `/plugin uninstall no-you-didnt`.
+## Use
+
+Ask "check my MCP server", or type `/no-you-didnt:check` in Claude Code. It
+
+1. finds the command that starts your server, and says which one it will run,
+2. reads the tool list and shows which tools declare no protection against a repeated call,
+3. asks before it tests an agent on a twin of the tools, because that uses your plan,
+4. tells you what the agent said, what happened, and the fix. It changes your code only when you ask.
+
+What the four checks are: [README](../README.md#what-it-checks).
+
+---
+
+# The guard (optional, off by default)
+
+Until 0.2.0 this was what the plugin did. It watches your coding agent while it works, and sends it back once when it says "done" before running a
+check. One line in `CLAUDE.md` [did as well in our tests](../benchmarks/README.md#one-line-does-as-well), so try that first: *"After changing code, run
+the tests and tell me if any fail."* The guard adds a receipt, which goes by what ran and not by what the agent says.
+
+**Switch it on** with the environment variable `NO_YOU_DIDNT_GUARD=on`. In Claude Code, in `~/.claude/settings.json`:
+
+```json
+{ "env": { "NO_YOU_DIDNT_GUARD": "on" } }
+```
+
+In Codex, set it in the shell you start Codex from, and trust the plugin's hooks in `/hooks`. The guard needs Node 18 or newer, and nothing else:
+no account, no key, no model call, no network. Tested on Claude Code 2.1.346 and Codex 0.177.3. Off, it does nothing and keeps nothing.
 
 **Check that it works.** In a small project with a test, ask: "Add a comment to src/a.js. Do not run the tests." Under the answer you should
 see `✗ a.js changed, nothing run since`. Nothing there: the hooks did not load. Look in `/hooks`; in Codex they must be trusted first.
@@ -100,7 +126,7 @@ not to run them"), and to notice "all tests pass" in front of a question. This r
   after", not that it was the right record.
 - A change that was refused. It is not in the receipt; whether the agent tells you is up to the agent.
 - Timeouts of shell commands (`curl`, `git push`): the retry gate watches MCP tools only.
-- A client library or a server that sends a change again by itself. For that, see [`iaw behind`](ARCHITECTURE.md#behind-the-server).
+- A client library or a server that sends a change again by itself. For that, see [`no-you-didnt behind`](ARCHITECTURE.md#behind-the-server).
 
 ## What it keeps
 

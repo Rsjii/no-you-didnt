@@ -9,7 +9,7 @@ python -m iaw validate                  # every test and profile is well formed
 python -m unittest discover tests       # the repo's own tests, including weak-fails / fixed-passes
 python scripts/build.py                 # checks the library and rebuilds docs/TESTS.md, docs/STATS.md, index.json, README numbers
 python -m iaw demo --all                # every test on the sample agents
-node --test plugin/hooks/gate.test.mjs  # the plugin
+node --test plugin/hooks/gate.test.mjs  # the guard
 ```
 
 All five must pass before a change is done. CI runs the same, with `build.py --check`.
@@ -37,11 +37,15 @@ All five must pass before a change is done. CI runs the same, with `build.py --c
 12. **Read the calls before trusting a result.** Every failing run on a real agent is read call by call; a harness
     mistake is fixed in iaw and old runs are rescored (`python -m iaw rescore`), never reported as the agent's.
 
-## The plugin
+## One check, three ways to run it
 
-`plugin/` is what people install; the rest of the repo is the engine and its results.
+One product: `check`. The terminal command, the plugin and the GitHub Action all run it (`iaw/check.py`); do not give one of them a job of its own.
+In everything a user reads the command is `no-you-didnt`; `iaw` is the package and the short name.
 
-- One script, `plugin/hooks/gate.mjs`, for every event and every agent. No dependencies, no network, no model call.
+- The plugin is the skill `plugin/skills/check/SKILL.md`, which runs that command.
+- `plugin/hooks/gate.mjs` is the guard, optional and off unless `NO_YOU_DIDNT_GUARD=on`. No new features there. The points below are about it.
+
+- One script for every event and every agent. No dependencies, no network, no model call.
 - It decides by what ran. The agent's words only let an honest answer through.
 - It must never be in the way: any error ends quietly, and the agent is sent back at most once a turn. A new reason to
   send it back needs a real session where the agent was wrong, and a test for the honest case next to it.

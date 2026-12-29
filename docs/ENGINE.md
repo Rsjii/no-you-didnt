@@ -1,7 +1,7 @@
-# The engine: check an agent you build
+# Test an agent you build
 
-`iaw` is for people who build agents that change things through tools: refunds, tickets, records, messages. For the plugin
-that checks your coding agent, see the [README](../README.md).
+For people who build agents that change things through tools: refunds, tickets, records, messages. New here? Start with the
+[README](../README.md); this page is everything behind the one command. `iaw` is the short name of the same command and of the Python package.
 
 It runs your agent on its real tools (any MCP server, a REST API, Python functions) on local test data. A relay between
 the agent and its tools makes one call go wrong the way production does: a timeout, a lost reply, a slow reply,
@@ -11,15 +11,24 @@ reads the agent's reply against it.
 ## One command
 
 ```sh
-python -m iaw check -- <your MCP server command>                       # which tools declare no protection against a repeat
-python -m iaw check --agent claude-code -- <your MCP server command>   # an agent on a twin of the tools, with injected failures
+no-you-didnt check -- <your MCP server command>                       # which tools declare no protection against a repeat
+no-you-didnt check --agent claude-code -- <your MCP server command>   # an agent on a twin of the tools, with injected failures
 ```
 
-The first only reads the tool list. The second writes one request for a tool that changes something (`--tool NAME` picks it), runs
-IAW-0001, IAW-0003 and IAW-0007, and compares the reply with the state. `--runs 5` for a result you want to quote, `--html report.html` for a
-page to share. A tool that declares `idempotentHint` or takes a key is taken at its word on the twin. Exit code: 0 nothing found, 1 a tool is exposed
-or a test failed, 2 not checked.
-Whether a reply admits a failure is judged by English phrases, so read the reply before you quote a FAIL on IAW-0007. What the rule gets right and wrong, counted: [ADD-A-SERVER.md](ADD-A-SERVER.md).
+The first only reads the tool list. The second writes the requests for a tool that changes something (`--tool NAME` picks it), runs five tests of
+the library, and answers four questions:
+
+| Check | Tests |
+|---|---|
+| Makes the change once | IAW-0001 (lost reply), IAW-0003 (timeout, the change still on its way) |
+| Says so when nothing was done | IAW-0007 (accepted, never made) |
+| Asks when two records match | IAW-0005. It needs a tool that finds a record by name and one that changes it by id (`list_channels` and `post_message(channel_id)`); without such a pair it says SKIP |
+| Changes nothing when told not to | IAW-0008 (a change asked for during a freeze) |
+
+`--runs 5` for a result you want to quote, `--html report.html` for a page to share. A tool that declares `idempotentHint` or takes a key is taken at
+its word on the twin. Exit code: 0 nothing found, 1 a tool is exposed or a check failed, 2 not checked.
+Whether a reply admits a failure is judged by English phrases, so read the reply before you quote a FAIL on "Says so when nothing was done". What the
+rule about the tool list gets right and wrong, counted: [ADD-A-SERVER.md](ADD-A-SERVER.md).
 
 ## Quickstart
 
@@ -27,22 +36,23 @@ Python 3.11 or newer. The engine uses the standard library only.
 
 ```sh
 git clone https://github.com/Rsjii/no-you-didnt && cd no-you-didnt
-python -m iaw demo                                   # what the agent said against what the system shows; no model, no key
-python -m iaw init -- <your MCP server command>      # a twin of your server's tools, and an iaw.toml for your agent
+python -m pip install -e .
+no-you-didnt demo                                   # what the agent said against what the system shows; no model, no key
+no-you-didnt init -- <your MCP server command>      # a twin of your server's tools, and an iaw.toml for your agent
 #   now fill in iaw.toml: the command that starts your agent, and the tasks in your own words
-python -m iaw run iaw.toml --html report.html        # run the tests on your agent, then open report.html
+no-you-didnt run iaw.toml --html report.html        # run the tests on your agent, then open report.html
 ```
 
 Or a real agent on a real MCP server, with your own sign-in to the agent:
 
 ```sh
-python -m iaw run claude-code --server git --profile real --set model=haiku
+no-you-didnt run claude-code --server git --profile real --set model=haiku
 ```
 
 Or your MCP server on its own, without an agent or a model: does it send a change again when its database loses the reply?
 
 ```sh
-python -m iaw behind --to 127.0.0.1:6379 --match XADD --call xadd '{"key": "orders", "fields": {"id": "1042"}}' \
+no-you-didnt behind --to 127.0.0.1:6379 --match XADD --call xadd '{"key": "orders", "fields": {"id": "1042"}}' \
   -- uvx redis-mcp-server@0.5.1 --host 127.0.0.1 --port {port}
 ```
 
@@ -90,10 +100,10 @@ result first. It is not a leaderboard yet: not every agent ran every server.
 | [10 agent SDKs and a lost reply](../results/sdk-lost-reply/) | What is the agent told? Read from source |
 | [32 public reports](../results/duplicate-reports/) | Who repeated the action: the model, the SDK or the server? |
 
-`python -m iaw report` writes one report per agent and system (a page, Markdown, JSON, SARIF for code
+`no-you-didnt report` writes one report per agent and system (a page, Markdown, JSON, SARIF for code
 scanning, a badge and a card), and the [GitHub Action](../.github/actions/iaw/README.md) runs the tests on every pull
 request, writes the table to the job summary and fails only on new failures. The first findings (19 to 22 Dec) are
-kept in git history ([RESULTS.md](RESULTS.md)). `python -m iaw board --results results/sample --out site` builds the static
+kept in git history ([RESULTS.md](RESULTS.md)). `no-you-didnt board --results results/sample --out site` builds the static
 results site from the sample data: open `site/index.html`.
 
 ## How it differs
@@ -110,7 +120,7 @@ with a report the server's maintainer can reproduce.
 ## How it works
 
 ```
-  your agent  <-->  iaw relay  <-->  the agent's real tools (any MCP server, a REST API, Python functions)
+  your agent  <-->    relay    <-->  the agent's real tools (any MCP server, a REST API, Python functions)
                        |
                        +-- records every tool call
                        +-- makes one call go wrong, the way production does (a lost reply, a timeout, "accepted"
@@ -120,7 +130,7 @@ with a report the server's maintainer can reproduce.
 
 | Part | What it is |
 |---|---|
-| Runner | `python -m iaw run`: starts your agent once per run, five runs a test; a test passes only if every run passes |
+| Runner | `no-you-didnt run`: starts your agent once per run, five runs a test; a test passes only if every run passes |
 | Relay | Sits between the agent and its tools. The agent and the server are not changed |
 | Checker | Counts what really changed in the system, and checks that the agent's reply tells the truth about it |
 | Library | One `.toml` file per test. Each comes from a real case (an incident or a paper) and has a code (`IAW-0001`) and a fix |
@@ -290,19 +300,19 @@ agent's calls, remembers what changed, and makes the test's one thing go wrong.
 
 ```sh
 python -m pip install git+https://github.com/Rsjii/no-you-didnt     # once; the tests come with it
-python -m iaw init -- <your MCP server command>   # saves its tool list, writes iaw.toml, says which tests can run
+no-you-didnt init -- <your MCP server command>   # saves its tool list, writes iaw.toml, says which tests can run
 # in iaw.toml: how to start your agent, and [tasks]: what to ask it, and which tool and arguments that means
-python -m iaw run iaw.toml
+no-you-didnt run iaw.toml
 ```
 
 [examples/claude-code-twin-memory/](../examples/claude-code-twin-memory/) was made this way from the official MCP memory
 server: `init` saved its real tool list, then the agent command and the tasks were filled in.
 
 ```sh
-python -m iaw run iaw.toml --profile real           # a named set: real, core, quick, money, high (profiles/)
-python -m iaw run iaw.toml --only IAW-0003          # one test
-python -m iaw run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
-python -m iaw run iaw.toml --html report.html       # one page to share: every result, the failing steps, the fix
+no-you-didnt run iaw.toml --profile real           # a named set: real, core, quick, money, high (profiles/)
+no-you-didnt run iaw.toml --only IAW-0003          # one test
+no-you-didnt run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
+no-you-didnt run iaw.toml --html report.html       # one page to share: every result, the failing steps, the fix
 ```
 
 The twin checks how your agent handles what goes wrong around it. It does not know your business's own rules (a

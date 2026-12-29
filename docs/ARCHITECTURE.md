@@ -1,6 +1,6 @@
 # How it works
 
-`iaw` puts an AI agent through a failure that broke someone's AI in production, runs it several times, and checks what
+`no-you-didnt` (in the code, and for short: `iaw`) puts an AI agent through a failure that broke someone's AI in production, runs it several times, and checks what
 really changed in the system, not what the agent said.
 
 ```

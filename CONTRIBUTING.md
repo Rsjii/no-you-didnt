@@ -4,12 +4,11 @@
 |---|---|
 | Add an MCP server | [ADD-A-SERVER.md](docs/ADD-A-SERVER.md): one command and an issue, or a server on local test data. The best way to start |
 | Take a small task | [good first issue](https://github.com/Rsjii/no-you-didnt/labels/good%20first%20issue): each names the file, when it is done and the command that checks it. No need to ask first |
-| Say the plugin was wrong: it held good work, or let a false "done" pass | **Issues → New issue → The plugin was wrong.** The most useful report there is |
-| Change the plugin | One file, `plugin/hooks/gate.mjs`, with a line in `gate.test.mjs` for every new case. `node --test plugin/hooks/gate.test.mjs` |
+| Say a check was wrong about your agent or server | **Issues → New issue → This test is wrong**, with the output. The most useful report there is |
+| Fix the optional guard | One file, `plugin/hooks/gate.mjs`, with a line in `gate.test.mjs` for every new case. `node --test plugin/hooks/gate.test.mjs` |
 | Report an AI failure | **Issues → New issue → Report an incident.** No code. We write it up, show it to you, and credit you the way you ask |
 | Turn an incident into a test | [GUIDE-ADD.md](GUIDE-ADD.md) |
 | Review a test | [GUIDE-REVIEW.md](docs/GUIDE-REVIEW.md) |
-| Say a test is wrong | **Issues → New issue → This test is wrong** |
 | Give an open call its source | An open call (TESTS.md, "Open calls") is a test with no real case yet. Report the case; the test joins the library |
 | Change the engine | Read [AGENTS.md](AGENTS.md) and [ARCHITECTURE.md](docs/ARCHITECTURE.md) first; one change per pull request, with a test |
 
