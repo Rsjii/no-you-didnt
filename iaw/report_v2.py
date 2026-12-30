@@ -428,6 +428,12 @@ TONE = {"PASS": "#14684a", "FAIL": "#b93f26", "SKIP": "#66706a"}
 CARDS = {"card": (1200, 630), "card-square": (1200, 1200)}
 
 
+def share_url(text, url=REPO):
+    """A post on X with this text and link, for a person to send. Built here, nothing is sent."""
+    from urllib.parse import urlencode  # noqa: PLC0415
+    return "https://x.com/intent/post?" + urlencode({"text": text, "url": url})
+
+
 def card_headline(rep):
     """Any failed test: the line people share. Every counted test passed: the plain PASS line. Nothing counted: the verdict."""
     if rep["counts"]["failed"]:

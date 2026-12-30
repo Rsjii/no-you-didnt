@@ -111,6 +111,9 @@ class OnATwin(unittest.TestCase):
             self.assertIn("Done.", out)
             self.assertIn('add --set "rules=Accepted is not done', out)
             self.assertIn("<!doctype html>", page.read_text(encoding="utf-8").lower())
+            share = next(ln for ln in out.splitlines() if ln.startswith("Share your result: "))
+            self.assertIn("text=My+agent+said+done.+No%2C+it+didn%27t.", share)
+            self.assertIn("url=https%3A%2F%2Fgithub.com%2FRsjii%2Fno-you-didnt", share)
 
     def test_only_reading_calls_no_agent(self):
         with tempfile.TemporaryDirectory() as folder:

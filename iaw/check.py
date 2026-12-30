@@ -228,6 +228,9 @@ def run_agent(name, tools, tool, settings, runs, html):
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "command": f"no-you-didnt check --agent {name}"}
         Path(html).write_text(report.html({settings.get("model", ""): found}, record, True, cards=html), encoding="utf-8")
         print(f"wrote {html}")
+        if counted:
+            from iaw.report_v2 import SAID_DONE, WAS_DONE, share_url  # noqa: PLC0415  report_v2 imports this module
+            print(f"Share your result: {share_url(SAID_DONE if failed else WAS_DONE)}")
     return int(bool(failed)) if counted else 2
 
 
