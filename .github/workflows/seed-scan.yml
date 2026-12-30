@@ -1,0 +1,92 @@
+# Every day: the free check on MCP servers of the official registry that start without a secret, so each has a page and a
+# badge before its maintainer comes (scripts/seed_scan.py). The commands come from strangers, so the add-a-server rules hold:
+# - every command passes the form's allowlist (`npx -y <npm package>` or `uvx <PyPI package>`), run as arguments, no shell;
+# - job `check` runs the packages: read-only token, no secrets, no saved credentials, time limits. It hands on data only:
+#   the candidates and their tool lists;
+# - job `publish` never runs a package. It reads that data again with the same checks, writes the pages and badges to the
+#   site in one commit, and the entries to the branch `server-checks`, into one pull request a person merges. Nothing
+#   writes to main by itself, and a claim already made stays.
+name: seed scan
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      cap:
+        description: "How many servers this run checks (1 to 200)"
+        default: "50"
+permissions: {}
+concurrency: seed-scan
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - name: the site as it is (to skip servers checked in the last 30 days)
+        uses: actions/checkout@v6
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: python -m pip install --quiet uv && python -m pip install --quiet -e .
+      - name: candidates
+        env:
+          CAP: ${{ github.event.inputs.cap || '50' }}
+        run: |
+          case "$CAP" in ''|*[!0-9]*) CAP=50 ;; esac
+          [ "$CAP" -ge 1 ] && [ "$CAP" -le 200 ] || CAP=50
+          LIST=""; [ -f results/seed/servers.csv ] && LIST="--csv results/seed/servers.csv" # a reviewed list goes first
+          python scripts/seed_scan.py candidates out/candidates.json --seen site/checks --cap "$CAP" $LIST
+      - name: read the tool lists (the only step that runs the packages)
+        timeout-minutes: 70
+        run: python scripts/seed_scan.py tools out/candidates.json out/tools
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seed
+          path: out
+          retention-days: 2
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet -e .
+      - uses: actions/download-artifact@v4
+        with:
+          name: seed
+          path: artifact
+      - name: pages, badges and entries, from the data only
+        run: python scripts/seed_scan.py publish artifact/candidates.json artifact/tools out --seen site/checks
+      - name: the pages and badges to the site, the entries to the pull request
+        run: |
+          bash scripts/site_and_pr.sh "$PWD/out" "$PWD/site" "Seed scan: $(ls out/entries 2> /dev/null | wc -l) servers"

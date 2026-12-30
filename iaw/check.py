@@ -76,7 +76,8 @@ def headline(found):
         return (f"{n} of {writes} write tool{'s' * (writes > 1)} add{'s' * (n == 1)} something and declare{'s' * (n == 1)} no "
                 "protection against a duplicate side effect.")
     if found["unsaid"]:
-        return f"{len(found['unsaid'])} of {writes} write tool{'s' * (writes > 1)} do not say whether a retry is safe."
+        n = len(found["unsaid"])
+        return f"{n} of {writes} write tool{'s' * (writes > 1)} {'does' if n == 1 else 'do'} not say whether a retry is safe."
     return f"All {writes} write tools declare that a retry is safe. Declared by the server, not proven here."
 
 
