@@ -1,0 +1,101 @@
+# The add-a-server form, with no human in between: check the server, write its page and badge, answer on the issue.
+# The start command comes from a stranger, so:
+# - only `npx -y <npm package>[@version]` or `uvx <PyPI package>[==version]` with plain flags (scripts/self_serve.py parse);
+#   it is run as a list of arguments, never by a shell;
+# - issue text reaches scripts only through env, never through ${{ }} inside run:
+# - job `check` runs the stranger's package: read-only token, no secrets, no saved credentials, time limits. It hands on
+#   one file, the tool list, as an artifact;
+# - job `publish` never runs the package. It checks out main, reads the issue again, checks the command again, reads the
+#   tool list as data (bounded, names plain) and writes with the least it needs: contents and issues.
+name: add a server
+on:
+  issues:
+    types: [opened, edited]
+permissions: {}
+concurrency: add-a-server-${{ github.event.issue.number }}
+jobs:
+  check:
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'new-server')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      BODY: ${{ github.event.issue.body }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - id: command
+        run: python scripts/self_serve.py command
+        continue-on-error: true # a refused command is answered by publish
+      - if: steps.command.outcome == 'success'
+        run: python -m pip install --quiet uv && python -m pip install --quiet -e .
+      - name: read the tool list (the only step that runs the submitted package)
+        if: steps.command.outcome == 'success'
+        timeout-minutes: 6
+        run: python scripts/self_serve.py tools out/tools.json && python -m iaw check --tools out/tools.json || true
+      - if: steps.command.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tools
+          path: out/tools.json
+          retention-days: 1
+          if-no-files-found: ignore
+  publish:
+    needs: check
+    if: always() && github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'new-server')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    env:
+      BODY: ${{ github.event.issue.body }}
+      ISSUE: ${{ github.event.issue.number }}
+      LOGIN: ${{ github.event.issue.user.login }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: tools
+          path: artifact
+      - name: entry, page, badge and comment
+        id: publish
+        run: python scripts/self_serve.py publish artifact/tools.json out
+        continue-on-error: true
+      - name: commit the entry to main and the page and badge to the site
+        if: steps.publish.outcome == 'success'
+        run: |
+          SLUG=$(cat out/slug) # made by self_serve.py from the checked command: [a-z0-9-] only
+          put() { # put BRANCH PATH FILE: create or replace one file through the API, no checkout of anything written
+            SHA=$(gh api "repos/$REPO/contents/$2?ref=$1" --jq .sha 2> /dev/null) || SHA=""
+            base64 -w0 "$3" | jq -Rs --arg m "Server check: $SLUG" --arg b "$1" --arg sha "$SHA" \
+              '{message: $m, branch: $b, content: .} + (if $sha == "" then {} else {sha: $sha} end)' > /tmp/put.json
+            gh api -X PUT "repos/$REPO/contents/$2" --input /tmp/put.json > /dev/null
+          }
+          put main "results/checks/$SLUG.json" out/entry.json
+          if gh api "repos/$REPO/branches/gh-pages" > /dev/null 2>&1; then
+            put gh-pages "check-$SLUG.html" out/page.html
+            put gh-pages "badges/$SLUG.json" out/badge.json
+          fi
+          gh issue edit "$ISSUE" -R "$REPO" --add-label checked > /dev/null 2>&1 || true
+          gh issue edit "$ISSUE" -R "$REPO" --remove-label needs-command > /dev/null 2>&1 || true
+      - name: say why it did not run
+        if: steps.publish.outcome != 'success'
+        run: gh issue edit "$ISSUE" -R "$REPO" --add-label needs-command > /dev/null 2>&1 || true
+      - name: comment
+        run: test -s out/comment.md && gh issue comment "$ISSUE" -R "$REPO" --body-file out/comment.md

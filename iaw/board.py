@@ -364,6 +364,80 @@ def board_body(entries):
             f'</thead><tbody>' + "".join(map(row, entries)) + "</tbody></table></div>\n")
 
 
+SITE = "https://rsjii.github.io/no-you-didnt/"
+SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,120}")
+GROUP_WORDS = {"exposed": "Add something, and declare no protection against a repeated call",
+               "unsaid": "Change something, and do not say whether a repeated call is safe",
+               "declared": "Declare protection: an idempotency key, or idempotentHint", "read": "Only read"}
+
+
+def server_checks(folder=None):
+    """The server-only checks the add-a-server form wrote (results/checks/<slug>.json, see .github/workflows/add-a-server.yml)."""
+    out = []
+    for path in sorted(Path(folder or engine.library() / "results" / "checks").glob("*.json")):
+        entry = json.loads(path.read_text(encoding="utf-8"))
+        if entry.get("schemaVersion") != 1 or entry.get("kind") != "server-check" or not SLUG.fullmatch(entry.get("slug", "")) \
+                or entry["slug"] != path.stem:
+            raise ValueError(f"{path}: not a server check entry")
+        out.append(entry)
+    return out
+
+
+def check_badge(entry):
+    """A shields.io endpoint. Read from the tool list, so "checked", never "passed": declared, not proven."""
+    return {"schemaVersion": 1, "label": "no-you-didnt", "message": f"checked {entry['date']}", "color": "3658d7"}
+
+
+def check_page(entry):
+    return f"check-{entry['slug']}.html"
+
+
+def badge_markdown(entry):
+    from urllib.parse import quote  # noqa: PLC0415
+    return (f"[![no-you-didnt](https://img.shields.io/endpoint?url={quote(SITE + 'badges/' + entry['slug'] + '.json', safe='')})]"
+            f"({SITE}{check_page(entry)})")
+
+
+def check_body(entry):
+    """The page of one server check: what its tool list says, the badge, and the next step."""
+    g = entry["groups"]
+    parts = "".join(f'<section class="text"><h2>{escape(GROUP_WORDS[k])} ({len(g[k])})</h2><div><ul>'
+                    + "".join(f"<li><code>{escape(n)}</code></li>" for n in g[k]) + "</ul></div></section>"
+                    for k in ("exposed", "unsaid", "declared", "read") if g.get(k))
+    issue = f'<a href="{REPO}/issues/{int(entry["issue"])}">issue #{int(entry["issue"])}</a>' if entry.get("issue") else "the form"
+    by = f" by {escape(entry['by'])}" if entry.get("by") else ""
+    share = report_v2.share_url(f"I checked {entry['package']} with no-you-didnt: {entry['headline']}", SITE + check_page(entry))
+    return (f'<p class="back"><a href="board.html">Board</a></p>\n<header class="page-head">\n<h1>{escape(entry["package"])}</h1>\n'
+            f'<p class="lede">{escape(entry["headline"])}</p>\n'
+            f'<p>Checked {escape(entry["date"])} with <code>{escape(entry["command"])}</code>, sent in {issue}{by}. The check read '
+            f'the server\'s tool list: no tool was called and nothing was changed. What a tool declares is read, not proven.</p>\n'
+            f'<p><a href="{escape(share)}">Share this result</a></p>\n</header>\n{parts}\n'
+            f'<section class="text"><h2>Badge</h2><div><p>For the README:</p><pre><code>{escape(badge_markdown(entry))}</code></pre>'
+            f'</div></section>\n<section class="text"><h2>Next</h2><div><p>See what an agent does with these tools while things go '
+            f'wrong:</p><pre><code>{escape("no-you-didnt check --agent claude-code --runs 5 --html report.html -- " + entry["command"])}'
+            f'</code></pre></div></section>\n')
+
+
+def write_server_checks(out, entries, meta):
+    """check-<slug>.html and badges/<slug>.json for every server check."""
+    (out / "badges").mkdir(parents=True, exist_ok=True)
+    for entry in entries:
+        (out / check_page(entry)).write_text(page("board.html", entry["package"], check_body(entry), meta), encoding="utf-8")
+        (out / "badges" / f"{entry['slug']}.json").write_text(json.dumps(check_badge(entry)), encoding="utf-8")
+
+
+def checks_body(entries):
+    if not entries:
+        return ""
+    rows = "".join(f'<tr><th scope="row"><a href="{check_page(c)}">{escape(c["package"])}</a></th>'
+                   f'<td>{escape(c.get("version") or "latest")}</td><td>{escape(c["headline"])}</td>'
+                   f'<td>{escape(c.get("by", ""))}</td><td class="num">{escape(c["date"])}</td></tr>' for c in entries)
+    return (f'<h2>MCP servers checked from the form</h2>\n<p>The server\'s tool list only: what each tool declares, read and not '
+            f'proven. No agent was run.</p>\n<div class="scroll"><table><caption class="skip">Server checks</caption><thead><tr>'
+            + "".join(f'<th scope="col">{h}</th>' for h in ("Server", "Version", "What its tool list says", "Sent by", "Date"))
+            + f"</tr></thead><tbody>{rows}</tbody></table></div>\n")
+
+
 def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False):
     """Write the site to `out`. Returns the meta dict."""
     results_dir, out = Path(results_dir), Path(out)
@@ -436,7 +510,9 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False
             rep["agent"] = {**r["agent"], "variant": "with the fix rule"}
         r["card"] = "checks/" + report_v2.write_cards(rep, out / "checks", png, prefix=r["stem"] + "-")[0]
     entries += board_rows(rows, where, reports_url)
-    (out / "board.html").write_text(page("board.html", "Board", board_body(entries), meta), encoding="utf-8")
+    servers = server_checks()
+    write_server_checks(out, servers, meta)
+    (out / "board.html").write_text(page("board.html", "Board", board_body(entries) + checks_body(servers), meta), encoding="utf-8")
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
                                      "<p>No releases yet.</p>")

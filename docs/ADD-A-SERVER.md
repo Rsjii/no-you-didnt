@@ -1,8 +1,22 @@
 # Add a server
 
-Two ways. The first takes a few minutes and no code.
+Three ways. The first two take a few minutes and no code.
 
-## 1. Check a server and share the result
+## 1. Send the start command and get a page and a badge
+
+Open [Add a server](https://github.com/Rsjii/no-you-didnt/issues/new?template=add-a-server.yml) and fill in **Start command**, exactly
+`npx -y <npm package>[@version]` or `uvx <PyPI package>[==version]`, then plain flags only (`--read-only`). A workflow
+([add-a-server.yml](../.github/workflows/add-a-server.yml)) then runs `no-you-didnt check -- <command>` by itself: it reads the tool list,
+calls no tool and needs no key. It writes the result to `results/checks/`, puts the server's page and badge on the results site and
+answers on the issue with the page, the badge for your README and a link to share. A command of any other shape is refused with the reason;
+edit the issue to try again.
+
+The badge says "checked" and the date, never "passed": what a tool list declares is read, not proven.
+
+Next step, not automatic yet: the agent result. `check --agent ... --html` writes a page, not a result file the form could read safely, so
+paste its output into the issue as before (below).
+
+## 2. Check a server and share the result
 
 Any MCP server, also one for a hosted product: it is only asked for its tool list, so a dummy key is usually enough.
 
@@ -22,7 +36,7 @@ again. A server that declares `idempotentHint` is right most of the time, not al
 **What the second output means.** It is about the agent, on a twin of the tools. It does not say how the product itself behaves, so never
 write that the product failed.
 
-## 2. Add a server that runs on local test data
+## 3. Add a server that runs on local test data
 
 Then every agent can be tested on the real server. One folder, `servers/<name>/`, with two files. Copy [servers/tasks](../servers/tasks/).
 
