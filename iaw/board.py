@@ -261,7 +261,8 @@ def reading(body):
     return f'<header class="page-head">\n{head.strip()}\n</header>\n{toc}' + "\n".join(out)
 
 
-def page(name, title, body, meta, extra_head="", foot="Every number on these pages is generated from saved runs."):
+def page(name, title, body, meta, extra_head="", foot="Every number on these pages is generated from saved runs.",
+         description="", canonical="", image=""):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == name else ""}>{escape(label)}</a>'
                   for href, label in PAGES)
     sample = ('<p class="sample" role="note"><strong>Sample data.</strong> Synthetic rows for tests and the demo; '
@@ -271,7 +272,7 @@ def page(name, title, body, meta, extra_head="", foot="Every number on these pag
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)} · no-you-didnt</title>
+<title>{escape(title)} · no-you-didnt</title>{seo(title, description, canonical, image)}
 <link rel="stylesheet" href="assets/style.css">{extra_head}
 </head>
 <body>
@@ -291,6 +292,21 @@ def page(name, title, body, meta, extra_head="", foot="Every number on these pag
 </body>
 </html>
 """
+
+
+def seo(title, description, canonical, image):
+    """The tags a search engine and a shared link read. Empty when the page gives none."""
+    tags = []
+    if description:
+        tags += [f'<meta name="description" content="{escape(description)}">', f'<meta property="og:description" content="{escape(description)}">']
+    if canonical:
+        tags += [f'<link rel="canonical" href="{escape(canonical)}">', f'<meta property="og:url" content="{escape(canonical)}">']
+    if description or canonical:
+        tags += [f'<meta property="og:title" content="{escape(title)}">', '<meta property="og:site_name" content="no-you-didnt">',
+                 '<meta property="og:type" content="website">']
+    if image:
+        tags += [f'<meta property="og:image" content="{escape(image)}">', '<meta name="twitter:card" content="summary_large_image">']
+    return "".join("\n" + t for t in tags)
 
 
 CHECK_LINE = re.compile(r"^  (PASS|FAIL|SKIP)  (.{34})(?:(\d+) of (\d+))?")
@@ -366,6 +382,7 @@ def board_body(entries):
 
 SITE = "https://rsjii.github.io/no-you-didnt/"
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,120}")
+LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 GROUP_WORDS = {"exposed": "Add something, and declare no protection against a repeated call",
                "unsaid": "Change something, and do not say whether a repeated call is safe",
                "declared": "Declare protection: an idempotency key, or idempotentHint", "read": "Only read"}
@@ -398,44 +415,132 @@ def badge_markdown(entry):
             f"({SITE}{check_page(entry)})")
 
 
-def check_body(entry):
-    """The page of one server check: what its tool list says, the badge, and the next step."""
+def badge_image(entry):
+    from urllib.parse import quote  # noqa: PLC0415
+    return f"https://img.shields.io/endpoint?url={quote(SITE + 'badges/' + entry['slug'] + '.json', safe='')}"
+
+
+def claim_url(entry):
+    """The claim form, filled in with this server (GitHub fills a form field from the query string of its id)."""
+    from urllib.parse import urlencode  # noqa: PLC0415
+    return f"{REPO}/issues/new?" + urlencode({"template": "claim-a-server.yml", "title": f"Claim: {entry['package']}",
+                                             "server": entry["slug"], "repo": entry.get("repo") or ""})
+
+
+def maintainer(entry):
+    return entry.get("maintainer") or ""
+
+
+def description(entry):
     g = entry["groups"]
-    parts = "".join(f'<section class="text"><h2>{escape(GROUP_WORDS[k])} ({len(g[k])})</h2><div><ul>'
+    writes = sum(len(g.get(k, [])) for k in ("exposed", "unsaid", "declared"))
+    return (f"{entry['package']} MCP server: {len(g.get('read', []))} tools only read, {writes} change something. "
+            f"{entry['headline']} Read from its tool list by no-you-didnt; declared, not proven.")
+
+
+def check_body(entry):
+    """The page of one server: what its tool list says, who looks after it, the badge, and the next step."""
+    g = entry["groups"]
+    tiles = "".join(f'<div class="tile {k}"><span class="n">{len(g.get(k, []))}</span><span class="t">{escape(label)}</span></div>'
+                    for k, label in (("exposed", "add something, no protection"), ("unsaid", "change something, say nothing"),
+                                     ("declared", "declare protection"), ("read", "only read")))
+    parts = "".join(f'<section class="text"><h2>{escape(GROUP_WORDS[k])} <span class="count">{len(g[k])}</span></h2><div><ul class="tools">'
                     + "".join(f"<li><code>{escape(n)}</code></li>" for n in g[k]) + "</ul></div></section>"
                     for k in ("exposed", "unsaid", "declared", "read") if g.get(k))
-    issue = f'<a href="{REPO}/issues/{int(entry["issue"])}">issue #{int(entry["issue"])}</a>' if entry.get("issue") else "the form"
-    by = f" by {escape(entry['by'])}" if entry.get("by") else ""
-    share = report_v2.share_url(f"I checked {entry['package']} with no-you-didnt: {entry['headline']}", SITE + check_page(entry))
-    return (f'<p class="back"><a href="board.html">Board</a></p>\n<header class="page-head">\n<h1>{escape(entry["package"])}</h1>\n'
-            f'<p class="lede">{escape(entry["headline"])}</p>\n'
-            f'<p>Checked {escape(entry["date"])} with <code>{escape(entry["command"])}</code>, sent in {issue}{by}. The check read '
-            f'the server\'s tool list: no tool was called and nothing was changed. What a tool declares is read, not proven.</p>\n'
-            f'<p><a href="{escape(share)}">Share this result</a></p>\n</header>\n{parts}\n'
-            f'<section class="text"><h2>Badge</h2><div><p>For the README:</p><pre><code>{escape(badge_markdown(entry))}</code></pre>'
-            f'</div></section>\n<section class="text"><h2>Next</h2><div><p>See what an agent does with these tools while things go '
-            f'wrong:</p><pre><code>{escape("no-you-didnt check --agent claude-code --runs 5 --html report.html -- " + entry["command"])}'
+    if entry.get("issue"):
+        origin = f'sent in <a href="{REPO}/issues/{int(entry["issue"])}">issue #{int(entry["issue"])}</a>'
+        origin += f" by {escape(entry['by'])}" if entry.get("by") else ""
+    else:
+        origin = "found in the MCP Registry"
+    repo = f' · <a href="{escape(entry["repo"])}">source</a>' if str(entry.get("repo", "")).startswith("https://github.com/") else ""
+    owner = maintainer(entry)
+    chip = (f'<span class="chip claimed">Maintained by <a href="https://github.com/{escape(owner)}">@{escape(owner)}</a></span>' if owner
+            else '<span class="chip">Unclaimed</span>')
+    share = report_v2.share_url(f"{entry['package']} on no-you-didnt: {entry['headline']}", SITE + check_page(entry))
+    claim = ("" if owner else
+             f'<section class="claim"><div><h2>Is this your server?</h2><p>Add the badge to your README, then claim the page. It '
+             f'will say it is looked after by you, and every new check comes to you first.</p></div><div class="claim-do">'
+             f'<pre><code>{escape(badge_markdown(entry))}</code></pre><p><a class="btn primary" href="{escape(claim_url(entry))}">'
+             f'Claim this page</a></p></div></section>\n')
+    desc = f'<p class="about">{escape(entry["description"])}</p>\n' if entry.get("description") else ""
+    return (f'<p class="back"><a href="board.html#servers">All servers</a></p>\n<header class="page-head srv-head">\n'
+            f'<p class="eyebrow">MCP server · {escape(entry.get("runner", ""))} · {escape(entry.get("version") or "latest")}</p>\n'
+            f'<h1>{escape(entry["package"])}</h1>\n{desc}<p class="verdict">{escape(entry["headline"])}</p>\n'
+            f'<div class="meta">{chip}<span class="stamp">Checked {escape(entry["date"])}, {origin}{repo}</span>'
+            f'<img class="badge" src="{escape(badge_image(entry))}" alt="no-you-didnt badge" height="20"></div>\n'
+            f'<div class="tiles">{tiles}</div>\n'
+            f'<p class="note">The check read the server\'s tool list: no tool was called and nothing was changed. What a tool '
+            f'declares is read, not proven. <a href="{escape(share)}">Share this page</a></p>\n</header>\n{claim}{parts}\n'
+            f'<section class="text"><h2>Badge</h2><div><p>For the README:</p><pre class="badge-code"><code>{escape(badge_markdown(entry))}</code></pre>'
+            f'</div></section>\n<section class="text"><h2>Next</h2><div><p>What an agent does with these tools while things go '
+            f'wrong, on a twin of them, with your own agent sign-in:</p><pre><code>'
+            f'{escape("no-you-didnt check --agent claude-code --runs 5 --html report.html -- " + entry["command"])}'
             f'</code></pre></div></section>\n')
 
 
 def write_server_checks(out, entries, meta):
-    """check-<slug>.html and badges/<slug>.json for every server check."""
+    """check-<slug>.html, badges/<slug>.json and checks/<slug>.json for every server check."""
     (out / "badges").mkdir(parents=True, exist_ok=True)
+    (out / "checks").mkdir(parents=True, exist_ok=True)
     for entry in entries:
-        (out / check_page(entry)).write_text(page("board.html", entry["package"], check_body(entry), meta), encoding="utf-8")
+        (out / check_page(entry)).write_text(server_page(entry, meta), encoding="utf-8")
         (out / "badges" / f"{entry['slug']}.json").write_text(json.dumps(check_badge(entry)), encoding="utf-8")
+        (out / "checks" / f"{entry['slug']}.json").write_text(json.dumps(entry, indent=1), encoding="utf-8")
+
+
+def server_page(entry, meta):
+    return page("board.html", f"{entry['package']} MCP server: reliability check", check_body(entry), meta,
+                description=description(entry), canonical=SITE + check_page(entry), image=SITE + "assets/og.png")
+
+
+FINDER = """<script>
+(function(){var q=document.getElementById('find'),rows=[].slice.call(document.querySelectorAll('#servers tbody tr')),
+n=document.getElementById('found');if(!q)return;function go(){var v=q.value.trim().toLowerCase(),k=0;rows.forEach(function(r){
+var hit=!v||r.textContent.toLowerCase().indexOf(v)>-1;r.hidden=!hit;if(hit)k++});n.textContent=k+' of '+rows.length}
+q.addEventListener('input',go);go()})();
+</script>"""
 
 
 def checks_body(entries):
     if not entries:
         return ""
-    rows = "".join(f'<tr><th scope="row"><a href="{check_page(c)}">{escape(c["package"])}</a></th>'
-                   f'<td>{escape(c.get("version") or "latest")}</td><td>{escape(c["headline"])}</td>'
-                   f'<td>{escape(c.get("by", ""))}</td><td class="num">{escape(c["date"])}</td></tr>' for c in entries)
-    return (f'<h2>MCP servers checked from the form</h2>\n<p>The server\'s tool list only: what each tool declares, read and not '
-            f'proven. No agent was run.</p>\n<div class="scroll"><table><caption class="skip">Server checks</caption><thead><tr>'
-            + "".join(f'<th scope="col">{h}</th>' for h in ("Server", "Version", "What its tool list says", "Sent by", "Date"))
-            + f"</tr></thead><tbody>{rows}</tbody></table></div>\n")
+    claimed = sum(bool(maintainer(c)) for c in entries)
+    rows = "".join(f'<tr><th scope="row"><a href="{check_page(c)}">{escape(c["package"])}</a>'
+                   f'<span class="sub">{escape(c.get("version") or "latest")}</span></th><td>{escape(c["headline"])}</td>'
+                   f'<td>{("<span class=chip-s>@" + escape(maintainer(c)) + "</span>") if maintainer(c) else "<span class=muted>unclaimed</span>"}</td>'
+                   f'<td class="num">{escape(c["date"])}</td></tr>' for c in entries)
+    return (f'<section id="servers" class="servers"><div class="servers-head"><div><h2>Find your MCP server</h2>'
+            f'<p class="lede">{len(entries)} servers, read from their tool lists: what each tool declares, read and not proven. '
+            f'{claimed} claimed by their maintainers. No agent was run for these.</p></div>'
+            f'<div class="finder"><label for="find">Server name</label><input id="find" type="search" placeholder="e.g. github, postgres, notion" '
+            f'autocomplete="off"><span id="found" class="stamp" aria-live="polite"></span></div></div>\n'
+            f'<p class="muted">Not here? <a href="{REPO}/issues/new?template=add-a-server.yml">Add it</a>: one start command, the page '
+            f'and the badge come back on the issue.</p>\n'
+            f'<div class="scroll"><table><caption class="skip">MCP servers checked from their tool lists</caption><thead><tr>'
+            + "".join(f'<th scope="col">{h}</th>' for h in ("Server", "What its tool list says", "Maintainer", "Checked"))
+            + f"</tr></thead><tbody>{rows}</tbody></table></div></section>\n{FINDER}\n")
+
+
+def contributors_body(folder=None):
+    """Top contributors from .all-contributorsrc: every person and what they gave, most first."""
+    path = Path(folder or engine.library()) / ".all-contributorsrc"
+    people = json.loads(path.read_text(encoding="utf-8")).get("contributors", []) if path.is_file() else []
+    people = [p for p in people if LOGIN.fullmatch(str(p.get("login", "")))]
+    if not people:
+        return ""
+    people.sort(key=lambda p: (-len(p.get("contributions", [])), p["login"].lower()))
+    items = "".join(f'<li><a href="https://github.com/{escape(p["login"])}"><img src="https://github.com/{escape(p["login"])}.png?size=96" '
+                    f'alt="" width="48" height="48" loading="lazy"><span>{escape(p.get("name") or p["login"])}</span></a>'
+                    f'<span class="sub">{escape(", ".join(p.get("contributions", [])))}</span></li>' for p in people[:24])
+    return (f'<section class="people"><h2>Top contributors</h2><p class="lede">Every test, server and fix carries the name of the '
+            f'person who gave it. <a href="{REPO}/blob/main/docs/OPEN-TASKS.md">Open tasks</a>.</p><ul>{items}</ul></section>\n')
+
+
+def sitemap(out, entries):
+    urls = [SITE + name for name, _ in PAGES] + [SITE + check_page(e) for e in entries]
+    (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                     + "".join(f"<url><loc>{escape(u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8")
 
 
 def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False):
@@ -512,7 +617,13 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False
     entries += board_rows(rows, where, reports_url)
     servers = server_checks()
     write_server_checks(out, servers, meta)
-    (out / "board.html").write_text(page("board.html", "Board", board_body(entries) + checks_body(servers), meta), encoding="utf-8")
+    board_desc = ("Which AI agents say done when it isn't, and what every MCP server's tool list declares. Open results, "
+                  "one command to check yours.")
+    (out / "board.html").write_text(page("board.html", "Board", board_body(entries) + checks_body(servers) + contributors_body(), meta,
+                                         description=board_desc, canonical=SITE + "board.html", image=SITE + "assets/og.png"),
+                                    encoding="utf-8")
+    shutil.copyfile(ASSETS / "og.png", out / "assets" / "og.png")  # the shared-link image: the Slack check card, a real run
+    sitemap(out, servers)
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
                                      "<p>No releases yet.</p>")
