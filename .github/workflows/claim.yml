@@ -1,0 +1,48 @@
+# The claim form: a maintainer takes over the page of their server (scripts/claim.py). Nothing submitted is run: the job
+# reads the issue (through env only, never ${{ }} inside run:), the public README of the named repository and the
+# person's public GitHub membership. A claim that holds updates the page and badge on the site at once, and the entry
+# goes into the server-checks pull request a person merges.
+name: claim a server
+on:
+  issues:
+    types: [opened, edited]
+permissions: {}
+concurrency: claim-${{ github.event.issue.number }}
+jobs:
+  claim:
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'claim')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    env:
+      BODY: ${{ github.event.issue.body }}
+      LOGIN: ${{ github.event.issue.user.login }}
+      ISSUE: ${{ github.event.issue.number }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet -e .
+      - id: claim
+        run: python scripts/claim.py out --seen site/checks
+        continue-on-error: true
+      - if: steps.claim.outcome == 'success'
+        run: |
+          bash scripts/site_and_pr.sh "$PWD/out" "$PWD/site" "Claim: $(cat out/slug)"
+          gh issue edit "$ISSUE" -R "$REPO" --add-label claimed > /dev/null 2>&1 || true
+      - name: comment
+        if: always()
+        run: test -s out/comment.md && gh issue comment "$ISSUE" -R "$REPO" --body-file out/comment.md

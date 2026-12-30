@@ -1,0 +1,22 @@
+name: Claim my server
+description: Your MCP server has a page on the board. Claim it, and the page says you look after it.
+title: "Claim: "
+labels: [claim]
+body:
+  - type: markdown
+    attributes:
+      value: "First add the badge from your server's page to the README of its repository. Then send this form. A check reads your README and your GitHub account, and answers here. Nothing else is run."
+  - type: input
+    id: server
+    attributes:
+      label: "Server page"
+      description: "The name in the address of your page: check-<this>.html. The link on your page fills it in."
+      placeholder: "npm-modelcontextprotocol-server-memory"
+    validations: {required: true}
+  - type: input
+    id: repo
+    attributes:
+      label: "Repository"
+      description: "The GitHub repository whose README carries the badge. You must own it, or be a public member of the organization that does."
+      placeholder: "https://github.com/you/your-mcp-server"
+    validations: {required: true}
