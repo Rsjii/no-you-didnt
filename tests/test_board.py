@@ -18,13 +18,21 @@ class Board(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.out = Path(cls.tmp.name) / "site"
-        cls.meta = board.build(FIXTURE, cls.out)
+        cls.meta = board.build(FIXTURE, cls.out, png=False)
         cls.data = {n: json.loads((cls.out / "data" / f"{n}.json").read_text(encoding="utf-8"))
                     for n in ("meta", "agents", "servers", "sdks")}
 
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def test_the_board_has_one_row_per_report_and_the_saved_check(self):
+        page = (self.out / "board.html").read_text(encoding="utf-8")
+        reports = len(report_v2.group(board.newest([r for r in board.load_rows(FIXTURE) if not board.is_wiring(r)])[0]))
+        self.assertEqual(page.count('<tr><th scope="row">'), reports + len(board.saved_checks()))
+        self.assertIn('<span class="st FAIL">FAIL</span> <span class="sub">0 of 5</span>', page)  # results/check-example
+        self.assertIn("add-a-server.yml", page)
+        self.assertNotIn("server failed", page.lower())
 
     def test_every_page_and_data_file_is_written(self):
         for name in ("index.html", "methodology.html", "ethics.html", "submit.html", "changelog.html",
@@ -135,12 +143,15 @@ class Board(unittest.TestCase):
         for page in self.out.glob("*.html"):
             html = page.read_text(encoding="utf-8")
             for link in re.findall(r'(?:href|src)="([^"]+)"', html):
-                if link.startswith(("http://", "https://", "#", "mailto:")):
+                if link.startswith(("http://", "https://", "#", "mailto:", "../reports/")):
                     continue
                 self.assertTrue((self.out / link).is_file(), f"{page.name}: {link}")
-        with mock.patch.object(report_v2, "pngs", lambda folder: False):
+        with mock.patch.object(report_v2, "pngs", lambda folder, prefix="": False):
             with contextlib.redirect_stdout(io.StringIO()):
                 report_v2.run(FIXTURE, self.out.parent / "reports")
+        for link in re.findall(r'href="(\.\./reports/[^"]+)"', (self.out / "board.html").read_text(encoding="utf-8")):
+            if not link.endswith("card.png"):  # the PNGs need a browser; the test runs without one
+                self.assertTrue((self.out / link).is_file(), link)
         for r in self.data["agents"]["rows"]:  # a fix run links to its baseline's report, where iaw report puts it
             self.assertTrue((self.out / r["report"]).is_file(), r["report"])
             path = r["test_url"].split("/situations/", 1)[1]

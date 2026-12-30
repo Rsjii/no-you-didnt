@@ -515,8 +515,9 @@ def block(rep, rows, runs, pre="", h=1):
     return "".join(p) + engineer(rep, rows, runs, pre, h + 1)
 
 
-def page(reports, title=""):
-    """reports: [(report dict, its rows, {code: failing runs})]. Several (one per model) start with one table."""
+def page(reports, title="", share=(), share_url=""):
+    """reports: [(report dict, its rows, {code: failing runs})]. Several (one per model) start with one table. share: the
+    share images beside the page (wide, square); share_url: the wide one's public address, for link previews."""
     rep = reports[0][0]
     title = title or f"{agent_name(rep)} on {system_name(rep)}"
     nav = ("<nav aria-label='On this page'>" + ("<a href='#findings'>What went wrong</a>" if rep["findings"] else "") + "<a href='#questions'>What was tested</a>"
@@ -525,10 +526,14 @@ def page(reports, title=""):
         f"<div class='model'>{block(*r, pre=f'm{i}-', h=2)}</div>" for i, r in enumerate(reports, 1))
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             f"<meta name='viewport' content='width=device-width,initial-scale=1'><title>{e(title)} · no-you-didnt</title>"
-            f"<style>{CSS}</style></head><body><a class='skip' href='#main'>Skip to the report</a><header class='top'>"
+            + (f"<meta property='og:title' content='{e(title)}'><meta property='og:image' content='{e(share_url)}'>"
+               f"<meta name='twitter:card' content='summary_large_image'>" if share_url else "")
+            + f"<style>{CSS}</style></head><body><a class='skip' href='#main'>Skip to the report</a><header class='top'>"
             f"<div class='wrap'><a class='brand' href='{REPO}'>no-you-didnt</a><span>Reliability report</span>{nav}</div></header>"
             f"<main class='wrap' id='main'>{body}</main><footer class='wrap foot'>Made by iaw from saved runs. "
             + " ".join(f"Report {e(r[0]['id'])}." for r in reports)
+            + (" Share this result: " + " · ".join(f"<a href='{e(n)}'>{size}</a>" for n, size in
+                                                   zip(share, ("image for X", "square image for LinkedIn"))) + "." if share else "")
             + " no-you-didnt is built by <a href='https://selflyx.com'>Selflyx</a>.</footer>"
             "<script>addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true))</script>"
             "</body></html>")

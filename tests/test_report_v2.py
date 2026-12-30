@@ -18,7 +18,7 @@ class Report(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.out = Path(cls.tmp.name)
-        with mock.patch.object(report_v2, "pngs", lambda folder: False):
+        with mock.patch.object(report_v2, "pngs", lambda folder, prefix="": False):
             assert main(["report", "--results", str(FIXTURE), "--out", str(cls.out)]) == 0
         cls.dir = cls.out / FOLDER
         cls.rep = json.loads((cls.dir / "report.json").read_text(encoding="utf-8"))
@@ -224,7 +224,7 @@ class Report(unittest.TestCase):
         self.assertEqual(b, {"schemaVersion": 1, "label": "iaw", "message": "2/4 dimensions", "color": "8a6d00"})
 
     def test_cards_are_svg_of_the_right_size(self):
-        for name, size in (("card.svg", ("1200", "630")), ("card-square.svg", ("1080", "1350"))):
+        for name, size in (("card.svg", ("1200", "630")), ("card-square.svg", ("1200", "1200"))):
             root = ET.fromstring((self.dir / name).read_text(encoding="utf-8"))
             self.assertEqual((root.get("width"), root.get("height")), size)
             text = " ".join(t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text"))
@@ -232,6 +232,14 @@ class Report(unittest.TestCase):
             self.assertRegex(text, r"\d+ failed · \d+ passed every run")
             self.assertNotIn("pass^", text)  # a picture for people who do not know the term
             self.assertTrue(all(float(t.get("y")) <= int(size[1]) for t in root.iter("{http://www.w3.org/2000/svg}text")))
+
+    def test_cards_say_the_headline_and_the_four_checks(self):
+        rep = json.loads((self.dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual([c["title"] for c in rep["checks"]], [t for t, _ in report_v2.CHECKS])
+        text = (self.dir / "card.svg").read_text(encoding="utf-8")
+        self.assertIn(report_v2.SAID_DONE if rep["counts"]["failed"] else report_v2.WAS_DONE, text.replace("&#x27;", "'"))
+        self.assertIn("github.com/Rsjii/no-you-didnt", text)
+        self.assertIn("card-square", (self.dir / "index.html").read_text(encoding="utf-8"))
 
     def test_markdown_for_the_step_summary(self):
         md = (self.dir / "report.md").read_text(encoding="utf-8")
@@ -263,7 +271,7 @@ class Report(unittest.TestCase):
                    provenance=dict(rows[0]["provenance"], date="2026-12-01T00:00:00Z"))
         wiring = dict(rows[0], id="w", agent=dict(rows[0]["agent"], name="scripted_servers", model=""))
         variant = dict(rows[0], id="v", agent=dict(rows[0]["agent"], variant="tool history"))
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(report_v2, "pngs", lambda folder: False):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(report_v2, "pngs", lambda folder, prefix="": False):
             Path(tmp, "results.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows + [old, wiring, variant]),
                                                   encoding="utf-8")
             with mock.patch("sys.stdout"):

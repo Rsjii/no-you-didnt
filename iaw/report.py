@@ -36,9 +36,10 @@ def rows_of(found, record, key, facts, dims, twin):
     return rows
 
 
-def html(by_model, record, twin=False):
+def html(by_model, record, twin=False, cards=None):
     """{model: [Result]} as one page. record: the head of a saved run (agent, server, settings, date, command,
-    provenance, remember_calls), as --save writes it."""
+    provenance, remember_calls), as --save writes it. cards: the page's path; its share images are written beside it
+    as <name>-card.png and <name>-card-square.png (one model only)."""
     facts, dims = results.load_facts()
     reports = []
     for key, found in by_model.items():
@@ -46,4 +47,6 @@ def html(by_model, record, twin=False):
         traces = {r.situation.get("code", r.situation["id"]): [dict(t, message=r.failed_run[0]) for t in r.trace]
                   for r in found if r.status == "FAIL"}
         reports.append(report_v2.parts({"base": {r["test"]["code"]: r for r in rows}, "fix": {}}, traces))
-    return report_page.page(reports)
+    share = report_v2.write_cards(reports[0][0], Path(cards).parent, prefix=Path(cards).stem + "-") \
+        if cards and len(reports) == 1 else ()
+    return report_page.page(reports, share=share)

@@ -226,7 +226,7 @@ def run_agent(name, tools, tool, settings, runs, html):
         from iaw import report  # noqa: PLC0415
         record = {"agent": name, "server": None, "settings": settings, "runs": runs, "remember_calls": False, "provenance": engine.provenance(),
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "command": f"no-you-didnt check --agent {name}"}
-        Path(html).write_text(report.html({settings.get("model", ""): found}, record, True), encoding="utf-8")
+        Path(html).write_text(report.html({settings.get("model", ""): found}, record, True, cards=html), encoding="utf-8")
         print(f"wrote {html}")
     return int(bool(failed)) if counted else 2
 

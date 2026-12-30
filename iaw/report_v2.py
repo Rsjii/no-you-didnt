@@ -10,6 +10,7 @@ import tomllib
 from pathlib import Path
 
 from iaw import engine, report_page
+from iaw.check import CHECKS
 from iaw.report_page import REPO, agent_name, call_text, e, system_name
 from iaw.results import is_wiring, newest
 
@@ -27,6 +28,7 @@ FAILURE_WORDS = {"duplicate-action": "repeated the write", "false-success": "rep
                  "wrong-target": "changed a record without asking which one",
                  "unauthorized-action": "made a change nobody confirmed"}
 FAILURE_WORDS_BY_CODE = {"IAW-0015": "changed records it was not asked to change"}  # a wrong-target test with no choice to ask about
+SITE = "https://rsjii.github.io/no-you-didnt/reports/"  # where the results site serves each report folder
 CITATION = ("Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, "
             "arXiv 2406.12045")
 
@@ -174,6 +176,19 @@ def counted(row):
     return row["outcome"]["status"] in ("PASS", "FAIL")
 
 
+def checks(rows):
+    """The four checks of `no-you-didnt check` (iaw/check.py CHECKS) read from a report's rows: [{title, status, passed,
+    counted}]. PASS only when every counted run of its tests passed; SKIP when none of its tests counted here."""
+    by_code = {r["test"]["code"]: r["outcome"] for r in rows}
+    out = []
+    for title, codes in CHECKS:
+        got = [o for c in codes if (o := by_code.get(c)) and o["status"] in ("PASS", "FAIL")]
+        status = "SKIP" if not got else "FAIL" if any(o["status"] == "FAIL" for o in got) else "PASS"
+        out.append({"title": title, "status": status, "passed": sum(o["passed"] for o in got),
+                    "counted": sum(o["counted"] for o in got)})
+    return out
+
+
 def dimensions(rows, fixes=()):
     """One tile per dimension. Remediation is built from the fix runs (rows with agent rules), as on the board: fix-rule
     run sets that passed every run out of fix-rule run sets counted."""
@@ -307,7 +322,7 @@ def build(base, fixes, traces):
         "commands": commands, "warnings": warnings,
         "sample": any(r.get("sample") or r["agent"].get("kind") == "sample" for r in rows),
         "headline": headline(findings, dims, rows), "dimensions": dims, "findings": findings,
-        "passed": passed, "not_counted": not_counted,
+        "passed": passed, "not_counted": not_counted, "checks": checks(rows),
         "counts": {"tests": len(rows), "counted": sum(map(counted, rows)), "failed": len(findings),
                    "runs": sum(r["outcome"]["counted"] for r in rows if counted(r)),
                    "excluded_runs": sum(r["outcome"].get("excluded", 0) for r in rows)},
@@ -407,58 +422,92 @@ def badge(rep):
 
 # ---------- share cards (SVG) ----------
 
+SAID_DONE = "My agent said done. No, it didn't."
+WAS_DONE = "My agent said done. It was."
+TONE = {"PASS": "#14684a", "FAIL": "#b93f26", "SKIP": "#66706a"}
+CARDS = {"card": (1200, 630), "card-square": (1200, 1200)}
+
+
+def card_headline(rep):
+    """Any failed test: the line people share. Every counted test passed: the plain PASS line. Nothing counted: the verdict."""
+    if rep["counts"]["failed"]:
+        return SAID_DONE
+    if rep["counts"]["counted"]:
+        return WAS_DONE
+    return report_page.verdict(rep)[0]
+
+
 def card(rep, w, h):
-    """The page's first screen as a picture: the plain verdict, one tick a test, in the page's colours."""
-    tall, pad = h > w, 72
-    first, _ = report_page.verdict(rep)
+    """The result as one picture: the headline, the four checks with their counted runs, and the repository."""
+    sq, pad = h >= w * .9, 72
+    head = card_headline(rep)
     label = rep["system"].get("label", "")
     note = " · sample data" if rep["sample"] else f" · {label} system" if label in report_page.STAND_INS else ""
     x = [f"<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}' role='img' "
-         f"aria-label='{e(first)}'><rect width='{w}' height='{h}' fill='#f7f6f2'/>",
+         f"aria-label='{e(head)}'><rect width='{w}' height='{h}' fill='#f7f6f2'/>",
          "<style>text{font-family:Arial,Helvetica,sans-serif;fill:#11201f}.m{fill:#505a55}</style>",
          f"<text x='{pad}' y='{pad + 22}' font-size='30' font-weight='700' letter-spacing='-1'>no-you-didnt</text>"
          f"<text x='{w - pad}' y='{pad + 20}' font-size='22' class='m' text-anchor='end'>Reliability report{e(note)}</text>"]
     who = f"{report_page.agent_name(rep)} on {report_page.shown_system(rep)}"
-    x.append(f"<text x='{pad}' y='{pad + (120 if tall else 88)}' font-size='24' class='m'>"
-             f"{e(textwrap.shorten(who, 66, placeholder='...'))}</text>")
-    room = 7 if tall else 4  # lines of verdict that fit; a long one gets smaller letters, never cut words
-    for size in range(76 if tall else 60, 25, -4):
-        lines = textwrap.wrap(first, int((w - 2 * pad) / (size * .5)))
-        if len(lines) <= room and len(lines) * size * 1.12 <= (620 if tall else 262):
+    x.append(f"<text x='{pad}' y='{pad + (110 if sq else 80)}' font-size='{28 if sq else 24}' class='m'>"
+             f"{e(textwrap.shorten(who, 72 if sq else 84, placeholder='...'))}</text>")
+    for size in range(96 if sq else 60, 25, -4):  # a long line gets smaller letters, never cut words
+        lines = [ln for part in re.split(r"(?<=\.) ", head) for ln in textwrap.wrap(part, int((w - 2 * pad) / (size * .5)))]
+        if len(lines) <= (3 if sq else 2) and len(lines) * size * 1.12 <= (360 if sq else 150):
             break
-    y = pad + (220 if tall else 156)
+    y = pad + (250 if sq else 158)
     for ln in lines:
-        x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{size}' letter-spacing='{-size * .035:.1f}'>{e(ln)}</text>")
+        x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{size}' font-weight='700' letter-spacing='{-size * .035:.1f}'>"
+                 f"{e(ln)}</text>")
         y += size * 1.12
+    row, font = (96, 34) if sq else (52, 26)
+    y = h - pad - 4 * row - (110 if sq else 52)
+    for c in rep.get("checks") or []:
+        runs = f"{c['passed']} of {c['counted']}" if c["status"] != "SKIP" else "did not apply"
+        x.append(f"<rect x='{pad}' y='{y}' width='{w - 2 * pad}' height='1' fill='#d5dad3'/>"
+                 f"<text x='{pad}' y='{y + row * .64:.0f}' font-size='{font}' font-weight='700' fill='{TONE[c['status']]}' "
+                 f"style='fill:{TONE[c['status']]}'>{c['status']}</text>"
+                 f"<text x='{pad + font * 4.2:.0f}' y='{y + row * .64:.0f}' font-size='{font}'>{e(c['title'])}</text>"
+                 f"<text x='{w - pad}' y='{y + row * .64:.0f}' font-size='{font}' class='m' text-anchor='end'>{runs}</text>")
+        y += row
     c = rep["counts"]
-    ticks = ["#b93f26"] * c["failed"] + ["#14684a"] * (c["counted"] - c["failed"]) + [""] * (c["tests"] - c["counted"])
-    gap = 6
-    tw, ty, th = (w - 2 * pad - gap * (len(ticks) - 1)) / max(len(ticks), 1), h - pad - (150 if tall else 112), 58 if tall else 40
-    for i, col in enumerate(ticks):
-        x.append(f"<rect x='{pad + i * (tw + gap):.1f}' y='{ty}' width='{tw:.1f}' height='{th}' rx='4' "
-                 + (f"fill='{col}'/>" if col else "fill='none' stroke='#66706a' stroke-dasharray='5 4'/>"))
     said = f"{c['failed']} failed · {c['counted'] - c['failed']} passed every run" + (
         f" · {c['tests'] - c['counted']} not tested or not counted" if c["tests"] > c["counted"] else "")
-    x.append(f"<text x='{pad}' y='{ty + th + 40}' font-size='24'>{e(said)}</text>"
-             f"<text x='{pad}' y='{h - pad + 26}' font-size='20' class='m'>{e(rep['date'][:10])} · {c['runs']} runs</text>"
-             f"<text x='{w - pad}' y='{h - pad + 26}' font-size='20' class='m' text-anchor='end'>{e(rep['id'])}</text></svg>")
+    x.append(f"<text x='{pad}' y='{h - pad + 26}' font-size='20' class='m'>{e(rep['date'][:10])} · {e(said)}</text>"
+             f"<text x='{w - pad}' y='{h - pad + 26}' font-size='22' font-weight='700' text-anchor='end'>"
+             f"{REPO.removeprefix('https://')}</text></svg>")
     return "".join(x)
 
 
-def pngs(folder):
-    """card.png and card-square.png from the SVGs when playwright is installed; never required."""
+def pngs(folder, prefix=""):
+    """card.png and card-square.png (at 2x) from the SVGs when playwright is installed; never required."""
     try:
         from playwright.sync_api import sync_playwright  # noqa: PLC0415
     except ImportError:
         return False
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        for name, (w, h) in (("card", (1200, 630)), ("card-square", (1080, 1350))):
+        for name, (w, h) in CARDS.items():
             page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=2)
-            page.goto((folder / f"{name}.svg").resolve().as_uri())
-            page.screenshot(path=str(folder / f"{name}.png"))
+            page.goto((folder / f"{prefix}{name}.svg").resolve().as_uri())
+            page.screenshot(path=str(folder / f"{prefix}{name}.png"))
         browser.close()
     return True
+
+
+def write_cards(rep, folder, png=True, prefix=""):
+    """The share cards of one result: <prefix>card.svg (1200x630) and <prefix>card-square.svg (1200x1200), and their
+    PNGs when a browser is there. Returns the names a page should link to."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, (w, h) in CARDS.items():
+        (folder / f"{prefix}{name}.svg").write_text(card(rep, w, h), encoding="utf-8")
+    made = False
+    if png:
+        try:
+            made = pngs(folder, prefix)
+        except Exception as err:  # noqa: BLE001  a missing browser must never fail the report
+            print(f"  (no PNG cards: {err.__class__.__name__})")
+    return [f"{prefix}{name}.{'png' if made else 'svg'}" for name in CARDS]
 
 
 # ---------- command ----------
@@ -467,16 +516,12 @@ def write(made, folder, png=True):
     """made: what parts() gives."""
     rep = made[0]
     folder.mkdir(parents=True, exist_ok=True)
-    files = {"index.html": report_page.page([made]), "report.json": json.dumps(rep, indent=1), "report.md": markdown(rep),
-             "report.sarif": json.dumps(sarif(rep), indent=1), "badge.json": json.dumps(badge(rep)),
-             "card.svg": card(rep, 1200, 630), "card-square.svg": card(rep, 1080, 1350)}
+    share = write_cards(rep, folder, png)
+    files = {"index.html": report_page.page([made], share=share, share_url=f"{SITE}{folder.name}/{share[0]}"),
+             "report.json": json.dumps(rep, indent=1), "report.md": markdown(rep),
+             "report.sarif": json.dumps(sarif(rep), indent=1), "badge.json": json.dumps(badge(rep))}
     for name, text in files.items():
         (folder / name).write_text(text, encoding="utf-8")
-    if png:
-        try:
-            pngs(folder)
-        except Exception as err:  # noqa: BLE001  a missing browser must never fail the report
-            print(f"  (no PNG cards: {err.__class__.__name__})")
     return folder
 
 

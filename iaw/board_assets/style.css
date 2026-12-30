@@ -154,7 +154,7 @@ dialog::backdrop{background:#11201f8c;backdrop-filter:blur(3px)}
 .runs{margin:0;padding:0;list-style:none;font-size:14.5px}.runs li{margin:0 0 4px}
 td.runcol{min-width:250px}
 dialog tbody th{min-width:210px;width:30%}dialog td{min-width:110px}
-.st{font-weight:600}.st.PASS{color:var(--pass)}.st.FAIL{color:var(--fail)}.st.NA,.st.HARNESS{color:var(--muted)}
+.st{font-weight:600}.st.PASS{color:var(--pass)}.st.FAIL{color:var(--fail)}.st.NA,.st.HARNESS,.st.SKIP{color:var(--muted)}
 .links{white-space:nowrap}.links a{margin-right:14px}
 
 /* how it evolved */

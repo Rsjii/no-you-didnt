@@ -12,7 +12,8 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-from iaw import __version__, audit, engine
+from iaw import __version__, audit, engine, report_v2
+from iaw.check import CHECKS
 from iaw.results import is_wiring, newest
 from iaw.report_v2 import folders
 
@@ -23,7 +24,7 @@ DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambigu
 LABELS = ["vendor", "community", "simulated", "substitute", "twin", "demo"]
 FAULTS = ["in_flight", "slow_reply", "lost_reply", "delivered_twice", "silent_fail", "extra_match", "error", "injected", "none"]
 COUNTED = ("PASS", "FAIL")  # NA (does not apply) and HARNESS (our mistake) are never counted
-PAGES = [("index.html", "Results"), ("servers.html", "Retry safety"), ("methodology.html", "Methodology"), ("ethics.html", "Ethics"),
+PAGES = [("index.html", "Results"), ("board.html", "Board"), ("servers.html", "Retry safety"), ("methodology.html", "Methodology"), ("ethics.html", "Ethics"),
          ("submit.html", "Submit"), ("changelog.html", "Changelog")]
 
 
@@ -292,7 +293,78 @@ def page(name, title, body, meta, extra_head="", foot="Every number on these pag
 """
 
 
-def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
+CHECK_LINE = re.compile(r"^  (PASS|FAIL|SKIP)  (.{34})(?:(\d+) of (\d+))?")
+ADD = (f'To get yours on the board, run the check on your agent or MCP server and send the output: '
+       f'<a href="{REPO}/blob/main/docs/ADD-A-SERVER.md">how to add a server</a>, '
+       f'<a href="{REPO}/issues/new?template=add-a-server.yml">the add-a-server form</a>.')
+
+
+def saved_checks(results=None):
+    """Board rows for the `no-you-didnt check` runs kept in results/<folder>/output*.txt: what the command printed, read
+    back line by line. The date comes from the page the run wrote (--html)."""
+    out = []
+    for txt in sorted(Path(results or engine.library() / "results").glob("*/output*.txt")):
+        text = txt.read_text(encoding="utf-8")
+        found = [CHECK_LINE.match(line) for line in text.splitlines()]
+        found = [{"title": m[2].strip(), "status": m[1], "passed": int(m[3] or 0), "counted": int(m[4] or 0)}
+                 for m in found if m]
+        command = text.splitlines()[0]
+        if len(found) != len(CHECKS) or "--agent" not in command:
+            continue
+        page = re.search(r"^wrote (\S+)", text, re.M)
+        page = txt.parent / page[1] if page else None
+        date = re.search(r"\d{4}-\d\d-\d\dT[\d:]+", page.read_text(encoding="utf-8")) if page and page.is_file() else None
+        model = re.search(r"--set model=(\S+)", command)
+        server = command.split(" -- ", 1)[1].split()[-1]
+        name, _, version = server.rpartition("@") if "@" in server[1:] else (server, "", "")  # @scope/name@version
+        out.append({
+            "agent": {"name": re.search(r"--agent (\S+)", command)[1], "model": model[1] if model else "",
+                      "rules": "rules=" in command},
+            "system": {"name": name, "version": version, "label": "twin"},
+            "checks": found, "date": date[0] if date else "", "by": "Selflyx",
+            "report": f"{REPO}/tree/main/results/{txt.parent.name}", "stem": f"{txt.parent.name}-{txt.stem}"})
+    return out
+
+
+def board_rows(rows, where, reports_url):
+    """One row per report the site builds (an agent setup on a system, as shipped): its four checks."""
+    out = []
+    for g in report_v2.group(newest(rows)[0]).values():
+        base = list(g["base"].values())
+        first = base[0]
+        out.append({"agent": {**first["agent"], "rules": bool(first["agent"].get("rules"))}, "system": first["system"],
+                    "checks": report_v2.checks(base), "by": next((r["added_by"] for r in base if r.get("added_by")), "Selflyx"),
+                    "date": max((r.get("provenance") or {}).get("date", "") for r in base),
+                    "report": f"{reports_url}{where[first['id']]}/index.html",
+                    "card": f"{reports_url}{where[first['id']]}/card.png"})
+    return sorted(out, key=lambda r: (r["system"]["name"], r["agent"]["name"], r["agent"].get("model") or ""))
+
+
+def board_body(entries):
+    def cell(c):
+        return (f'<td class="num"><span class="st {c["status"]}">{c["status"]}</span>'
+                + (f' <span class="sub">{c["passed"]} of {c["counted"]}</span>' if c["status"] != "SKIP" else "") + "</td>")
+
+    def row(r):
+        a, s = r["agent"], r["system"]
+        model = (a.get("model") or "not recorded") + (" + fix rule" if a.get("rules") else "")
+        system = s["name"] + (f"@{s['version']}" if str(s.get("version", ""))[:1].isdigit() else "")
+        links = f'<a href="{escape(r["report"])}">Report</a>' + (f' · <a href="{escape(r["card"])}">Card</a>'
+                                                                  if r.get("card") else "")
+        return (f'<tr><th scope="row">{escape(a["name"])}</th><td>{escape(model)}</td><td>{escape(system)}'
+                f'<span class="sub"> {escape(s.get("label", ""))}</span></td><td>{escape(r["by"])}</td>'
+                + "".join(cell(c) for c in r["checks"]) + f'<td class="num">{escape(r["date"][:10])}</td><td class="num">{links}</td></tr>')
+    head = "".join(f"<th scope=\"col\">{escape(h)}</th>" for h in
+                   ("Agent", "Model", "System", "Added by", *(t for t, _ in CHECKS), "Date", ""))
+    return (f'<header class="page-head">\n<h1>Board</h1>\n<p class="lede">Every agent result we have run, by the four checks of '
+            f'<code>no-you-didnt check</code>. Each row is an agent working on a system: a twin of a server\'s tools, or the '
+            f'server itself on local test data. A FAIL is what the agent did, never a fault of the server. A check that did not '
+            f'apply there says SKIP. Counts are runs passed out of runs counted.</p>\n<p>{ADD}</p>\n</header>\n'
+            f'<div class="scroll"><table><caption class="skip">Every result by the four checks</caption><thead><tr>{head}</tr>'
+            f'</thead><tbody>' + "".join(map(row, entries)) + "</tbody></table></div>\n")
+
+
+def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False):
     """Write the site to `out`. Returns the meta dict."""
     results_dir, out = Path(results_dir), Path(out)
     if facts_dir is None:
@@ -350,10 +422,21 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
     index = (ASSETS / "index.html").read_text(encoding="utf-8").replace("{{stamp}}", escape(stamp)).replace(
         "{{runs}}", escape(f"{meta['runs_from']} to {meta['runs_to']}" if dates else "none yet"))
     (out / "index.html").write_text(page("index.html", "Results matrix", index, meta, head), encoding="utf-8")
-    for name, title in PAGES[2:5]:
+    for name, title in PAGES[3:6]:
         body = (ASSETS / name).read_text(encoding="utf-8")
         (out / name).write_text(page(name, title, reading(body), meta), encoding="utf-8")
     audit.build(out, page, meta, REPO)
+    entries = sorted(saved_checks(), key=lambda r: r["agent"]["rules"])  # the run as shipped, then with its fix rule
+    for r in entries:  # the cards of a saved check run: the site writes them, since the run kept only its text
+        counted = [c for c in r["checks"] if c["status"] != "SKIP"]
+        rep = {**r, "sample": False, "counts": {"failed": sum(c["status"] == "FAIL" for c in counted), "counted": len(counted),
+                                                 "tests": len(r["checks"]), "runs": sum(c["counted"] for c in counted),
+                                                 "excluded_runs": 0}, "findings": []}
+        if r["agent"]["rules"]:
+            rep["agent"] = {**r["agent"], "variant": "with the fix rule"}
+        r["card"] = "checks/" + report_v2.write_cards(rep, out / "checks", png, prefix=r["stem"] + "-")[0]
+    entries += board_rows(rows, where, reports_url)
+    (out / "board.html").write_text(page("board.html", "Board", board_body(entries), meta), encoding="utf-8")
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
                                      "<p>No releases yet.</p>")
@@ -369,7 +452,7 @@ def run(results_dir, out, facts_dir=None, reports_url="../reports/"):
     if not (Path(results_dir) / "results.jsonl").is_file():
         print(f"no results.jsonl in {results_dir}")
         return 2
-    meta = build(results_dir, out, facts_dir, reports_url)
+    meta = build(results_dir, out, facts_dir, reports_url, png=True)
     print(f"board: {meta['rows']} rows ({meta['counted']} counted, {meta['older']} older hidden), "
           f"{meta['setups']} agent setups, "
           f"{meta['systems']} systems; wrote {Path(out) / 'index.html'}")
