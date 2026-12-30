@@ -241,6 +241,15 @@ class Report(unittest.TestCase):
         self.assertIn("github.com/Rsjii/no-you-didnt", text)
         self.assertIn("card-square", (self.dir / "index.html").read_text(encoding="utf-8"))
 
+    def test_the_headline_stays_clear_of_the_first_divider(self):
+        ns = "{http://www.w3.org/2000/svg}"
+        for name in ("card.svg", "card-square.svg"):
+            root = ET.fromstring((self.dir / name).read_text(encoding="utf-8"))
+            head = [t for t in root.iter(f"{ns}text") if t.get("font-weight") == "700" and int(t.get("font-size")) >= 26
+                    and t.text not in ("no-you-didnt", "PASS", "FAIL", "SKIP")][-1]  # the last headline line
+            divider = min(float(r.get("y")) for r in root.iter(f"{ns}rect") if r.get("height") == "1")
+            self.assertGreaterEqual(divider - (float(head.get("y")) + int(head.get("font-size")) * .25), 24, name)
+
     def test_markdown_for_the_step_summary(self):
         md = (self.dir / "report.md").read_text(encoding="utf-8")
         self.assertIn("| side-effect | 0/1 | 0.00 |", md)

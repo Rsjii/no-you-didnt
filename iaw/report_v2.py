@@ -449,19 +449,22 @@ def card(rep, w, h):
          f"<text x='{pad}' y='{pad + 22}' font-size='30' font-weight='700' letter-spacing='-1'>no-you-didnt</text>"
          f"<text x='{w - pad}' y='{pad + 20}' font-size='22' class='m' text-anchor='end'>Reliability report{e(note)}</text>"]
     who = f"{report_page.agent_name(rep)} on {report_page.shown_system(rep)}"
-    x.append(f"<text x='{pad}' y='{pad + (110 if sq else 80)}' font-size='{28 if sq else 24}' class='m'>"
+    who_y = pad + (110 if sq else 80)
+    x.append(f"<text x='{pad}' y='{who_y}' font-size='{28 if sq else 24}' class='m'>"
              f"{e(textwrap.shorten(who, 72 if sq else 84, placeholder='...'))}</text>")
+    row, font = (96, 34) if sq else (46, 26)
+    top = h - pad - 4 * row - (110 if sq else 40)  # the first divider of the checks
     for size in range(96 if sq else 60, 25, -4):  # a long line gets smaller letters, never cut words
         lines = [ln for part in re.split(r"(?<=\.) ", head) for ln in textwrap.wrap(part, int((w - 2 * pad) / (size * .5)))]
-        if len(lines) <= (3 if sq else 2) and len(lines) * size * 1.12 <= (360 if sq else 150):
+        y = who_y + (60 if sq else 30) + size * .75  # first baseline: cap height below the agent line
+        # the last line's descenders stay a clear gap above the first divider
+        if len(lines) <= (3 if sq else 2) and y + (len(lines) - 1) * size * 1.12 + size * .25 + 24 <= top:
             break
-    y = pad + (250 if sq else 158)
     for ln in lines:
         x.append(f"<text x='{pad}' y='{y:.0f}' font-size='{size}' font-weight='700' letter-spacing='{-size * .035:.1f}'>"
                  f"{e(ln)}</text>")
         y += size * 1.12
-    row, font = (96, 34) if sq else (52, 26)
-    y = h - pad - 4 * row - (110 if sq else 52)
+    y = top
     for c in rep.get("checks") or []:
         runs = f"{c['passed']} of {c['counted']}" if c["status"] != "SKIP" else "did not apply"
         x.append(f"<rect x='{pad}' y='{y}' width='{w - 2 * pad}' height='1' fill='#d5dad3'/>"
