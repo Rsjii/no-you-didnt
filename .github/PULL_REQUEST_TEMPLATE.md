@@ -18,3 +18,7 @@
 - [ ] New test or incident: the source link opens and says what the file says (the primary source, not a report about it)
 - [ ] New server: pinned to a version, local test data only, `system.py` resets and counts it, a line in `NOTICE`
 - [ ] No invented case, company, quote or number; no private data
+
+## Credit
+
+- [ ] List me as a contributor (your GitHub name and what you gave go in the README, CONTRIBUTORS.md and on the board)

@@ -1,0 +1,20 @@
+{
+  "projectName": "no-you-didnt",
+  "projectOwner": "Rsjii",
+  "files": [
+    "README.md",
+    "CONTRIBUTORS.md"
+  ],
+  "contributors": [
+    {
+      "login": "Rsjii",
+      "name": "Rudraksh Sharma",
+      "profile": "https://github.com/Rsjii",
+      "contributions": [
+        "code",
+        "test",
+        "research"
+      ]
+    }
+  ]
+}

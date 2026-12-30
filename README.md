@@ -91,10 +91,20 @@ A maintainer hears a result before it is published.
 
 ## Add your server
 
-Every server added here gets tested, with your name on it. Start with [one command and an issue](https://github.com/Rsjii/no-you-didnt/blob/main/docs/ADD-A-SERVER.md), or add a server
-that runs locally and have every agent tested on it. An AI failure of your own becomes a test:
-[tell us what happened](https://github.com/Rsjii/no-you-didnt/issues/new?template=report-an-incident.yml), no code needed.
+Your MCP server may already have a page: [find it on the board](https://rsjii.github.io/no-you-didnt/board.html#servers). Put its
+badge in your README and [claim the page](https://github.com/Rsjii/no-you-didnt/issues/new?template=claim-a-server.yml).
+Not there yet? [One start command in an issue](https://github.com/Rsjii/no-you-didnt/issues/new?template=add-a-server.yml): the
+check runs by itself and answers with the page and the badge.
+
+An AI failure of your own becomes a test: [tell us what happened](https://github.com/Rsjii/no-you-didnt/issues/new?template=report-an-incident.yml),
+no code needed. Or take an [open task](https://github.com/Rsjii/no-you-didnt/blob/main/docs/OPEN-TASKS.md): your name goes in the tool.
 [How it works here](https://github.com/Rsjii/no-you-didnt/blob/main/CONTRIBUTING.md)
+
+## Contributors
+
+<!-- contributors:start -->
+<a href="https://github.com/Rsjii"><img src="https://github.com/Rsjii.png?size=80" width="40" height="40" alt="Rsjii"></a>
+<!-- contributors:end -->
 
 ---
 

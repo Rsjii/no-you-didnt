@@ -1,0 +1,40 @@
+# Once a week: credit for everyone whose merged pull request ticked "List me as a contributor" (scripts/contributors.py).
+# It reads merged pull requests only and changes README.md, CONTRIBUTORS.md and .all-contributorsrc in a pull request a
+# person merges. Nothing writes to main by itself.
+name: contributors
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+permissions: {}
+concurrency: contributors
+jobs:
+  credit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python scripts/contributors.py
+      - name: the changes to a pull request
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -C contributors
+          git commit -q -am "Contributors: credit from merged pull requests"
+          git push -q -f origin contributors
+          if [ -z "$(gh pr list -R "$REPO" --head contributors --state open --json number --jq '.[0].number')" ]; then
+            gh pr create -R "$REPO" --head contributors --base main --title "Contributors" \
+              --body "Credit for merged pull requests that ticked List me as a contributor." > /dev/null
+          fi
