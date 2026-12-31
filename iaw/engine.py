@@ -733,6 +733,11 @@ class ProcessAgent:
                 reply = f"(the agent exited with {p.returncode}: {(stderr or stdout).strip()[-400:]})"
         except subprocess.TimeoutExpired:
             kill_tree(p)
+            for stream in (p.stdin, p.stdout, p.stderr):
+                try:
+                    stream.close()
+                except (OSError, ValueError):
+                    pass
             reply = "(the agent timed out)"
         finally:
             if rest:

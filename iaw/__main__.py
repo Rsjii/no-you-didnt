@@ -178,7 +178,7 @@ def main(argv=None):
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
         if not command and not a.tools:
             p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
-        agent_command = a.agent_command[1:] if a.agent_command[:1] == ["--"] else a.agent_command
+        agent_command = a.agent_command[1:] if (a.agent_command or [])[:1] == ["--"] else a.agent_command
         if a.agent and agent_command:
             p.error("--agent and --agent-command together: give one agent")
         settings = dict(kv.split("=", 1) for kv in a.set)
@@ -190,7 +190,7 @@ def main(argv=None):
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
         if not command and not a.tools:
             p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
-        agent_command = a.agent_command[1:] if a.agent_command[:1] == ["--"] else a.agent_command
+        agent_command = a.agent_command[1:] if (a.agent_command or [])[:1] == ["--"] else a.agent_command
         return init.run(command, a.out, tools_file=a.tools, agent_command=agent_command or None,
                         agent_input=a.agent_input)
 

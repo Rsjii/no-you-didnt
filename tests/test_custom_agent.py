@@ -79,8 +79,13 @@ class CustomAgent(unittest.TestCase):
     def test_a_nonstandard_executable_name_loads_and_runs(self):
         # a launcher under a name that is not on PATH, started by its full path: no adapter, no PATH entry needed.
         # (Copying sys.executable does not work on the Windows Store Python, where it is a stub.)
-        exe = self.dir / "my-agent-42.bat"
-        exe.write_text('@echo off\r\n' + q(sys.executable) + " " + q(SCRIPT) + ' %*\r\n', encoding="utf-8")
+        if sys.platform.startswith("win"):
+            exe = self.dir / "my-agent-42.bat"
+            exe.write_text('@echo off\r\n' + q(sys.executable) + " " + q(SCRIPT) + ' %*\r\n', encoding="utf-8")
+        else:
+            exe = self.dir / "my-agent-42"
+            exe.write_text("#!/bin/sh\nexec " + q(sys.executable) + " " + q(SCRIPT) + ' "$@"\n', encoding="utf-8")
+            exe.chmod(0o755)
         path = self.agent_toml("good", exe=str(exe))
         text = path.read_text(encoding="utf-8").replace(q(SCRIPT) + ", ", "")
         path.write_text(text, encoding="utf-8")
