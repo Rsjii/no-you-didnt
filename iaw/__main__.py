@@ -37,9 +37,14 @@ def main(argv=None):
     k = sub.add_parser("check", help="start here: check -- <MCP server command> reads its tool list; with --agent, an agent "
                                      "works on a twin of it while things go wrong")
     k.add_argument("--agent", help="also run this agent on a twin of the tools, with injected failures (claude-code, codex)")
+    k.add_argument("--agent-command", nargs=argparse.REMAINDER, metavar="CMD",
+                   help="your own agent as a command, before the --: its {proxy_args_json} is replaced with the twin "
+                        "through the proxy and {message} with the request (or use --set input=1 to send {message} on stdin)")
     k.add_argument("--tool", help="the tool to test the agent with (default: the first exposed one)")
     k.add_argument("--runs", type=int, default=1, help="runs a test (default 1)")
-    k.add_argument("--set", action="append", default=[], metavar="KEY=VALUE", help="a setting of the agent, e.g. --set model=haiku")
+    k.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                   help="a setting of the agent, e.g. --set model=haiku; with --agent-command, env:KEY=VALUE sets an "
+                        "environment variable for it and timeout=SECONDS its per-run timeout")
     k.add_argument("--html", metavar="FILE", help="with --agent: write the report page")
     k.add_argument("--tools", metavar="FILE", help="a saved tool list (tools/list JSON) instead of starting a server")
     k.add_argument("server", nargs=argparse.REMAINDER)
@@ -63,6 +68,11 @@ def main(argv=None):
     r.add_argument("--html", metavar="FILE", help="write one page with every result, the failing steps and the fix")
     i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
+    i.add_argument("--agent-command", nargs=argparse.REMAINDER, metavar="CMD",
+                   help="your own agent's command, written into the file for you (its {proxy_args_json} names the twin "
+                        "through the proxy and {message} the request; end it with -- if the server command follows)")
+    i.add_argument("--agent-input", action="store_true",
+                   help="the agent reads its request on stdin: write input = \"{message}\" for it")
     i.add_argument("--tools", metavar="FILE", help="a saved tool list (tools/list JSON) instead of starting a server")
     i.add_argument("server", nargs=argparse.REMAINDER)
     sub.add_parser("validate", help="check every test and profile")
@@ -168,13 +178,21 @@ def main(argv=None):
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
         if not command and not a.tools:
             p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
-        return check.run(command, a.agent, a.tool, dict(kv.split("=", 1) for kv in a.set), a.runs, a.html, a.tools)
+        agent_command = a.agent_command[1:] if (a.agent_command or [])[:1] == ["--"] else a.agent_command
+        if a.agent and agent_command:
+            p.error("--agent and --agent-command together: give one agent")
+        settings = dict(kv.split("=", 1) for kv in a.set)
+        if agent_command and settings.pop("input", None) == "1":
+            check.TO_STDIN = True  # send {message} on stdin instead of filling it into the command
+        return check.run(command, a.agent, a.tool, settings, a.runs, a.html, a.tools, agent_command=agent_command or None)
     if a.cmd == "init":
         from iaw import init
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
         if not command and not a.tools:
             p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
-        return init.run(command, a.out, tools_file=a.tools)
+        agent_command = a.agent_command[1:] if (a.agent_command or [])[:1] == ["--"] else a.agent_command
+        return init.run(command, a.out, tools_file=a.tools, agent_command=agent_command or None,
+                        agent_input=a.agent_input)
 
     situations, everything = engine.load_situations(), engine.load_situations(open_calls=True)
     if a.cmd == "validate":
@@ -229,7 +247,7 @@ def main(argv=None):
     if a.models:
         print("\n" + engine.matrix(by_model))
     if a.html or a.save:
-        record = {"agent": a.agent, "server": a.server, "settings": settings, "runs": a.runs,
+        record = {"agent": a.agent, "server": a.server, "settings": engine.redact(settings), "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
                   "provenance": engine.provenance(), "remember_calls": a.remember_calls, "has_state": {m or "default": v for m, v in has_state.items()}}

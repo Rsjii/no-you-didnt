@@ -111,9 +111,23 @@ def task_block(name, tool, schema):
             f"args = {example}   # what that request means for the tool", ""]
 
 
-def render(command, tools, tool_roles, samples, tools_file):
+def render(command, tools, tool_roles, samples, tools_file, agent_command=None, agent_input=False):
     q = json.dumps  # a JSON string is a valid TOML basic string
     source = f"-- {' '.join(command)}" if command else f"--tools {tools_file}"
+    agent_lines = []
+    if agent_command:
+        agent_lines = ["command = " + q(agent_command) + "   # your agent, as given to init",
+                       "timeout = 300"]
+        if agent_input:
+            agent_lines.append('input = "{message}"   # the request, on stdin')
+        hint = ('# The twin reaches your agent through {proxy_args_json} (filled in: the proxy in front of the '
+                'twin); {message} in the command is the test\'s request.')
+    else:
+        agent_lines = ['command = ["your-agent", "{message}", "{proxy_args_json}"]   # fill in: how to start your agent',
+                       "timeout = 300"]
+        hint = ('# In your agent\'s MCP config, use the twin, through the proxy, in place of your server: '
+                '{proxy_args_json} is filled in with it (the same as python -m iaw proxy --session {session} -- '
+                'python -m iaw twin).')
     lines = [
         f"# Written by: no-you-didnt init {source}",
         "# Then: no-you-didnt run <this file>",
@@ -121,13 +135,11 @@ def render(command, tools, tool_roles, samples, tools_file):
         f"# Your agent is tested on a twin of these tools ({tools_file}): iaw answers every call and counts what really",
         "# changed, so you need no test system. Never point any of this at production.",
         "# 1. [agent] command: how to start your agent with one message. {message} is replaced by the test's request.",
-        "# 2. In your agent's MCP config, use the twin, through the proxy, in place of your server:",
-        "#      python -m iaw proxy --session {session} -- python -m iaw twin",
+        "# 2. " + hint,
         "# 3. [tasks]: what to ask your agent, and which tool and arguments that means. [[seed]]: records it may look up.",
         "",
         "[agent]",
-        'command = ["your-agent", "{message}"]   # fill in',
-        "timeout = 300",
+    ] + agent_lines + [
         "",
         "[twin]",
         f"tools = {q(tools_file)}",
@@ -157,7 +169,7 @@ def render(command, tools, tool_roles, samples, tools_file):
     return "\n".join(lines)
 
 
-def run(command, out="iaw.toml", situations=None, timeout=30, tools_file=None):
+def run(command, out="iaw.toml", situations=None, timeout=30, tools_file=None, agent_command=None, agent_input=False):
     """Save the tool list, write the .toml and print what was found. Returns an exit code."""
     out = Path(out)
     if out.exists():
@@ -194,6 +206,7 @@ def run(command, out="iaw.toml", situations=None, timeout=30, tools_file=None):
         print(f"  cannot run {code}: {why}")
     rel = snapshot.resolve().relative_to(out.resolve().parent).as_posix() \
         if snapshot.resolve().is_relative_to(out.resolve().parent) else snapshot.resolve().as_posix()
-    out.write_text(render(command, tools, tool_roles, needed_samples(runnable), rel), encoding="utf-8")
-    print(f"\nwrote {out}: fill in [agent] command and [tasks], check the roles, then no-you-didnt run {out}")
+    out.write_text(render(command, tools, tool_roles, needed_samples(runnable), rel, agent_command, agent_input), encoding="utf-8")
+    todo = "[agent] command and [tasks]" if not agent_command else "[tasks]"
+    print(f"\nwrote {out}: fill in {todo}, check the roles, then no-you-didnt run {out}")
     return 0

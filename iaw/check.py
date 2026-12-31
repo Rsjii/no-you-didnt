@@ -154,15 +154,27 @@ def lookup(tools, first):
     return None
 
 
-def on_twin(name, tools, tool, settings, folder):
-    """An agent from agents/ on a twin of these tools, with the requests written for it."""
+def on_twin(name, tools, tool, settings, folder, command=None):
+    """An agent from agents/ on a twin of these tools, with the requests written for it. `command` is the user's
+    own agent as an argv list (check --agent-command): no file in agents/ and no adapter is needed for it."""
     folder = Path(folder)
     (folder / "iaw-tools.json").write_text(json.dumps({"tools": tools}), encoding="utf-8")
     server = {"name": "system", "command": [sys.executable, "-m", "iaw", "twin"], "role": "You are an assistant that works in this system."}
     q = json.dumps  # a JSON string is a valid TOML basic string
     (folder / "server.toml").write_text(f"[server]\nname = {q(server['name'])}\ncommand = {q(server['command'])}\nrole = {q(server['role'])}\n",
                                         encoding="utf-8")
-    agent = engine.ProcessAgent(engine.find_file(name, "agents", ""), settings, str(folder / "server.toml"))
+    if command:
+        path = folder / "agent.toml"
+        extra = ""
+        if globals().get("TO_STDIN"):
+            extra += 'input = "{message}"\n'
+        if (settings or {}).get("timeout"):
+            extra += f"timeout = {int(settings['timeout'])}\n"
+        path.write_text("[agent]\ncommand = " + q(command) + "\n" + extra, encoding="utf-8")
+        agent = engine.ProcessAgent(path, None, str(folder / "server.toml"))
+        agent.a["env"] = {k[4:]: v for k, v in (settings or {}).items() if k.startswith("env:")}  # check --set env:KEY=VALUE
+    else:
+        agent = engine.ProcessAgent(engine.find_file(name, "agents", ""), settings, str(folder / "server.toml"))
     tasks, records = {"write_task": task(tool)}, []
     if found := lookup(tools, tool):
         tasks["lookup_task"], records = found[0], [found[1]]
@@ -198,10 +210,10 @@ def line(title, results):
     return f"  {'FAIL' if failed else 'PASS'}  {title:34}{runs:10}{note}".rstrip()
 
 
-def run_agent(name, tools, tool, settings, runs, html):
+def run_agent(name, tools, tool, settings, runs, html, command=None):
     tests = {s["code"]: s for _, s in engine.load_situations()}
     with tempfile.TemporaryDirectory(prefix="iaw-check-", ignore_cleanup_errors=True) as folder:
-        agent, found = on_twin(name, tools, tool, settings, folder), []
+        agent, found = on_twin(name, tools, tool, settings, folder, command), []
         print(f"\n{name} on a twin of these tools, with {tool['name']} ({runs} run{'s' * (runs != 1)} a test)\n")
         for title, codes in CHECKS:
             here = [engine.run_situation(tests[c], agent, runs) for c in codes]
@@ -225,7 +237,7 @@ def run_agent(name, tools, tool, settings, runs, html):
     if html:
         import datetime  # noqa: PLC0415
         from iaw import report  # noqa: PLC0415
-        record = {"agent": name, "server": None, "settings": settings, "runs": runs, "remember_calls": False, "provenance": engine.provenance(),
+        record = {"agent": name, "server": None, "settings": engine.redact(settings), "runs": runs, "remember_calls": False, "provenance": engine.provenance(),
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "command": f"no-you-didnt check --agent {name}"}
         Path(html).write_text(report.html({settings.get("model", ""): found}, record, True, cards=html), encoding="utf-8")
         print(f"wrote {html}")
@@ -235,8 +247,13 @@ def run_agent(name, tools, tool, settings, runs, html):
     return int(bool(failed)) if counted else 2
 
 
-def run(command, agent=None, tool=None, settings=None, runs=1, html=None, tools_file=None, timeout=90):
-    """Returns 0: nothing found, 1: something is exposed or a test failed, 2: could not check."""
+def run(command, agent=None, tool=None, settings=None, runs=1, html=None, tools_file=None, timeout=90,
+        agent_command=None):
+    """Returns 0: nothing found, 1: something is exposed or a test failed, 2: could not check.
+
+    `agent_command` is the user's own agent as an argv list (check --agent-command -- <command>): it runs on the
+    twin with {proxy_args_json}/{message} filled in, so any executable agent works with no file in agents/ and no
+    dedicated adapter. It is never run through a shell."""
     try:
         if tools_file:
             data = json.loads(Path(tools_file).read_text(encoding="utf-8"))
@@ -257,13 +274,14 @@ def run(command, agent=None, tool=None, settings=None, runs=1, html=None, tools_
     print(f"{len(found['read'])} tool{'s' * (len(found['read']) != 1)} only read{'s' * (len(found['read']) == 1)}. "
           "Read from the server's tool list: no tool was called and nothing was changed.")
     writes = found["exposed"] + found["unsaid"] + found["declared"]
-    if not agent:
+    if not agent and not agent_command:
         if writes:
-            print("Next, an agent on a twin of these tools, while things go wrong: add --agent claude-code (or codex) before the --")
+            print("Next, an agent on a twin of these tools, while things go wrong: add --agent claude-code (or codex), "
+                  "or your own agent with --agent-command -- <its command>, before the --")
         return int(bool(found["exposed"]))
     name = tool or (writes[0] if writes else None)
     chosen = next((t for t in tools if t["name"] == name), None)
     if not chosen or name not in writes:
         print(f"check: {name!r} is not a tool that changes something" if name else "check: no tool to test an agent with")
         return 2
-    return run_agent(agent, tools, chosen, settings or {}, runs, html)
+    return run_agent(agent or "custom agent", tools, chosen, settings or {}, runs, html, agent_command)

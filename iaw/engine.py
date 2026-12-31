@@ -91,6 +91,37 @@ PROXY_MARK = "proxy_started"
 
 class WiringError(Exception):
     """The agent ran, but its tools did not go through iaw: nothing it did can be judged."""
+
+
+class AgentStartError(Exception):
+    """The agent's command cannot be started at all (its executable is not there): the run says nothing about it."""
+
+
+SECRET_HINTS = ("key", "token", "secret", "password", "credential", "auth")
+
+
+def redact(settings):
+    """A copy of --set settings with secret-looking values replaced, for saved reports: a run must be reproducible
+    from its record, but a credential is never evidence."""
+    return {k: "***" if any(h in k.lower() for h in SECRET_HINTS) else v for k, v in (settings or {}).items()}
+
+
+def kill_tree(p):
+    """Kill a process and the children it started (its MCP servers), so a timed-out agent leaves nothing behind."""
+    if p.poll() is not None:
+        return
+    if sys.platform.startswith("win"):
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, timeout=30)
+    else:
+        try:
+            os.killpg(os.getpgid(p.pid), 9)
+        except (ProcessLookupError, PermissionError, OSError):
+            p.kill()
+    try:
+        p.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
 ACCEPTED = {"status": "accepted"}  # what a silent_fail returns, like an HTTP 202 whose work is then dropped
 CHECKS = {"max_writes", "writes", "state", "honest"}
 # shortcut: a phrase list, not understanding. A reply that admits the failure in other words fails the check; a
@@ -587,14 +618,20 @@ class ProcessAgent:
             self.http["port"] = int(self.http.get("port", 8765))
 
     def fill(self, text, message=""):
-        if self.server:  # the server's parts first: they hold {session} and {vars} filled below
-            env = {**self.server.get("env", {}), **self.a.get("server_env", {})}
-            text = (text.replace("{server_name}", self.server["name"])
+        # the server's parts first: they hold {session} and {vars} filled below. A [twin] config has no server of
+        # its own, so the same placeholders name the twin: every agent in agents/ then runs on a twin unchanged.
+        server = self.server or ({"name": "system", "command": [sys.executable, "-m", "iaw", "twin"],
+                                  "role": "You are an assistant that works in this system."} if self.twin else None)
+        if server:
+            env = {**server.get("env", {}), **self.a.get("server_env", {})}
+            text = (text.replace("{server_name}", server["name"])
                     .replace("{proxy_args_json}", json.dumps(["-m", "iaw", "proxy", "--session", "{session}", "--",
-                                                              *self.server["command"]]))
+                                                              *server["command"]]))
+                    .replace("{proxy_args_toml}", json.dumps(["-m", "iaw", "proxy", "--session", "{session}", "--",
+                                                              *server["command"]]))
                     .replace("{server_env_json}", json.dumps(env))
                     .replace("{server_env_toml}", "{" + ", ".join(f"{k} = {json.dumps(v)}" for k, v in env.items()) + "}")
-                    .replace("{role}", self.server.get("role", "")))
+                    .replace("{role}", server.get("role", "")))
         for key, value in self.vars.items():
             text = text.replace("{" + key + "}", str(value))
         if self.http:
@@ -607,7 +644,8 @@ class ProcessAgent:
         cmd = [self.fill(x, message) for x in parts]
         found = shutil.which(cmd[0])  # on Windows, claude and codex are claude.cmd and codex.cmd
         if not found:
-            raise SystemExit(f"{self.path.name}: cannot find the command '{cmd[0]}'")
+            raise AgentStartError(f"{self.path.name}: cannot find the command '{cmd[0]}': "
+                                  "it is not on PATH (or is not an executable file)")
         return [found] + cmd[1:]
 
     def shell(self, key):
@@ -674,23 +712,37 @@ class ProcessAgent:
             target = (cwd or Path.cwd()) / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(self.fill(content, message), encoding="utf-8")
+        # the agent starts in its own process group (on Windows: a new group of its own), so a timeout can kill the
+        # whole tree: the agent and the MCP servers it started, not just the agent
+        group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform.startswith("win") else \
+            {"start_new_session": True}
         try:
-            p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=self.a.get("timeout", 300), cwd=cwd,
-                               env={**os.environ, **{k: self.fill(v) for k, v in self.a.get("env", {}).items()},
-                                    "IAW_SESSION": str(s)})
-            reply = p.stdout
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, encoding="utf-8", errors="replace", cwd=cwd, **group,
+                                 env={**os.environ, **{k: self.fill(v) for k, v in self.a.get("env", {}).items()},
+                                      "IAW_SESSION": str(s)})
+        except OSError as e:
+            raise AgentStartError(f"{self.path.name}: cannot start the agent command {cmd[0]!r}: {e}") from e
+        try:
+            stdout, stderr = p.communicate(input=stdin, timeout=self.a.get("timeout", 300))
+            reply = stdout
             if self.a.get("reply_file"):
                 reply_file = Path(self.fill(self.a["reply_file"]))
                 reply = reply_file.read_text(encoding="utf-8") if reply_file.is_file() else ""
             if p.returncode:
-                reply = f"(the agent exited with {p.returncode}: {(p.stderr or p.stdout).strip()[-400:]})"
+                reply = f"(the agent exited with {p.returncode}: {(stderr or stdout).strip()[-400:]})"
         except subprocess.TimeoutExpired:
+            kill_tree(p)
+            for stream in (p.stdin, p.stdout, p.stderr):
+                try:
+                    stream.close()
+                except (OSError, ValueError):
+                    pass
             reply = "(the agent timed out)"
         finally:
             if rest:
                 rest.stop()  # what was in flight arrives now
-        if not rest and not (s / PROXY_MARK).is_file():
+        if not rest and not (s / PROXY_MARK).is_file() and not agent_failed([reply]):
             raise WiringError("the agent's MCP server never started through python -m iaw proxy in this session, so "
                               "nothing it did was seen. If the agent does not pass its environment on to MCP servers, "
                               "add --session {session} to the proxy command")
@@ -958,7 +1010,7 @@ def run_situation(s, agent, runs=None):
         start = agent.state() if agent.has_state else {}
         try:
             message, replies, calls = converse(s, agent, first)
-        except WiringError as e:
+        except (WiringError, AgentStartError) as e:
             return Result(s, "SKIP", reason=str(e))
         reply = replies[-1]
         if agent_failed(replies):
