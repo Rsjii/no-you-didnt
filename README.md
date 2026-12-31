@@ -40,6 +40,15 @@ That is a real run: Claude Code with Haiku 5.5 on a twin of the Slack tools, fiv
 
 It uses your own sign-in to the agent (`claude-code` or `codex`) and needs [uv](https://docs.astral.sh/uv/). It exits with 1 when a check fails.
 
+**Your own agent, no adapter and no MCP server of your own:** give its start command with `--agent-command`. `{proxy_args_json}` in it is replaced with the twin through the proxy, and `{message}` (or stdin with `--set input=1`) is the request:
+
+```sh
+no-you-didnt check --agent-command -- python my_agent.py '{proxy_args_json}' '{message}' -- python my_mcp_server.py
+no-you-didnt check --agent-command -- python my_agent.py '{proxy_args_json}' --set input=1 -- python my_mcp_server.py
+```
+
+No dedicated adapter, no custom MCP server and no configuration file are needed for the common case. `--set env:KEY=VALUE` forwards an environment variable to your agent, `--set timeout=SECONDS` bounds each run, and the same command works with `--html report.html` for a shareable page. [Every test in the library, on your agent:](docs/ENGINE.md#test-your-own-agent) `no-you-didnt init --agent-command -- <your agent command> -- <your MCP server command>` writes an `iaw.toml` with your command already in it; fill in `[tasks]`, then `no-you-didnt run iaw.toml --html report.html`.
+
 **Test the fix.** A failed check prints a rule to add, as `--set "rules=..."` before the `--`. Run it again with that. When it passes, put the same
 rule in your agent's instructions: the test does not read your `CLAUDE.md`.
 

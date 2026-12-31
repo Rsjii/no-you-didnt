@@ -57,7 +57,11 @@ the place of your server, behind the proxy:
 {"command": "python", "args": ["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "twin"]}
 ```
 
-You fill in how to start your agent, and what to ask it:
+You fill in how to start your agent, and what to ask it. Or skip the file: `check --agent-command -- <your agent
+command>` runs any executable agent on the twin, with `{proxy_args_json}` (the twin through the proxy),
+`{server_env_json}` and `{message}` filled in; `init --agent-command -- <your agent command>` writes your command
+into the file `init` generates. The placeholders are filled for a `[twin]` config too, not only for a server from
+`servers/`, so a named agent in `agents/` runs on a twin by adding `[twin]` and `[tasks]` alone:
 
 ```toml
 [twin]
@@ -176,6 +180,8 @@ The `.toml`:
 | `[agent] input` | Sent on stdin, if the agent reads its task there |
 | `[agent] reply_file` | Where the agent writes its final answer, if not on stdout |
 | `[agent] env` | Extra environment variables for the agent |
+| `[agent] timeout` | Seconds per run (default 300); a timeout kills the agent's whole process tree, including its MCP servers |
+| `{server_name}`, `{proxy_args_json}`, `{server_env_json}`, `{server_env_toml}`, `{role}` | Filled for a server from `servers/` and, with a `[twin]` config, for the twin (name `system`): so any agent in `agents/` runs on a twin with only `[twin]` and `[tasks]` added. A custom agent with no file at all gets the same through `check --agent-command` |
 | `[agent] cwd` | The folder the agent starts in (made if missing), such as `{session}/agent`. Claude Code reads the git status of its start folder, so start it outside your own repository |
 | `[agent] demo` | `true` for the demo office: `iaw` resets it and counts what changed |
 | `[twin]` | `tools = "iaw-tools.json"`: test on a twin of these tools, which `iaw` resets and counts (`sample = "helpdesk"` for the built-in one) |

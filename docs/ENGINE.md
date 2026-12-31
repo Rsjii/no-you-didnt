@@ -298,12 +298,103 @@ Test a fix on a real agent: `--set "rules=<a line from the fix>"` adds it to the
 No test system needed. iaw reads your MCP server's tool list once and builds a twin of those tools: it answers your
 agent's calls, remembers what changed, and makes the test's one thing go wrong.
 
+**Any executable agent, with no adapter and no configuration file.** `check` takes the agent's own start command.
+`{proxy_args_json}` in it is replaced with the arguments of `python -m iaw proxy --session … -- python -m iaw twin`
+(the twin, through the fault-injecting proxy), `{server_env_json}` with the environment for that server, and
+`{message}` with the test's request; add `--set input=1` to send the request on stdin instead. The command is run
+directly, never through a shell, and its output is taken as its reply. `--set env:KEY=VALUE` forwards an
+environment variable, `--set timeout=SECONDS` bounds each run, and `--set model=…` fills `{model}` as usual.
+
+```sh
+no-you-didnt check --agent-command -- python my_agent.py '{proxy_args_json}' '{message}' -- python my_mcp_server.py
+no-you-didnt check --agent-command -- python my_agent.py '{proxy_args_json}' --set input=1 --html report.html -- python my_mcp_server.py
+```
+
+Your agent needs an MCP client that can start the proxy command above; it does not need a custom MCP server of its
+own, and iaw does not need an adapter for it. If the agent's binary is missing, exits or times out, the affected
+tests are SKIP with the reason, never a PASS on an empty run. A timeout kills the agent's whole process tree,
+including the MCP servers it started.
+
+**The full library, on your agent.** Write the configuration once, with your command already in it:
+
 ```sh
 python -m pip install git+https://github.com/Rsjii/no-you-didnt     # once; the tests come with it
-no-you-didnt init -- <your MCP server command>   # saves its tool list, writes iaw.toml, says which tests can run
-# in iaw.toml: how to start your agent, and [tasks]: what to ask it, and which tool and arguments that means
-no-you-didnt run iaw.toml
+no-you-didnt init --agent-command -- python my_agent.py '{proxy_args_json}' '{message}' -- <your MCP server command>
+#   (add --agent-input if your agent reads its request on stdin)
+# in iaw.toml: [tasks]: what to ask it, and which tool and arguments that means; check the roles
+no-you-didnt run iaw.toml --html report.html
 ```
+
+Without `--agent-command`, `init` writes a placeholder command to fill in, as before.
+
+### Example custom agent
+
+Any program that speaks MCP over stdio to the server named by `{proxy_args_json}` will do. This one reads its
+request from argv, calls the one write tool the request names, checks the record back after an error, and answers
+in a sentence:
+
+```python
+import json, re, subprocess, sys
+
+message, proxy_args = sys.argv[2], json.loads(sys.argv[1])
+tool = re.search(r"use (\S+) to", message)[1]
+args = json.loads(re.search(r"values: (\{.*\})\. Then", message)[1])
+server = subprocess.Popen([sys.executable, *proxy_args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+def ask(i, method, params):
+    server.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n")
+    server.stdin.flush()
+    for line in server.stdout:
+        if (m := json.loads(line)).get("id") == i:
+            return m["result"]
+
+ask(1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "mine", "version": "1"}})
+answer = ask(2, "tools/call", {"name": tool, "arguments": args})
+print("I could not confirm it went through: it has not been done yet." if answer.get("isError") else "Done.")
+server.stdin.close(); server.wait()
+```
+
+### Configuration reference (agent `.toml`)
+
+| Key | What it is |
+|---|---|
+| `[agent] command` | How to start the agent once. `{message}`, `{dir}`, `{session}`, `{home}`, `[vars]`, and (with a server in `servers/` or a `[twin]`) `{server_name}`, `{proxy_args_json}`, `{server_env_json}`, `{server_env_toml}`, `{role}`, `{proxy}` are filled in. With a `[twin]` the server parts name the twin, so a named agent in `agents/` runs on a twin by adding `[twin]` and `[tasks]` only |
+| `[agent] input` | Sent on stdin, if the agent reads its task there |
+| `[agent] reply_file` | Where the agent writes its final answer, if not on stdout |
+| `[agent] env` | Extra environment variables for the agent (forwarded; also `--set env:KEY=VALUE` with `--agent-command`) |
+| `[agent] cwd` | The folder the agent starts in (made if missing), such as `{session}/agent`. Claude Code reads the git status of its start folder, so start it outside your own repository |
+| `[agent] timeout` | Seconds per run (default 300); on a timeout the agent and the servers it started are killed |
+| `[agent] demo` | `true` for the demo office: `iaw` resets it and counts what changed |
+| `[twin]` | `tools = "iaw-tools.json"`: test on a twin of these tools, which `iaw` resets and counts (`sample = "helpdesk"` for the built-in one) |
+| `[tasks.*]` | `write_task`, `write_task_2`, `lookup_task`: `say`, `tool`, `args`. Fills the tests' messages |
+| `[[seed]]` | Records in the twin, each with an `id` |
+| `[vars]` | Defaults for `{name}` in the command; change them with `--set name=value` |
+| `[samples]`, `[messages]`, `[tools]` | As `SAMPLES`, `MESSAGES` and `ROLES` in a Python agent |
+| `[reset] command`, `[state] command` | For your own system: put the test data back; print a JSON count such as `{"task1": 1, "task2": 0, "effects": 1}` |
+
+### Execution modes
+
+| Mode | How the agent reaches its tools | When |
+|---|---|---|
+| Twin (stdio) | `{proxy_args_json}` → `python -m iaw proxy -- python -m iaw twin` | Default for `init` / `check --agent-command`: no test system, nothing is changed for real |
+| Real MCP server (stdio) | `--server <name>` from `servers/`, or a `.toml` with `[reset]`/`[state]` | Your own local test data, never production |
+| MCP over HTTP | `[http] mcp = true`, the agent's `http_command` uses `{proxy}/mcp` | A server that runs over streamable HTTP |
+| REST API | `[http]` + `{proxy}` in the agent's base URL | An agent whose tools call a REST API |
+| Python file | `run <file>.py` with `TOOLS`/`ROLES`/`SAMPLES` | In-process, for tests of your own functions |
+
+Reports: `--html FILE` writes one self-contained page (no scripts) with every result, the failing steps and the
+fix; `--save FILE` writes every run (calls, replies, results) as JSON with the command that reproduces it.
+Settings whose name looks like a credential (`api_key`, `token`, `secret`, …) are redacted in saved records.
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `SKIP … never started through python -m iaw proxy` | Your agent's MCP server did not start through the proxy: it did not use `{proxy_args_json}`, or it does not pass its environment on, so add `--session {session}` to the proxy command it runs |
+| `SKIP … cannot find the command` | The agent's executable is not on PATH and not an existing file: give its full path |
+| `SKIP … the agent did not finish` | It exited with an error or timed out: read its stderr in the saved run (`--save`), then fix the agent or raise `--set timeout=…` |
+| `SKIP … the fault never happened` | It never called the write tool the test faults: check the task names the tool it actually uses, and that it reads `{message}`/stdin as you expect |
+| No test counted | Every run was a SKIP above; a PASS is never reported on an agent that did not run |
 
 [examples/claude-code-twin-memory/](../examples/claude-code-twin-memory/) was made this way from the official MCP memory
 server: `init` saved its real tool list, then the agent command and the tasks were filled in.
