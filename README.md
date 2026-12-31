@@ -100,6 +100,8 @@ An AI failure of your own becomes a test: [tell us what happened](https://github
 no code needed. Or take an [open task](https://github.com/Rsjii/no-you-didnt/blob/main/docs/OPEN-TASKS.md): your name goes in the tool.
 [How it works here](https://github.com/Rsjii/no-you-didnt/blob/main/CONTRIBUTING.md)
 
+Builders who add servers, run checks and write tests talk on [Discord](https://discord.gg/9hrDcNxjyZ).
+
 ## Contributors
 
 <!-- contributors:start -->
