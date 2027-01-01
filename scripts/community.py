@@ -7,7 +7,7 @@ they are assigned, one task at a time. Every step shows in Discord: a card in #a
 Only reads the event and calls the GitHub and Discord APIs: nothing from an issue or a pull request is ever run.
 Stdlib only. DRY=1 prints what it would do and sends nothing.
 """
-import json, os, re, sys, urllib.error, urllib.parse, urllib.request
+import functools, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 REPO = os.environ.get("REPO", "Rsjii/no-you-didnt")
@@ -15,6 +15,8 @@ GH = os.environ.get("GH_TOKEN", "")
 BOT = os.environ.get("DISCORD_BOT_TOKEN", "")
 HOOK = os.environ.get("DISCORD_WEBHOOK", "")
 DRY = os.environ.get("DRY") == "1"
+DRY_GH = DRY or os.environ.get("DRY_GH") == "1"  # local test: Discord for real, GitHub untouched
+TAG = os.environ.get("TAG", "")  # "[TEST] " on every Discord post during a test
 OWNERS = {"Rsjii"}  # maintainers: their own merges are not shout-outs
 LEVELS = ("level 1", "level 2", "level 3")
 CLAIM = re.compile(r"(?i)\b(?:i'?ll take this|i will take this|can i (?:take|work on) this)\b|(?:^|\s)/claim\b")
@@ -25,17 +27,23 @@ NOW = datetime.now(timezone.utc)
 DISCORD_INVITE = "https://discord.gg/9hrDcNxjyZ"
 
 
-def http(method, url, body=None, headers=None):
+def http(method, url, body=None, headers=None, tries=4):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method, headers={"User-Agent": "no-you-didnt-community",
                                                                           "Content-Type": "application/json", **(headers or {})})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-        return json.loads(raw) if raw else None
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else None
+    except urllib.error.HTTPError as e:
+        if e.code == 429 and tries > 1:  # rate limited: wait as long as Discord or GitHub asks, then try again
+            time.sleep(min(float(e.headers.get("Retry-After") or 2), 30) + 0.5)
+            return http(method, url, body, headers, tries - 1)
+        raise
 
 
 def gh(method, path, body=None):
-    if DRY and method != "GET":
+    if DRY_GH and method != "GET":
         print(f"[dry] GitHub {method} {path} {json.dumps(body)[:200] if body else ''}")
         return None
     return http(method, f"https://api.github.com/repos/{REPO}{path}", body,
@@ -50,34 +58,46 @@ def discord(method, path, body=None):
 
 
 def card(kind, title, text, login=None, url=None):
-    embed = {"title": title, "description": text, "color": COLORS[kind], "timestamp": NOW.isoformat()}
+    embed = {"title": TAG + title, "description": text, "color": COLORS[kind], "timestamp": NOW.isoformat()}
     if url:
         embed["url"] = url
     if login:
         embed["thumbnail"] = {"url": f"https://github.com/{login}.png?size=96"}
     body = {"embeds": [embed], "allowed_mentions": {"parse": []}}
-    if DRY or not HOOK:
-        print(f"[{'dry' if DRY else 'no webhook'}] #activity card: {title} | {text}")
+    if DRY:
+        print(f"[dry] #activity card: {title} | {text}")
         return
-    http("POST", HOOK, body)
+    if HOOK:
+        http("POST", HOOK, body)
+    elif BOT:  # no webhook (a local run): the bot posts the same card
+        cid = channel(guild(), "activity")
+        if cid:
+            discord("POST", f"/channels/{cid}/messages", body)
 
 
 # ---------- Discord helpers
 
+@functools.cache
 def guild():
     return discord("GET", "/users/@me/guilds")[0]["id"]
 
 
+@functools.cache
+def channels(gid):
+    return {c["name"]: c["id"] for c in discord("GET", f"/guilds/{gid}/channels")}
+
+
 def channel(gid, name):
-    return next((c["id"] for c in discord("GET", f"/guilds/{gid}/channels") if c["name"] == name), None)
+    return channels(gid).get(name)
 
 
+@functools.cache
 def me():
     return discord("GET", "/users/@me")["id"]
 
 
 def post(cid, text):
-    return discord("POST", f"/channels/{cid}/messages", {"content": text[:2000], "allowed_mentions": {"parse": []}})
+    return discord("POST", f"/channels/{cid}/messages", {"content": (TAG + text)[:2000], "allowed_mentions": {"parse": []}})
 
 
 def upsert_pinned(cid, mark, text):
@@ -325,7 +345,7 @@ def recap(gid, items):
     joined = [m for m in members if not m["user"].get("bot") and datetime.fromisoformat(m["joined_at"]) > day]
     gen = channel(gid, "general")
     if gen:
-        post(gen, f"**Today in no-you-didnt:** {len(joined)} new builders · {len(taken)} tasks in progress · "
+        post(gen, f"**Today in no-you-didnt:** {len(joined)} new builder{'s' * (len(joined) != 1)} · {len(taken)} in progress · "
                   f"{len(merged_today)} merged" + (f" · thanks {', '.join(sorted({p['user']['login'] for p in merged_today}))}"
                                                    if merged_today else "")
                   + f"\n{len(free)} tasks open → #open-tasks")
