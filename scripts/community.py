@@ -376,12 +376,15 @@ def recap(gid, items):
     free = [i for i in items if i["state"] == "open" and not i.get("assignee")]
     members = discord("GET", f"/guilds/{gid}/members?limit=1000") or []
     joined = [m for m in members if not m["user"].get("bot") and datetime.fromisoformat(m["joined_at"]) > day]
+    # the public recap only when something happened, and with names, not counts: an empty day says nothing to anyone
+    took = [(i["assignee"]["login"], i["number"]) for i in taken
+            if (assigned_at(i["number"], i["assignee"]["login"]) or NOW - timedelta(days=2)) > day]
     gen = channel(gid, "general")
-    if gen:
-        post(gen, f"**Today in no-you-didnt:** {len(joined)} new builder{'s' * (len(joined) != 1)} · {len(taken)} in progress · "
-                  f"{len(merged_today)} merged" + (f" · thanks {', '.join(sorted({p['user']['login'] for p in merged_today}))}"
-                                                   if merged_today else "")
-                  + f"\n{len(free)} tasks open → #open-tasks")
+    if gen and (took or merged_today):
+        parts = [f"**{login}** took #{n}" for login, n in took]
+        parts += [f"**{p['user']['login']}**'s work was merged ✅" for p in merged_today if p["user"]["login"] not in OWNERS]
+        if parts:
+            post(gen, "**Today in no-you-didnt:** " + " · ".join(parts) + f"\n{len(free)} tasks open → #open-tasks")
     mod = channel(gid, "moderator-only")
     if mod:
         waiting = [p for p in gh("GET", "/pulls?state=open&per_page=50") or []]
