@@ -158,6 +158,7 @@ def task_list_text(items):
         else:
             open_.append(f"🟢 {line}")
     head = (f"{LIST_MARK} {len(open_)} open · {len(taken)} taken · {len(done)} done\n"
+            "Contributor tasks for no-you-didnt, open source reliability testing for AI agents and MCP servers.\n"
             "Take one: open the link and comment **/claim**. It is yours at once. One task at a time. **/unclaim** to let go. Stuck? #help\n")
     more = "https://github.com/Rsjii/no-you-didnt/issues?q=is%3Aopen+no%3Aassignee"
 
@@ -289,6 +290,20 @@ def on_pr(ev):
         refresh()
 
 
+def on_push(ev):
+    """A merge lands on main as a push: find its pull request and celebrate it."""
+    for pr in gh("GET", f"/commits/{ev.get('after', '')}/pulls") or []:
+        if pr.get("merged_at"):
+            on_pr({"action": "closed", "pull_request": pr})
+
+
+def new_prs():
+    """Pull requests opened in the last hour: pull_request_target is blocked for public repositories (Dec 2026)."""
+    for pr in gh("GET", "/pulls?state=open&sort=created&direction=desc&per_page=30") or []:
+        if datetime.fromisoformat(pr["created_at"].replace("Z", "+00:00")) > NOW - timedelta(minutes=65):
+            on_pr({"action": "opened", "pull_request": pr})
+
+
 def on_issue(ev):
     if ev["action"] in ("closed", "reopened", "unassigned", "labeled", "opened") and any(
             l["name"] in LEVELS for l in ev["issue"]["labels"]):
@@ -316,6 +331,7 @@ def has_pr(login, n):
 
 def on_hourly():
     gid = guild()
+    new_prs()
     items = refresh(gid)
     # welcome people who joined in the last hour
     gen = channel(gid, "general")
@@ -328,7 +344,8 @@ def on_hourly():
         name = m["user"].get("global_name") or m["user"]["username"]
         card("new", "🟢 New builder", f"**{name}** joined", None, None)
         if gen:
-            post(gen, f"Welcome <@{m['user']['id']}>! 👋 What do you build? {free} tasks are open in #open-tasks: "
+            post(gen, f"Welcome <@{m['user']['id']}>! 👋 This is the community around no-you-didnt, open source reliability "
+                      f"testing for AI agents and MCP servers. What do you build? {free} tasks are open in #open-tasks: "
                       "open one and comment /claim, it's yours at once. How it works: #start-here")
     # reminders and freeing stale tasks, once a day at the recap hour
     if NOW.hour == 15:
@@ -379,8 +396,8 @@ def main():
     ev = json.load(open(path, encoding="utf-8")) if path and os.path.exists(path) else {}
     if name == "issue_comment":
         on_comment(ev)
-    elif name == "pull_request_target":
-        on_pr(ev)
+    elif name == "push":
+        on_push(ev)
     elif name == "issues":
         on_issue(ev)
     elif name in ("schedule", "workflow_dispatch", "refresh"):

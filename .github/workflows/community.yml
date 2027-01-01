@@ -1,14 +1,15 @@
 # The builders' Discord, kept in step with GitHub (scripts/community.py): a task is taken by commenting "I'll take this",
 # and every step shows in Discord. Nothing from an issue, comment or pull request is run: the script only reads the event
-# JSON and calls the GitHub and Discord APIs. pull_request_target runs the script from main, never the pull request's code.
+# JSON and calls the GitHub and Discord APIs. A merge arrives as a push to main; new pull requests are picked up hourly
+# (pull_request_target is blocked for public repositories since December 2026, and it is not needed here).
 name: community
 on:
   issue_comment:
     types: [created]
   issues:
     types: [opened, closed, reopened, unassigned, labeled]
-  pull_request_target:
-    types: [opened, closed]
+  push:
+    branches: [main]
   schedule:
     - cron: "30 * * * *"  # hourly; at 15:30 UTC (21:00 IST) also reminders and the daily recap
   workflow_dispatch:
