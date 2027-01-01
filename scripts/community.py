@@ -1,7 +1,7 @@
 """The builders' Discord, kept in step with GitHub (.github/workflows/community.yml).
 
-Tasks are issues labelled `level 1`, `level 2` or `level 3`. A person takes one by commenting "I'll take this" (or /claim);
-they are assigned, one task at a time. Every step shows in Discord: a card in #activity, the task list pinned in
+Tasks are issues labelled `level 1`, `level 2` or `level 3`. A person takes one by commenting /claim on the issue (GitHub) and
+is assigned at once, one task at a time; /unclaim lets go. A plain "I'll take this" gets a reply saying to use /claim. Every step shows in Discord: a card in #activity, the task list pinned in
 #open-tasks, a shout-out in #announcements on a merge, a leaderboard, a welcome for new members, a daily recap.
 
 Only reads the event and calls the GitHub and Discord APIs: nothing from an issue or a pull request is ever run.
@@ -19,7 +19,9 @@ DRY_GH = DRY or os.environ.get("DRY_GH") == "1"  # local test: Discord for real,
 TAG = os.environ.get("TAG", "")  # "[TEST] " on every Discord post during a test
 OWNERS = {"Rsjii"}  # maintainers: their own merges are not shout-outs
 LEVELS = ("level 1", "level 2", "level 3")
-CLAIM = re.compile(r"(?i)\b(?:i'?ll take this|i will take this|can i (?:take|work on) this)\b|(?:^|\s)/claim\b")
+CLAIM = re.compile(r"(?im)^\s*/claim\b")
+UNCLAIM = re.compile(r"(?im)^\s*/unclaim\b")
+ASK = re.compile(r"(?i)\b(?:i'?ll take this|i will take this|can i (?:take|work on) this|assign (?:it |this )?to me)\b")
 LIST_MARK = "**Tasks** ·"
 BOARD_MARK = "**Leaderboard** ·"
 COLORS = {"new": 0x2ECC71, "taken": 0xF1C40F, "pr": 0x3498DB, "merged": 0x9B59B6, "freed": 0x95A5A6, "story": 0xE67E22}
@@ -156,7 +158,7 @@ def task_list_text(items):
         else:
             open_.append(f"🟢 {line}")
     head = (f"{LIST_MARK} {len(open_)} open · {len(taken)} taken · {len(done)} done\n"
-            "Take one: open the link, comment **I'll take this**, and it is yours. One task at a time. Stuck? #help\n")
+            "Take one: open the link and comment **/claim**. It is yours at once. One task at a time. **/unclaim** to let go. Stuck? #help\n")
     more = "https://github.com/Rsjii/no-you-didnt/issues?q=is%3Aopen+no%3Aassignee"
 
     def build(n_open, n_done):
@@ -216,9 +218,23 @@ def on_comment(ev):
     login = comment["user"]["login"]
     if "pull_request" in issue or issue["state"] != "open" or not any(l["name"] in LEVELS for l in issue["labels"]):
         return
-    if not CLAIM.search(comment["body"] or "") or login.endswith("[bot]"):
+    body = comment["body"] or ""
+    if login.endswith("[bot]"):
         return
     n = issue["number"]
+    if UNCLAIM.search(body):
+        if issue.get("assignee") and issue["assignee"]["login"] == login:
+            gh("DELETE", f"/issues/{n}/assignees", {"assignees": [login]})
+            gh("POST", f"/issues/{n}/comments", {"body": f"@{login} done, it's open again. Thanks for letting us know."})
+            card("freed", f"⚪ Open again: #{n}", f"**{login}** let go of *{short(issue)}*", login, issue["html_url"])
+            issue["assignee"] = None
+            refresh()
+        return
+    if not CLAIM.search(body):
+        if ASK.search(body) and not issue.get("assignee"):
+            gh("POST", f"/issues/{n}/comments", {"body": f"@{login} to take it, comment `/claim` (on its own line). "
+                                                         "It's assigned to you at once."})
+        return
     if issue.get("assignee"):
         if issue["assignee"]["login"] != login:
             gh("POST", f"/issues/{n}/comments", {"body": f"@{login} thanks! This one is already taken by "
@@ -313,7 +329,7 @@ def on_hourly():
         card("new", "🟢 New builder", f"**{name}** joined", None, None)
         if gen:
             post(gen, f"Welcome <@{m['user']['id']}>! 👋 What do you build? {free} tasks are open in #open-tasks: "
-                      "open one, comment \"I'll take this\", and it's yours. How it works: #start-here")
+                      "open one and comment /claim, it's yours at once. How it works: #start-here")
     # reminders and freeing stale tasks, once a day at the recap hour
     if NOW.hour == 15:
         for i in items:

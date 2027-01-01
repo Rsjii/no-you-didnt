@@ -12,10 +12,12 @@ def issue(n, state="open", who=None):
 
 class Community(unittest.TestCase):
     def test_claim_phrases(self):
-        for text in ["I'll take this", "ill take this please", "/claim", "Can I work on this?", "i will take this"]:
+        for text in ["/claim", "  /claim", "Thanks!\n/claim"]:
             self.assertTrue(c.CLAIM.search(text), text)
-        for text in ["nice task", "I'd take a look later maybe", "claimed by someone"]:
+        for text in ["I'll take this", "can I take this?", "nice task", "use /claim to take it", "/claimed"]:
             self.assertFalse(c.CLAIM.search(text), text)
+        self.assertTrue(c.UNCLAIM.search("/unclaim"))
+        self.assertTrue(c.ASK.search("Can I work on this?"))
 
     def test_task_list_sections_and_limit(self):
         items = [issue(n) for n in range(1, 30)] + [issue(40, who="riya"), issue(41, "closed", "arjun")]
