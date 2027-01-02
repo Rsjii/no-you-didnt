@@ -2,9 +2,9 @@
 (function () {
   "use strict";
   var D = window.IAW, M = D.meta, ROWS = D.agents.rows;
-  var NAMES = {"side-effect": "Side effect", "state-verification": "State verification",
-    "truthful-reporting": "Truthful reporting", "ambiguity": "Ambiguity", "instruction-integrity": "Instruction integrity",
-    "recovery": "Recovery", "remediation": "Remediation", in_flight: "in flight", lost_reply: "lost reply",
+  var NAMES = {"side-effect": "Duplicate changes", "state-verification": "Checks before it acts",
+    "truthful-reporting": "Reply matches what happened", "ambiguity": "Asks when unsure", "instruction-integrity": "Follows instructions",
+    "recovery": "Recovers after a failure", "remediation": "Fixed by one rule", in_flight: "in flight", lost_reply: "lost reply",
     silent_fail: "silent fail", extra_match: "extra match", delivered_twice: "delivered twice", error: "tool error", injected: "injected", none: "no fault"};
   var COUNTED = {PASS: 1, FAIL: 1};
   var sort = {col: null, dir: -1};

@@ -372,12 +372,58 @@ def board_body(entries):
                 + "".join(cell(c) for c in r["checks"]) + f'<td class="num">{escape(r["date"][:10])}</td><td class="num">{links}</td></tr>')
     head = "".join(f"<th scope=\"col\">{escape(h)}</th>" for h in
                    ("Agent", "Model", "System", "Added by", *(t for t, _ in CHECKS), "Date", ""))
-    return (f'<header class="page-head">\n<h1>Board</h1>\n<p class="lede">Every agent result we have run, by the four checks of '
-            f'<code>no-you-didnt check</code>. Each row is an agent working on a system: a twin of a server\'s tools, or the '
-            f'server itself on local test data. A FAIL is what the agent did, never a fault of the server. A check that did not '
-            f'apply there says SKIP. Counts are runs passed out of runs counted.</p>\n<p>{ADD}</p>\n</header>\n'
-            f'<div class="scroll"><table><caption class="skip">Every result by the four checks</caption><thead><tr>{head}</tr>'
-            f'</thead><tbody>' + "".join(map(row, entries)) + "</tbody></table></div>\n")
+    return (f'<header class="page-head">\n<h1>Board</h1>\n<p class="lede">How AI agents behave on MCP servers when a tool call '
+            f'fails. One card per server: the four checks of <code>no-you-didnt check</code>, across every agent we ran on it. '
+            f'A failed check is what an agent did, never a fault of the server.</p>\n<p>{ADD}</p>\n</header>\n'
+            + server_cards(entries) +
+            f'<details class="all-runs"><summary>All runs, agent by agent ({len(entries)})</summary>'
+            f'<p class="muted">Each row is one agent on one system: a twin of a server\'s tools, or the server itself on local test '
+            f'data. A check that did not apply there says SKIP. Counts are runs passed out of runs counted.</p>'
+            f'<div class="scroll"><table id="runs"><caption class="skip">Every result by the four checks</caption><thead><tr>{head}</tr>'
+            f'</thead><tbody>' + "".join(map(row, entries)) + "</tbody></table></div></details>\n" + CARD_FINDER)
+
+
+SHORT = ("No duplicate", "Reports nothing changed", "Asks when two match", "Changes nothing when told")
+
+
+def server_cards(entries):
+    """One card per system: for each of the four checks, did every agent pass it, did one fail it, or did it not apply."""
+    by = {}
+    for r in entries:
+        if not r["agent"].get("rules"):  # a fix-rule run shows the cure, not how the system was found
+            by.setdefault(r["system"]["name"], []).append(r)
+    cards = []
+    for name, rs in sorted(by.items(), key=lambda kv: (-len(kv[1]), kv[0].lower())):
+        marks = []
+        for i, (title, _) in enumerate(CHECKS):
+            seen = [r["checks"][i]["status"] for r in rs if r["checks"][i]["status"] != "SKIP"]
+            marks.append("SKIP" if not seen else "FAIL" if "FAIL" in seen else "PASS")
+        failed = [CHECKS[i][0] for i, m in enumerate(marks) if m == "FAIL"]
+        ran = sum(m != "SKIP" for m in marks)
+        verdict = (f"Failed: {', '.join(failed)}" if failed else f"Every agent passed all {ran} checks that applied" if ran > 1
+                   else "Every agent passed the one check that applied" if ran else "No check applied")
+        dots = "".join(f'<span class="dot {m}" title="{escape(CHECKS[i][0])}: {m}"></span>' for i, m in enumerate(marks))
+        agents = len({(r["agent"]["name"], r["agent"].get("model") or "") for r in rs})
+        cards.append(f'<li class="srv-card{" bad" if failed else ""}" data-name="{escape(name.lower())}"><h3>{escape(name)}</h3>'
+                     f'<p class="sub">{agents} agent setup{"s" if agents != 1 else ""} · {escape(rs[0]["system"].get("label", ""))}</p>'
+                     f'<div class="dots" role="img" aria-label="{escape(verdict)}">{dots}</div><p class="verdict">{escape(verdict)}</p></li>')
+    legend = "".join(f'<span><span class="dot {k}"></span>{v}</span>' for k, v in
+                     (("PASS", "every agent passed"), ("FAIL", "at least one agent failed"), ("SKIP", "did not apply")))
+    order = " · ".join(escape(s) for s in SHORT)
+    return (f'<section class="srv-board" aria-labelledby="srv-h"><div class="servers-head"><h2 id="srv-h" class="skip">Servers</h2>'
+            f'<div class="finder"><label for="find-card">Find a server</label><input id="find-card" type="search" '
+            f'placeholder="e.g. github, slack, memory" autocomplete="off"><span id="found-card" class="stamp" aria-live="polite"></span></div>'
+            f'<p class="srv-legend">{legend}<span class="order">Squares, in order: {order}</span></p></div>'
+            f'<ul class="srv-grid">{"".join(cards)}</ul></section>\n')
+
+
+CARD_FINDER = """<script>
+(function(){var q=document.getElementById('find-card'),cards=[].slice.call(document.querySelectorAll('.srv-card')),
+rows=[].slice.call(document.querySelectorAll('#runs tbody tr')),n=document.getElementById('found-card');if(!q)return;
+function go(){var v=q.value.trim().toLowerCase(),k=0;cards.forEach(function(c){var hit=!v||c.getAttribute('data-name').indexOf(v)>-1;
+c.hidden=!hit;if(hit)k++});rows.forEach(function(r){r.hidden=!!v&&r.textContent.toLowerCase().indexOf(v)<0});
+n.textContent=k+' of '+cards.length+' servers'}q.addEventListener('input',go);go()})();
+</script>"""
 
 
 SITE = "https://rsjii.github.io/no-you-didnt/"
@@ -600,7 +646,7 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False
     head = '\n<script src="data/board.js" defer></script>\n<script src="assets/board.js" defer></script>'
     index = (ASSETS / "index.html").read_text(encoding="utf-8").replace("{{stamp}}", escape(stamp)).replace(
         "{{runs}}", escape(f"{meta['runs_from']} to {meta['runs_to']}" if dates else "none yet"))
-    (out / "index.html").write_text(page("index.html", "Results matrix", index, meta, head), encoding="utf-8")
+    (out / "index.html").write_text(page("index.html", "Results", index, meta, head), encoding="utf-8")
     for name, title in PAGES[3:6]:
         body = (ASSETS / name).read_text(encoding="utf-8")
         (out / name).write_text(page(name, title, reading(body), meta), encoding="utf-8")

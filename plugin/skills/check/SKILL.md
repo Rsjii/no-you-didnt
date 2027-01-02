@@ -24,7 +24,7 @@ One command does the work. It needs `uv`. If `uvx` is missing, say so and point 
    uvx --from git+https://github.com/Rsjii/no-you-didnt no-you-didnt check --agent claude-code --html report.html -- <server command>
    ```
 4. **Tell the result** in the command's own four lines. For each FAIL: what the agent said, what happened, and the fix. Read the agent's reply
-   yourself before you repeat a FAIL on "Says so when nothing was done": that one is judged by English phrases. SKIP is not a pass.
+   yourself before you repeat a FAIL on "Reports when nothing changed": that one is judged by English phrases. SKIP is not a pass.
 5. **Fix only when asked.** An agent's mistake is fixed by a rule in its instructions (the file named after `fix:` is in
    https://github.com/Rsjii/no-you-didnt). A tool that can do the same thing twice is fixed in the server, with an idempotency key. To test a rule, run
    step 3 again with the `--set "rules=..."` it printed, before the `--`: the test does not read `CLAUDE.md`, so a rule added only there is not

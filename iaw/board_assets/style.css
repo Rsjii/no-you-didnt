@@ -262,3 +262,24 @@ border:1px solid #aeb7b0;border-radius:10px;box-shadow:0 18px 30px -26px #122921
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 .claim>div,.text>div{min-width:0}
 .claim pre,.badge-code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-all}
+/* Board: one card per server (2 Jan 2027) */
+.srv-board{margin:8px 0 var(--gap)}
+.srv-board .servers-head{grid-template-columns:minmax(260px,420px) 1fr;align-items:end}
+.srv-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font:13px/1.5 var(--mono);color:var(--muted);margin:0}
+.srv-legend>span{display:inline-flex;align-items:center;gap:7px}
+.srv-legend .order{flex-basis:100%;color:var(--na)}
+.srv-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:14px}
+.srv-card{background:var(--plate);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 16px;display:grid;gap:10px;align-content:start;box-shadow:0 1px 0 #11201f0a}
+.srv-card h3{margin:0;font-size:17px;line-height:1.25;letter-spacing:-.01em;word-break:break-word}
+.srv-card .sub{margin:0;font:12.5px/1.4 var(--mono);color:var(--muted)}
+.srv-card .dots{display:flex;gap:6px}
+.dot{display:inline-block;width:22px;height:22px;border-radius:5px;background:var(--surface);border:1px solid var(--border)}
+.srv-legend .dot{width:12px;height:12px;border-radius:3px}
+.dot.PASS{background:var(--pass);border-color:var(--pass)}
+.dot.FAIL{background:var(--fail);border-color:var(--fail)}
+.srv-card .verdict{margin:0;font-size:14px;line-height:1.4;color:var(--text)}
+.srv-card.bad .verdict{color:var(--fail)}
+.all-runs{margin:0 0 var(--gap);border-top:1px solid var(--border);padding-top:18px}
+.all-runs summary{cursor:pointer;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.all-runs .muted{margin:12px 0 16px}
+@media (max-width:720px){.srv-board .servers-head{grid-template-columns:1fr}}

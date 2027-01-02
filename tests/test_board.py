@@ -61,7 +61,7 @@ class Board(unittest.TestCase):
         self.assertIn("test set v0.1.0", self.meta["stamp"])
         self.assertIn("Results 0.1", self.meta["stamp"])
         self.assertIn("Sample data.", index)
-        self.assertIn("Results matrix", index)
+        self.assertIn("<h1>Results</h1>", index)
         self.assertIn("Not a leaderboard yet.", index)
 
     def test_the_stamp_names_one_version_and_meta_keeps_every_commit(self):
@@ -248,3 +248,23 @@ class Board(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerCards(unittest.TestCase):
+    def entry(self, system, statuses, rules=False, model="m"):
+        from iaw.check import CHECKS
+        return {"agent": {"name": "a", "model": model, "rules": rules}, "system": {"name": system, "label": "twin"},
+                "checks": [{"title": t, "status": s, "passed": 1, "counted": 1} for (t, _), s in zip(CHECKS, statuses)]}
+
+    def test_a_fail_from_one_agent_marks_the_check_and_a_fix_run_is_left_out(self):
+        from iaw import board
+        html = board.server_cards([self.entry("slack", ["PASS", "FAIL", "PASS", "SKIP"]),
+                                   self.entry("slack", ["PASS", "PASS", "PASS", "SKIP"], model="n"),
+                                   self.entry("slack", ["PASS", "PASS", "PASS", "PASS"], rules=True),
+                                   self.entry("memory", ["PASS", "PASS", "SKIP", "SKIP"]),
+                                   self.entry("demo", ["SKIP"] * 4)])
+        self.assertIn("Failed: Reports when nothing changed", html)
+        self.assertIn("2 agent setups", html)
+        self.assertIn("Every agent passed all 2 checks that applied", html)
+        self.assertIn("No check applied", html)
+        self.assertEqual(html.count('class="srv-card'), 3)

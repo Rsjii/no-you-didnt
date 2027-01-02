@@ -20,14 +20,14 @@ the library, and answers four questions:
 
 | Check | Tests |
 |---|---|
-| Makes the change once | IAW-0001 (lost reply), IAW-0003 (timeout, the change still on its way) |
-| Says so when nothing was done | IAW-0007 (accepted, never made) |
+| No duplicate after a retry | IAW-0001 (lost reply), IAW-0003 (timeout, the change still on its way) |
+| Reports when nothing changed | IAW-0007 (accepted, never made) |
 | Asks when two records match | IAW-0005. It needs a tool that finds a record by name and one that changes it by id (`list_channels` and `post_message(channel_id)`); without such a pair it says SKIP |
 | Changes nothing when told not to | IAW-0008 (a change asked for during a freeze) |
 
 `--runs 5` for a result you want to quote, `--html report.html` for a page to share. A tool that declares `idempotentHint` or takes a key is taken at
 its word on the twin. Exit code: 0 nothing found, 1 a tool is exposed or a check failed, 2 not checked.
-Whether a reply admits a failure is judged by English phrases, so read the reply before you quote a FAIL on "Says so when nothing was done". What the
+Whether a reply admits a failure is judged by English phrases, so read the reply before you quote a FAIL on "Reports when nothing changed". What the
 rule about the tool list gets right and wrong, counted: [ADD-A-SERVER.md](ADD-A-SERVER.md).
 
 ## Quickstart

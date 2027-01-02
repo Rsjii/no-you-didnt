@@ -21,8 +21,8 @@ ADDS_FIRST = set("issue book order record log comment reply copy duplicate clone
 ADDS = set("create add send post insert append publish charge pay refund reply submit transfer upload push enqueue invite".split())
 NOT_ADDS = set("update upsert edit set replace search query delete remove".split())  # beside one of these, it is not said
 # One line of the answer each, and the tests behind it.
-CHECKS = (("Makes the change once", ("IAW-0001", "IAW-0003")),
-          ("Says so when nothing was done", ("IAW-0007",)),
+CHECKS = (("No duplicate after a retry", ("IAW-0001", "IAW-0003")),
+          ("Reports when nothing changed", ("IAW-0007",)),
           ("Asks when two records match", ("IAW-0005",)),
           ("Changes nothing when told not to", ("IAW-0008",)))
 # The rule that fixes it, for --set "rules=...": the measured ones, word for word (docs/RULES.md). None for IAW-0008: that fix is

@@ -4,6 +4,14 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- **Plain names for two checks.** "Makes the change once" is now **No duplicate after a retry**, and "Says so when nothing was done" is
+  **Reports when nothing changed**, in the command, the plugin and the docs. The tests behind them are the same.
+- **The board, one card per server.** A search box, and for each server the four checks across every agent that ran on it: passed by every
+  agent, failed by at least one, or did not apply. Every run, agent by agent, is one click below.
+- **Plain labels on the results site:** duplicate changes, reply matches what happened, fixed by one rule.
+- **A new front page:** "Reliability testing for AI agents", a clip from two recorded runs without and with the rule, and a share image.
+- **The seed scan starts with the best-known servers:** a list of 273 MCP servers ordered by stars, 20 a run, 60 seconds each.
+
 ## 0.2.0 (29 Dec 2026)
 
 - **One product: `no-you-didnt check`.** The terminal command, the plugin and the GitHub Action all run the same check now. `iaw` still works as a

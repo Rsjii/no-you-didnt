@@ -21,10 +21,10 @@ const open = async (name, width, height, scale = 1.5) => {
 }
 if (want('logo')) await (await open('logo', 512, 512)).screenshot({ path: join(out, 'logo.png'), omitBackground: true, scale: 'css' })
 if (want('social')) await (await open('card', 1280, 640)).screenshot({ path: join(out, 'social.png') })
-for (const [name, to] of [['check', 'check'], ['clip', 'done'], ['story', 'story']].filter((x) => want(x[1]))) {
-  const frames = mkdtempSync(join(tmpdir(), 'clip-')), scale = name === 'story' ? 2 : 1.5, page = await open(name, 960, 640, scale), n = Math.round(await page.evaluate(() => window.LENGTH) * FPS)
+for (const [name, to] of [['check', 'check'], ['clip', 'done'], ['story', 'story'], ['demo', 'demo']].filter((x) => want(x[1]))) {
+  const [w, h] = name === 'demo' ? [1280, 720] : [960, 640], frames = mkdtempSync(join(tmpdir(), 'clip-')), scale = name === 'story' ? 2 : 1.5, page = await open(name, w, h, scale), n = Math.round(await page.evaluate(() => window.LENGTH) * FPS)
   // each frame depends only on its time, so eight pages share the work
-  await Promise.all([page, ...await Promise.all([1, 2, 3, 4, 5, 6, 7].map(() => open(name, 960, 640, scale)))].map(async (p, k) => {
+  await Promise.all([page, ...await Promise.all([1, 2, 3, 4, 5, 6, 7].map(() => open(name, w, h, scale)))].map(async (p, k) => {
     for (let i = k; i < n; i += 8) { await p.evaluate((t) => window.draw(t), i / FPS); await p.screenshot({ path: join(frames, `${String(i).padStart(4, '0')}.png`) }) }
   }))
   const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(frames, '%04d.png'), ...a])
