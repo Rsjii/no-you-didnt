@@ -1,0 +1,40 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-coding-solo-godot-mcp",
+ "runner": "npx",
+ "package": "@coding-solo/godot-mcp",
+ "version": "",
+ "command": "npx -y @coding-solo/godot-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "add_node",
+   "create_scene"
+  ],
+  "unsaid": [
+   "export_mesh_library",
+   "launch_editor",
+   "load_sprite",
+   "run_project",
+   "save_scene",
+   "stop_project",
+   "update_project_uids"
+  ],
+  "declared": [],
+  "read": [
+   "get_debug_output",
+   "get_godot_version",
+   "get_project_info",
+   "get_uid",
+   "list_projects"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/Coding-Solo/godot-mcp",
+ "description": "MCP server for interfacing with Godot game engine. Provides tools for launching the editor, running projects, and capturing debug output."
+}

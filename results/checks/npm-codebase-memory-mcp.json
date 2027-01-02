@@ -1,0 +1,43 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-codebase-memory-mcp",
+ "runner": "npx",
+ "package": "codebase-memory-mcp",
+ "version": "",
+ "command": "npx -y codebase-memory-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "2 of 4 write tools do not say whether a retry is safe.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [
+   "ingest_traces",
+   "manage_adr"
+  ],
+  "declared": [
+   "delete_project",
+   "index_repository"
+  ],
+  "read": [
+   "check_index_coverage",
+   "compare_graphs",
+   "detect_changes",
+   "get_architecture",
+   "get_code_snippet",
+   "get_file_outline",
+   "get_graph_schema",
+   "index_status",
+   "list_projects",
+   "query_graph",
+   "search_code",
+   "search_graph",
+   "trace_path"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/DeusData/codebase-memory-mcp",
+ "description": "Local code intelligence for developers and AI agents. Connect code, docs and infrastructure in a persistent graph, with CBM Lens, MCP tools, agent integrations and change-aware test selection."
+}

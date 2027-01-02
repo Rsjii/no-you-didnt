@@ -1,0 +1,65 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-chrome-devtools-mcp",
+ "runner": "npx",
+ "package": "chrome-devtools-mcp",
+ "version": "",
+ "command": "npx -y chrome-devtools-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 26 write tools adds something and declares no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "upload_file"
+  ],
+  "unsaid": [
+   "click",
+   "close_page",
+   "drag",
+   "emulate",
+   "evaluate_script",
+   "fill",
+   "fill_form",
+   "get_network_request",
+   "handle_dialog",
+   "hover",
+   "lighthouse_audit",
+   "navigate_page",
+   "new_page",
+   "performance_start_trace",
+   "performance_stop_trace",
+   "resize_page",
+   "resolve_devtools_comment",
+   "screencast_start",
+   "screencast_stop",
+   "set_logpoints",
+   "take_heapsnapshot",
+   "take_screenshot",
+   "take_snapshot",
+   "type_text"
+  ],
+  "declared": [
+   "press_key"
+  ],
+  "read": [
+   "get_console_message",
+   "get_css_styles",
+   "get_devtools_comments",
+   "list_console_messages",
+   "list_network_requests",
+   "list_pages",
+   "open_devtools",
+   "performance_analyze_custom_track",
+   "performance_analyze_insight",
+   "reveal_in_devtools",
+   "select_page",
+   "wait_for"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+ "description": "Chrome DevTools for coding agents"
+}
