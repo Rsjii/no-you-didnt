@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-exa-mcp-server",
+ "runner": "npx",
+ "package": "exa-mcp-server",
+ "version": "",
+ "command": "npx -y exa-mcp-server",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "Every tool only reads. A retry changes nothing.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [],
+  "declared": [],
+  "read": [
+   "web_fetch_exa",
+   "web_search_exa"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/exa-labs/exa-mcp-server",
+ "description": "Exa MCP for web search and web crawling!"
+}

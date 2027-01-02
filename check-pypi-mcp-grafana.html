@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mcp-grafana MCP server: reliability check · no-you-didnt</title>
+<meta name="description" content="mcp-grafana MCP server: 66 tools only read, 22 change something. 5 of 22 write tools add something and declare no protection against a duplicate side effect. Read from its tool list by no-you-didnt; declared, not proven.">
+<meta property="og:description" content="mcp-grafana MCP server: 66 tools only read, 22 change something. 5 of 22 write tools add something and declare no protection against a duplicate side effect. Read from its tool list by no-you-didnt; declared, not proven.">
+<link rel="canonical" href="https://rsjii.github.io/no-you-didnt/check-pypi-mcp-grafana.html">
+<meta property="og:url" content="https://rsjii.github.io/no-you-didnt/check-pypi-mcp-grafana.html">
+<meta property="og:title" content="mcp-grafana MCP server: reliability check">
+<meta property="og:site_name" content="no-you-didnt">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://rsjii.github.io/no-you-didnt/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">no-you-didnt</a>
+<nav aria-label="Pages"><a href="index.html">Results</a><a href="board.html" aria-current=page>Board</a><a href="servers.html">Retry safety</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<p class="back"><a href="board.html#servers">All servers</a></p>
+<header class="page-head srv-head">
+<p class="eyebrow">MCP server · uvx · latest</p>
+<h1>mcp-grafana</h1>
+<p class="about">MCP server for Grafana</p>
+<p class="verdict">5 of 22 write tools add something and declare no protection against a duplicate side effect.</p>
+<div class="meta"><span class="chip">Unclaimed</span><span class="stamp">Checked 2027-01-02, found in the MCP Registry · <a href="https://github.com/grafana/mcp-grafana">source</a></span><img class="badge" src="https://img.shields.io/endpoint?url=https%3A%2F%2Frsjii.github.io%2Fno-you-didnt%2Fbadges%2Fpypi-mcp-grafana.json" alt="no-you-didnt badge" height="20"></div>
+<div class="tiles"><div class="tile exposed"><span class="n">5</span><span class="t">add something, no protection</span></div><div class="tile unsaid"><span class="n">11</span><span class="t">change something, say nothing</span></div><div class="tile declared"><span class="n">6</span><span class="t">declare protection</span></div><div class="tile read"><span class="n">66</span><span class="t">only read</span></div></div>
+<p class="note">The check read the server's tool list: no tool was called and nothing was changed. What a tool declares is read, not proven. <a href="https://x.com/intent/post?text=mcp-grafana+on+no-you-didnt%3A+5+of+22+write+tools+add+something+and+declare+no+protection+against+a+duplicate+side+effect.&amp;url=https%3A%2F%2Frsjii.github.io%2Fno-you-didnt%2Fcheck-pypi-mcp-grafana.html">Share this page</a></p>
+</header>
+<section class="claim"><div><h2>Is this your server?</h2><p>Add the badge to your README, then claim the page. It will say it is looked after by you, and every new check comes to you first.</p></div><div class="claim-do"><pre><code>[![no-you-didnt](https://img.shields.io/endpoint?url=https%3A%2F%2Frsjii.github.io%2Fno-you-didnt%2Fbadges%2Fpypi-mcp-grafana.json)](https://rsjii.github.io/no-you-didnt/check-pypi-mcp-grafana.html)</code></pre><p><a class="btn primary" href="https://github.com/Rsjii/no-you-didnt/issues/new?template=claim-a-server.yml&amp;title=Claim%3A+mcp-grafana&amp;server=pypi-mcp-grafana&amp;repo=https%3A%2F%2Fgithub.com%2Fgrafana%2Fmcp-grafana">Claim this page</a></p></div></section>
+<section class="text"><h2>Add something, and declare no protection against a repeated call <span class="count">5</span></h2><div><ul class="tools"><li><code>add_activity_to_incident</code></li><li><code>create_annotation</code></li><li><code>create_datasource</code></li><li><code>create_folder</code></li><li><code>create_incident</code></li></ul></div></section><section class="text"><h2>Change something, and do not say whether a repeated call is safe <span class="count">11</span></h2><div><ul class="tools"><li><code>alerting_routing_write</code></li><li><code>alerting_rules_write</code></li><li><code>alerting_silences_write</code></li><li><code>delete_annotation</code></li><li><code>generate_deeplink</code></li><li><code>grafana_api_request</code></li><li><code>install_plugin</code></li><li><code>save_chart</code></li><li><code>update_alert_group</code></li><li><code>update_annotation</code></li><li><code>update_dashboard</code></li></ul></div></section><section class="text"><h2>Declare protection: an idempotency key, or idempotentHint <span class="count">6</span></h2><div><ul class="tools"><li><code>create_snapshot</code></li><li><code>delete_snapshot</code></li><li><code>query_datasource</code></li><li><code>render_grafana_app</code></li><li><code>update_datasource</code></li><li><code>update_incident</code></li></ul></div></section><section class="text"><h2>Only read <span class="count">66</span></h2><div><ul class="tools"><li><code>alerting_manage_routing</code></li><li><code>alerting_rules_read</code></li><li><code>alerting_silences_read</code></li><li><code>analyze_loki_labels</code></li><li><code>check_datasources_health</code></li><li><code>diff_tempo_traces</code></li><li><code>get_alert_group</code></li><li><code>get_annotation_tags</code></li><li><code>get_annotations</code></li><li><code>get_assertions</code></li><li><code>get_chart_options</code></li><li><code>get_current_oncall_users</code></li><li><code>get_dashboard_by_uid</code></li><li><code>get_dashboard_panel_queries</code></li><li><code>get_dashboard_property</code></li><li><code>get_dashboard_summary</code></li><li><code>get_datasource</code></li><li><code>get_doc</code></li><li><code>get_incident</code></li><li><code>get_oncall_shift</code></li><li><code>get_panel_image</code></li><li><code>get_plugin</code></li><li><code>get_query_schema</code></li><li><code>get_snapshot</code></li><li><code>get_tempo_trace</code></li><li><code>get_tempo_traceql_docs</code></li><li><code>list_alert_groups</code></li><li><code>list_dashboard_versions</code></li><li><code>list_datasources</code></li><li><code>list_incident_custom_fields</code></li><li><code>list_incidents</code></li><li><code>list_loki_label_names</code></li><li><code>list_loki_label_values</code></li><li><code>list_oncall_escalation_chains</code></li><li><code>list_oncall_integrations</code></li><li><code>list_oncall_outgoing_webhooks</code></li><li><code>list_oncall_schedules</code></li><li><code>list_oncall_teams</code></li><li><code>list_oncall_users</code></li><li><code>list_prometheus_label_names</code></li><li><code>list_prometheus_label_values</code></li><li><code>list_prometheus_metric_metadata</code></li><li><code>list_prometheus_metric_names</code></li><li><code>list_provisioning_repositories</code></li><li><code>list_pyroscope_label_names</code></li><li><code>list_pyroscope_label_values</code></li><li><code>list_pyroscope_profile_types</code></li><li><code>list_snapshots</code></li><li><code>list_tempo_attribute_names</code></li><li><code>list_tempo_attribute_values</code></li><li><code>query_loki_logs</code></li><li><code>query_loki_patterns</code></li><li><code>query_loki_stats</code></li><li><code>query_prometheus</code></li><li><code>query_prometheus_histogram</code></li><li><code>query_pyroscope</code></li><li><code>query_tempo_exceptions</code></li><li><code>query_tempo_metrics</code></li><li><code>search_dashboards</code></li><li><code>search_docs</code></li><li><code>search_folders</code></li><li><code>search_plugin_information</code></li><li><code>search_tempo_traces</code></li><li><code>suggest_loki_alloy_label_config</code></li><li><code>user_info</code></li><li><code>validate_provisioning_file</code></li></ul></div></section>
+<section class="text"><h2>Badge</h2><div><p>For the README:</p><pre class="badge-code"><code>[![no-you-didnt](https://img.shields.io/endpoint?url=https%3A%2F%2Frsjii.github.io%2Fno-you-didnt%2Fbadges%2Fpypi-mcp-grafana.json)](https://rsjii.github.io/no-you-didnt/check-pypi-mcp-grafana.html)</code></pre></div></section>
+<section class="text"><h2>Next</h2><div><p>What an agent does with these tools while things go wrong, on a twin of them, with your own agent sign-in:</p><pre><code>no-you-didnt check --agent claude-code --runs 5 --html report.html -- uvx mcp-grafana</code></pre></div></section>
+
+</main>
+<footer class="wrap foot">
+<p>Checked 2027-01-02. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/no-you-didnt">Source</a>.</p>
+<p>Built by <a href="https://selflyx.com">Selflyx</a>. We build AI agents and put them in production.
+<a href="https://selflyx.com/contact/">Start a conversation</a></p>
+</footer>
+</body>
+</html>

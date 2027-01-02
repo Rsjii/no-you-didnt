@@ -1,0 +1,32 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-concord-ai-concord-mcp",
+ "runner": "npx",
+ "package": "@concord-ai/concord-mcp",
+ "version": "",
+ "command": "npx -y @concord-ai/concord-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 4 write tools adds something and declares no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "transfer_work"
+  ],
+  "unsaid": [
+   "finish_work",
+   "start_work"
+  ],
+  "declared": [
+   "update_work"
+  ],
+  "read": [
+   "inspect_work"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/Get-Concord-AI/concord-mcp",
+ "description": "Live messaging for coding agents"
+}

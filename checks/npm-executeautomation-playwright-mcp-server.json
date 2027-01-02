@@ -1,0 +1,60 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-executeautomation-playwright-mcp-server",
+ "runner": "npx",
+ "package": "@executeautomation/playwright-mcp-server",
+ "version": "",
+ "command": "npx -y @executeautomation/playwright-mcp-server",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "2 of 29 write tools add something and declare no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "playwright_post",
+   "playwright_upload_file"
+  ],
+  "unsaid": [
+   "clear_codegen_session",
+   "end_codegen_session",
+   "playwright_assert_response",
+   "playwright_click",
+   "playwright_click_and_switch_tab",
+   "playwright_close",
+   "playwright_console_logs",
+   "playwright_custom_user_agent",
+   "playwright_delete",
+   "playwright_drag",
+   "playwright_evaluate",
+   "playwright_expect_response",
+   "playwright_fill",
+   "playwright_go_back",
+   "playwright_go_forward",
+   "playwright_hover",
+   "playwright_iframe_click",
+   "playwright_iframe_fill",
+   "playwright_navigate",
+   "playwright_patch",
+   "playwright_put",
+   "playwright_resize",
+   "playwright_save_as_pdf",
+   "playwright_screenshot",
+   "playwright_select",
+   "start_codegen_session"
+  ],
+  "declared": [
+   "playwright_press_key"
+  ],
+  "read": [
+   "get_codegen_session",
+   "playwright_get",
+   "playwright_get_visible_html",
+   "playwright_get_visible_text"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/executeautomation/mcp-playwright",
+ "description": "Playwright Model Context Protocol Server - Tool to automate Browsers and APIs in Claude Desktop, Cline, Cursor IDE and More \ud83d\udd0c"
+}

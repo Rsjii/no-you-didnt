@@ -1,0 +1,28 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-mcp-markdownify-server",
+ "runner": "npx",
+ "package": "mcp-markdownify-server",
+ "version": "",
+ "command": "npx -y mcp-markdownify-server",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "Every tool only reads. A retry changes nothing.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [],
+  "declared": [],
+  "read": [
+   "convert-git-repo",
+   "convert-local-file",
+   "convert-web-url",
+   "get-markdown-file"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/zcaceres/markdownify-mcp",
+ "description": "A Model Context Protocol server for converting almost anything to Markdown"
+}

@@ -1,0 +1,194 @@
+[
+ {
+  "slug": "npm-antv-mcp-server-chart",
+  "package": "@antv/mcp-server-chart",
+  "version": "",
+  "headline": "Every tool only reads. A retry changes nothing.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-browsermcp-mcp",
+  "package": "@browsermcp/mcp",
+  "version": "",
+  "headline": "1 of 1 write tool does not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-coding-solo-godot-mcp",
+  "package": "@coding-solo/godot-mcp",
+  "version": "",
+  "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-concord-ai-concord-mcp",
+  "package": "@concord-ai/concord-mcp",
+  "version": "",
+  "headline": "1 of 4 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-dbx-app-mcp-server",
+  "package": "@dbx-app/mcp-server",
+  "version": "",
+  "headline": "1 of 3 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-executeautomation-playwright-mcp-server",
+  "package": "@executeautomation/playwright-mcp-server",
+  "version": "",
+  "headline": "2 of 29 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-jpisnice-shadcn-ui-mcp-server",
+  "package": "@jpisnice/shadcn-ui-mcp-server",
+  "version": "",
+  "headline": "1 of 1 write tool does not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-mobilenext-mobile-mcp",
+  "package": "@mobilenext/mobile-mcp",
+  "version": "",
+  "headline": "25 of 25 write tools do not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-modelcontextprotocol-server-everything",
+  "package": "@modelcontextprotocol/server-everything",
+  "version": "",
+  "headline": "3 of 4 write tools do not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-next-ai-drawio-mcp-server",
+  "package": "@next-ai-drawio/mcp-server",
+  "version": "",
+  "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-playwright-mcp",
+  "package": "@playwright/mcp",
+  "version": "",
+  "headline": "1 of 18 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-upstash-context7-mcp",
+  "package": "@upstash/context7-mcp",
+  "version": "",
+  "headline": "Every tool only reads. A retry changes nothing.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-wonderwhy-er-desktop-commander",
+  "package": "@wonderwhy-er/desktop-commander",
+  "version": "",
+  "headline": "1 of 12 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-arxiv-mcp-server",
+  "package": "arxiv-mcp-server",
+  "version": "",
+  "headline": "8 of 8 write tools do not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-autoclip-mcp",
+  "package": "autoclip-mcp",
+  "version": "",
+  "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-awslabs-aurora-dsql-mcp-server",
+  "package": "awslabs.aurora-dsql-mcp-server",
+  "version": "",
+  "headline": "3 of 3 write tools do not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-chrome-devtools-mcp",
+  "package": "chrome-devtools-mcp",
+  "version": "",
+  "headline": "1 of 26 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-codebase-memory-mcp",
+  "package": "codebase-memory-mcp",
+  "version": "",
+  "headline": "2 of 4 write tools do not say whether a retry is safe.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-exa-mcp-server",
+  "package": "exa-mcp-server",
+  "version": "",
+  "headline": "Every tool only reads. A retry changes nothing.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-firecrawl-mcp",
+  "package": "firecrawl-mcp",
+  "version": "",
+  "headline": "1 of 8 write tools adds something and declares no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-mcp-grafana",
+  "package": "mcp-grafana",
+  "version": "",
+  "headline": "5 of 22 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "npm-mcp-markdownify-server",
+  "package": "mcp-markdownify-server",
+  "version": "",
+  "headline": "Every tool only reads. A retry changes nothing.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-mcp-server-linkedin",
+  "package": "mcp-server-linkedin",
+  "version": "",
+  "headline": "3 of 12 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ },
+ {
+  "slug": "pypi-workspace-mcp",
+  "package": "workspace-mcp",
+  "version": "",
+  "headline": "15 of 64 write tools add something and declare no protection against a duplicate side effect.",
+  "date": "2027-01-02",
+  "maintainer": ""
+ }
+]
