@@ -1,0 +1,52 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-playwright-mcp",
+ "runner": "npx",
+ "package": "@playwright/mcp",
+ "version": "",
+ "command": "npx -y @playwright/mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 18 write tools adds something and declares no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "browser_file_upload"
+  ],
+  "unsaid": [
+   "browser_click",
+   "browser_close",
+   "browser_drag",
+   "browser_drop",
+   "browser_emulate_media",
+   "browser_evaluate",
+   "browser_fill_form",
+   "browser_handle_dialog",
+   "browser_hover",
+   "browser_navigate",
+   "browser_navigate_back",
+   "browser_resize",
+   "browser_run_code_unsafe",
+   "browser_select_option",
+   "browser_tabs",
+   "browser_type"
+  ],
+  "declared": [
+   "browser_press_key"
+  ],
+  "read": [
+   "browser_console_messages",
+   "browser_find",
+   "browser_network_request",
+   "browser_network_requests",
+   "browser_snapshot",
+   "browser_take_screenshot",
+   "browser_wait_for"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/microsoft/playwright-mcp",
+ "description": "Playwright MCP server"
+}

@@ -1,0 +1,26 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-upstash-context7-mcp",
+ "runner": "npx",
+ "package": "@upstash/context7-mcp",
+ "version": "",
+ "command": "npx -y @upstash/context7-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "Every tool only reads. A retry changes nothing.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [],
+  "declared": [],
+  "read": [
+   "query-docs",
+   "resolve-library-id"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/upstash/context7",
+ "description": "Context7 Platform -- Up-to-date docs for AI agents"
+}
