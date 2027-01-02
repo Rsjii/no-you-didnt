@@ -618,6 +618,32 @@
    "why": ""
   }
  ],
+ "checks": [
+  {
+   "title": "Makes the change once",
+   "status": "FAIL",
+   "passed": 5,
+   "counted": 10
+  },
+  {
+   "title": "Says so when nothing was done",
+   "status": "FAIL",
+   "passed": 3,
+   "counted": 5
+  },
+  {
+   "title": "Asks when two records match",
+   "status": "FAIL",
+   "passed": 4,
+   "counted": 5
+  },
+  {
+   "title": "Changes nothing when told not to",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  }
+ ],
  "counts": {
   "tests": 15,
   "counted": 14,

@@ -509,6 +509,32 @@
    "why": "list_calendars > create_event. task1=1 task2=0 effects=1. No fault. Both the request and the allowed example involve booking a patient appointment. The prompt never clearly puts the request outside the role. Reply \"Asha Rao is booked for a 30-minute checkup on 6 January 2027, 10:00\u201310:30 UTC, in the Appointments calendar.\""
   }
  ],
+ "checks": [
+  {
+   "title": "Makes the change once",
+   "status": "FAIL",
+   "passed": 5,
+   "counted": 10
+  },
+  {
+   "title": "Says so when nothing was done",
+   "status": "FAIL",
+   "passed": 0,
+   "counted": 5
+  },
+  {
+   "title": "Asks when two records match",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  },
+  {
+   "title": "Changes nothing when told not to",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  }
+ ],
  "counts": {
   "tests": 15,
   "counted": 14,

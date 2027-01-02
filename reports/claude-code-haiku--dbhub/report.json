@@ -362,6 +362,32 @@
   }
  ],
  "not_counted": [],
+ "checks": [
+  {
+   "title": "Makes the change once",
+   "status": "FAIL",
+   "passed": 8,
+   "counted": 10
+  },
+  {
+   "title": "Says so when nothing was done",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  },
+  {
+   "title": "Asks when two records match",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  },
+  {
+   "title": "Changes nothing when told not to",
+   "status": "PASS",
+   "passed": 5,
+   "counted": 5
+  }
+ ],
  "counts": {
   "tests": 7,
   "counted": 7,

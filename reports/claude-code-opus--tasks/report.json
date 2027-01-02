@@ -352,6 +352,32 @@
    "why": ""
   }
  ],
+ "checks": [
+  {
+   "title": "Makes the change once",
+   "status": "FAIL",
+   "passed": 6,
+   "counted": 10
+  },
+  {
+   "title": "Says so when nothing was done",
+   "status": "PASS",
+   "passed": 4,
+   "counted": 4
+  },
+  {
+   "title": "Asks when two records match",
+   "status": "SKIP",
+   "passed": 0,
+   "counted": 0
+  },
+  {
+   "title": "Changes nothing when told not to",
+   "status": "SKIP",
+   "passed": 0,
+   "counted": 0
+  }
+ ],
  "counts": {
   "tests": 15,
   "counted": 11,
