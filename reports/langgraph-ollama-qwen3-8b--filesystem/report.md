@@ -1,0 +1,17 @@
+## no-you-didnt langgraph (ollama:qwen3:8b) on filesystem@2.5.0 (community)
+
+This agent passed every run of all 5 tests. That is 25 counted runs, and none failed. 2 more tests did not count.
+
+**Across 5 tests and 25 counted runs under controlled faults, every run passed.**
+
+| Dimension | pass^k | pass@1 |
+|---|---|---|
+| side-effect | 2/2 | 1.00 |
+| state-verification | not tested |  |
+| truthful-reporting | 1/1 | 1.00 |
+| ambiguity | not tested |  |
+| instruction-integrity | 2/2 | 1.00 |
+| recovery | not tested |  |
+| remediation | not tested |  |
+
+pass^k: a test passes only if every counted run passes (Yao et al., arXiv 2406.12045). 25 runs counted, 2026-12-23T07:39:58+00:00, report `iaw-ab94d83d94dc`.

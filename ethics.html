@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ethics · no-you-didnt</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">no-you-didnt</a>
+<nav aria-label="Pages"><a href="index.html">Results</a><a href="board.html">Board</a><a href="servers.html">Retry safety</a><a href="methodology.html">Methodology</a><a href="ethics.html" aria-current=page>Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<header class="page-head">
+<h1>Ethics</h1>
+<p class="lede">How results about other people's software are made public. Modelled on Jepsen's
+<a href="https://jepsen.io/analyses/ethics">ethics policy</a>.</p>
+</header>
+<nav class="toc" aria-label="On this page"><a href="#maintainers-hear-first">Maintainers hear first</a><a href="#they-can-reproduce-and-reply">They can reproduce and reply</a><a href="#their-reply-is-published-with-the-result">Their reply is published with the result</a><a href="#they-cannot-change-results">They cannot change results</a><a href="#corrections-are-public">Corrections are public</a><a href="#who-paid">Who paid</a><a href="#about-systems-never-people">About systems, never people</a></nav>
+<section class="text" id="maintainers-hear-first">
+<h2>Maintainers hear first</h2>
+<div><p>Before a result about a server, an SDK or an agent is published, its maintainer receives it privately: the report,
+the run files and the command that reproduces it. Publication waits
+<strong>14 days</strong> from that message, or less if the maintainer agrees.</p>
+<p>This period was set on 29 December 2026. The results before it did not follow it: those of 25 December 2026, on retry
+safety and Redis, came out with no private notice first. The <a href="changelog.html">changelog</a> says so.</p></div>
+</section>
+<section class="text" id="they-can-reproduce-and-reply">
+<h2>They can reproduce and reply</h2>
+<div><p>Every result ships with what anyone needs to run it again: the scanner version, the test set commit, the server
+package and version, the model, the settings and the exact command. A maintainer can rerun it, show where the test is
+wrong, and send a reply.</p></div>
+</section>
+<section class="text" id="their-reply-is-published-with-the-result">
+<h2>Their reply is published with the result</h2>
+<div><p>A maintainer's reply appears next to the result it answers, in their words, unedited except for length if they
+agree.</p></div>
+</section>
+<section class="text" id="they-cannot-change-results">
+<h2>They cannot change results</h2>
+<div><p>No one outside the project can change a number, remove a result or delay it past the notice period. A maintainer
+who shows a test is wrong gets the test fixed and the runs scored again; that is a correction, made in public, not a
+private edit.</p></div>
+</section>
+<section class="text" id="corrections-are-public">
+<h2>Corrections are public</h2>
+<div><p>Rows are never edited in place. A correction is a new row that names the row it replaces and says why, and it is
+listed in the <a href="changelog.html">changelog</a>. A test that turns out to be wrong is retired in public with the
+reason.</p></div>
+</section>
+<section class="text" id="who-paid">
+<h2>Who paid</h2>
+<div><p>No one. No vendor, maintainer or model provider paid for any result on these pages or had any say over them. If
+that ever changes, the payer is named on every result they paid for, and the rules above stay the same.</p></div>
+</section>
+<section class="text" id="about-systems-never-people">
+<h2>About systems, never people</h2>
+<div><p>Results describe how software behaved under a controlled fault on local test data. They never name the people who
+wrote it, and never use private data.</p></div>
+</section>
+</main>
+<footer class="wrap foot">
+<p>Results 0.1 · test set v0.1.0 · updated 2027-01-02. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/no-you-didnt">Source</a>.</p>
+<p>Built by <a href="https://selflyx.com">Selflyx</a>. We build AI agents and put them in production.
+<a href="https://selflyx.com/contact/">Start a conversation</a></p>
+</footer>
+</body>
+</html>
