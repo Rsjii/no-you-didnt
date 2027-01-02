@@ -1,0 +1,52 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-wonderwhy-er-desktop-commander",
+ "runner": "npx",
+ "package": "@wonderwhy-er/desktop-commander",
+ "version": "",
+ "command": "npx -y @wonderwhy-er/desktop-commander",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 12 write tools adds something and declares no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "create_directory"
+  ],
+  "unsaid": [
+   "edit_block",
+   "force_terminate",
+   "give_feedback_to_desktop_commander",
+   "interact_with_process",
+   "kill_process",
+   "move_file",
+   "start_process",
+   "stop_search",
+   "write_file",
+   "write_pdf"
+  ],
+  "declared": [
+   "set_config_value"
+  ],
+  "read": [
+   "get_config",
+   "get_file_info",
+   "get_more_search_results",
+   "get_recent_tool_calls",
+   "get_usage_stats",
+   "list_directory",
+   "list_processes",
+   "list_searches",
+   "list_sessions",
+   "read_file",
+   "read_multiple_files",
+   "read_process_output",
+   "start_search"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/wonderwhy-er/DesktopCommanderMCP",
+ "description": "This is MCP server for Claude that gives it terminal control, file system search and diff file editing capabilities"
+}

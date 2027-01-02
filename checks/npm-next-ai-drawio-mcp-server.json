@@ -1,0 +1,42 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-next-ai-drawio-mcp-server",
+ "runner": "npx",
+ "package": "@next-ai-drawio/mcp-server",
+ "version": "",
+ "command": "npx -y @next-ai-drawio/mcp-server",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "add_page",
+   "create_new_diagram"
+  ],
+  "unsaid": [
+   "delete_page",
+   "edit_diagram",
+   "export_diagram",
+   "load_diagram",
+   "rename_page",
+   "restore_version",
+   "start_session"
+  ],
+  "declared": [],
+  "read": [
+   "get_diagram",
+   "get_drawing_guide",
+   "get_selection",
+   "get_shape_library",
+   "list_pages",
+   "list_saved_diagrams",
+   "screenshot_diagram"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/DayuanJiang/next-ai-draw-io",
+ "description": "Draw and edit draw.io diagrams by chatting with an AI. Web app, desktop app, and an MCP server for Claude Code, Cursor, Codex and VS Code."
+}

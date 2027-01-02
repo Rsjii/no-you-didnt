@@ -1,0 +1,32 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "pypi-awslabs-aurora-dsql-mcp-server",
+ "runner": "uvx",
+ "package": "awslabs.aurora-dsql-mcp-server",
+ "version": "",
+ "command": "uvx awslabs.aurora-dsql-mcp-server",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "3 of 3 write tools do not say whether a retry is safe.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [
+   "dsql_lint",
+   "dsql_recommend",
+   "transact"
+  ],
+  "declared": [],
+  "read": [
+   "dsql_read_documentation",
+   "dsql_search_documentation",
+   "get_schema",
+   "readonly_query"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/awslabs/mcp",
+ "description": "Open source MCP Servers for AWS"
+}

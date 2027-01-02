@@ -1,0 +1,25 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-browsermcp-mcp",
+ "runner": "npx",
+ "package": "@browsermcp/mcp",
+ "version": "",
+ "command": "npx -y @browsermcp/mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 1 write tool does not say whether a retry is safe.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [
+   "browser"
+  ],
+  "declared": [],
+  "read": []
+ },
+ "source": "registry",
+ "repo": "https://github.com/BrowserMCP/mcp",
+ "description": "Browser MCP is a Model Context Provider (MCP) server that allows AI applications to control your browser"
+}

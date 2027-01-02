@@ -1,0 +1,53 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-firecrawl-mcp",
+ "runner": "npx",
+ "package": "firecrawl-mcp",
+ "version": "",
+ "command": "npx -y firecrawl-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "1 of 8 write tools adds something and declares no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "firecrawl_monitor_create"
+  ],
+  "unsaid": [
+   "firecrawl_crawl",
+   "firecrawl_interact",
+   "firecrawl_monitor_run",
+   "firecrawl_scrape"
+  ],
+  "declared": [
+   "firecrawl_interact_stop",
+   "firecrawl_monitor_delete",
+   "firecrawl_monitor_update"
+  ],
+  "read": [
+   "alexandria_library_read",
+   "alexandria_library_search",
+   "firecrawl_check_crawl_status",
+   "firecrawl_credit_usage",
+   "firecrawl_developer_search",
+   "firecrawl_gov_search",
+   "firecrawl_map",
+   "firecrawl_monitor_check",
+   "firecrawl_monitor_checks",
+   "firecrawl_monitor_get",
+   "firecrawl_monitor_list",
+   "firecrawl_parse",
+   "firecrawl_research_inspect_paper",
+   "firecrawl_research_lookup_protein",
+   "firecrawl_research_read_paper",
+   "firecrawl_research_related_papers",
+   "firecrawl_research_search_papers",
+   "firecrawl_search"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/firecrawl/firecrawl-mcp-server",
+ "description": "Official Firecrawl MCP server, the context API for AI agents: search, scrape, and interact with the web, plus parse, crawl, map, Agent and Monitor, from any MCP client."
+}

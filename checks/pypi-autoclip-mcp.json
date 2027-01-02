@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "pypi-autoclip-mcp",
+ "runner": "uvx",
+ "package": "autoclip-mcp",
+ "version": "",
+ "command": "uvx autoclip-mcp",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "2 of 9 write tools add something and declare no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "publish_bilibili",
+   "publish_clip"
+  ],
+  "unsaid": [
+   "cancel_job",
+   "clip_video",
+   "export_clip",
+   "prepare_media",
+   "render_from_plan",
+   "start_clip_job",
+   "start_quick_output"
+  ],
+  "declared": [],
+  "read": [
+   "check_environment",
+   "get_job_status",
+   "get_project",
+   "get_publish_status",
+   "get_quick_output_status",
+   "get_version",
+   "list_projects",
+   "list_providers",
+   "list_publish_profiles",
+   "list_recordings",
+   "list_styles"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/zhouxiaoka/autoclip",
+ "description": "AutoClip\uff5cThe open-source OpusClip alternative \u2014 local-first AI clipping & MCP server, zero subscriptions. \u4e00\u4e2a\u94fe\u63a5\uff0c\u4e00\u952e\u51fa\u7247\u3002\u5f00\u6e90 AI \u89c6\u9891\u526a\u8f91\u684c\u9762\u5de5\u5177\uff0c\u5c06\u64ad\u5ba2\u3001\u8bbf\u8c08\u3001\u8bfe\u7a0b\u7b49\u957f\u89c6\u9891\u81ea\u52a8\u526a\u6210\u77ed\u89c6\u9891\uff0c\u751f\u6210\u5b57\u5e55\u3001\u5c01\u9762\u548c\u53d1\u5e03\u6587\u6848\uff0c\u9002\u914d\u6296\u97f3\u3001\u5c0f\u7ea2\u4e66\u3001TikTok\u3001Reels \u4e0e YouTube Shorts\u3002"
+}

@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "npm-modelcontextprotocol-server-everything",
+ "runner": "npx",
+ "package": "@modelcontextprotocol/server-everything",
+ "version": "",
+ "command": "npx -y @modelcontextprotocol/server-everything",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "3 of 4 write tools do not say whether a retry is safe.",
+ "groups": {
+  "exposed": [],
+  "unsaid": [
+   "simulate-research-query",
+   "toggle-simulated-logging",
+   "toggle-subscriber-updates"
+  ],
+  "declared": [
+   "gzip-file-as-resource"
+  ],
+  "read": [
+   "echo",
+   "get-annotated-message",
+   "get-env",
+   "get-resource-links",
+   "get-resource-reference",
+   "get-structured-content",
+   "get-sum",
+   "get-tiny-image",
+   "trigger-long-running-operation"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/modelcontextprotocol/servers",
+ "description": "Model Context Protocol Reference Servers"
+}
