@@ -2,7 +2,7 @@
 
     python scripts/card.py LOGIN --merged 3 --rank 2 --of 9 --out card.svg      write the card, print the comment
 
-.github/workflows/card.yml calls it. Standard library only.
+Not wired to a workflow since pull_request_target is blocked for public repositories (2 Dec 2026). Standard library only.
 """
 import argparse
 from html import escape
