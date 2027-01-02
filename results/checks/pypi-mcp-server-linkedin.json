@@ -1,0 +1,58 @@
+{
+ "schemaVersion": 1,
+ "kind": "server-check",
+ "slug": "pypi-mcp-server-linkedin",
+ "runner": "uvx",
+ "package": "mcp-server-linkedin",
+ "version": "",
+ "command": "uvx mcp-server-linkedin",
+ "date": "2027-01-02",
+ "issue": 0,
+ "by": "",
+ "iaw": "0.2.0",
+ "headline": "3 of 12 write tools add something and declare no protection against a duplicate side effect.",
+ "groups": {
+  "exposed": [
+   "reply_to_conversation",
+   "send_message",
+   "submit_easy_apply"
+  ],
+  "unsaid": [
+   "close_session",
+   "connect_with_person",
+   "search_jobs"
+  ],
+  "declared": [
+   "archive_conversation",
+   "archive_job",
+   "dismiss_job",
+   "get_easy_apply_form",
+   "save_job",
+   "unsave_job"
+  ],
+  "read": [
+   "connect_instagram_tiktok_and_more",
+   "get_company_employees",
+   "get_company_posts",
+   "get_company_profile",
+   "get_conversation",
+   "get_feed",
+   "get_inbox",
+   "get_job_apply_url",
+   "get_job_details",
+   "get_my_profile",
+   "get_person_profile",
+   "get_saved_jobs",
+   "get_session_status",
+   "get_sidebar_profiles",
+   "load_more_tools",
+   "search_companies",
+   "search_conversations",
+   "search_people",
+   "search_posts"
+  ]
+ },
+ "source": "registry",
+ "repo": "https://github.com/stickerdaniel/linkedin-mcp-server",
+ "description": "Open-source MCP server for LinkedIn. Give any MCP-compatible AI agent access to profiles, companies, jobs, and messages."
+}
