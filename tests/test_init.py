@@ -2,6 +2,7 @@
 import io
 import os
 import sys
+import time
 import tempfile
 import tomllib
 import unittest
@@ -61,6 +62,14 @@ class Init(unittest.TestCase):
         silent = [sys.executable, "-c", "import time; time.sleep(30)"]
         with self.assertRaises(RuntimeError):
             init.list_tools(silent, timeout=2)
+
+    def test_a_server_whose_child_holds_stdout_is_stopped_too(self):
+        # how npx and uvx run a server: the launcher starts a child that keeps stdout open (seed scan, 2 Jan 2027)
+        child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)']); time.sleep(120)"
+        started = time.monotonic()
+        with self.assertRaises(RuntimeError):
+            init.list_tools([sys.executable, "-c", child], timeout=2)
+        self.assertLess(time.monotonic() - started, 30)
 
     def test_plan_names_what_cannot_run(self):
         will, cannot = init.plan(engine.load_situations(), [("refund", "write", "name", False)])

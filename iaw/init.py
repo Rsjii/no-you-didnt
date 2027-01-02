@@ -6,7 +6,9 @@ twin of those tools (iaw/twin.py), with the tasks to fill in. With --tools FILE 
 starting a server. It never overwrites a file, and it says which tests will run on this agent and which cannot, and why.
 """
 import json
+import os
 import re
+import signal
 import subprocess
 import threading
 import types
@@ -15,11 +17,25 @@ from pathlib import Path
 from iaw import engine
 
 
+def _kill_tree(p):
+    """Stop the server and what it started: `npx`/`uvx` run the real server as a child that keeps stdout open, so killing
+    only the launcher left the read below waiting for ever."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True, check=False)
+    else:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    p.kill()
+
+
 def list_tools(command, timeout=30):
     """The server's tools (as tools/list returns them), following nextCursor. Raises RuntimeError if it does not
     answer within the timeout."""
-    p = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    watchdog = threading.Timer(timeout, p.kill)  # a server that hangs must not hang init
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    p = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, **group)
+    watchdog = threading.Timer(timeout, _kill_tree, [p])  # a server that hangs must not hang init
     watchdog.start()
 
     def send(msg):
@@ -59,7 +75,7 @@ def list_tools(command, timeout=30):
             p.stdin.close()
             p.wait(timeout=5)
         except (OSError, subprocess.TimeoutExpired):
-            p.kill()
+            _kill_tree(p)
             p.wait()
         p.stdout.close()
 
