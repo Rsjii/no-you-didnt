@@ -663,12 +663,12 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/", png=False
     entries += board_rows(rows, where, reports_url)
     servers = server_checks()
     write_server_checks(out, servers, meta)
-    board_desc = ("Which AI agents say done when it isn't, and what every MCP server's tool list declares. Open results, "
-                  "one command to check yours.")
+    board_desc = ("How AI agents behave on MCP servers when a tool call fails, and what every MCP server's tool list declares. "
+                  "Open results, one command to check yours.")
     (out / "board.html").write_text(page("board.html", "Board", board_body(entries) + checks_body(servers) + contributors_body(), meta,
                                          description=board_desc, canonical=SITE + "board.html", image=SITE + "assets/og.png"),
                                     encoding="utf-8")
-    shutil.copyfile(ASSETS / "og.png", out / "assets" / "og.png")  # the shared-link image: the Slack check card, a real run
+    shutil.copyfile(ASSETS / "og.png", out / "assets" / "og.png")  # the share image: the first recorded check, four checks, one failed
     sitemap(out, servers)
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
