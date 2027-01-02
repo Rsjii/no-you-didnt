@@ -135,7 +135,7 @@ def load_candidates(path):
     return out
 
 
-def run_tools(cands, out, timeout=120):
+def run_tools(cands, out, timeout=60):  # 20 a run x 60 s stays under the 70-minute step
     out.mkdir(parents=True, exist_ok=True)
     failed = {}
     for c in cands:

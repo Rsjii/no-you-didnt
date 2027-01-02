@@ -14,7 +14,7 @@ on:
     inputs:
       cap:
         description: "How many servers this run checks (1 to 200)"
-        default: "50"
+        default: "20"
 permissions: {}
 concurrency: seed-scan
 jobs:
@@ -44,10 +44,10 @@ jobs:
       - run: python -m pip install --quiet uv && python -m pip install --quiet -e .
       - name: candidates
         env:
-          CAP: ${{ github.event.inputs.cap || '50' }}
+          CAP: ${{ github.event.inputs.cap || '20' }}
         run: |
-          case "$CAP" in ''|*[!0-9]*) CAP=50 ;; esac
-          [ "$CAP" -ge 1 ] && [ "$CAP" -le 200 ] || CAP=50
+          case "$CAP" in ''|*[!0-9]*) CAP=20 ;; esac
+          [ "$CAP" -ge 1 ] && [ "$CAP" -le 200 ] || CAP=20
           LIST=""; [ -f results/seed/servers.csv ] && LIST="--csv results/seed/servers.csv" # a reviewed list goes first
           python scripts/seed_scan.py candidates out/candidates.json --seen site/checks --cap "$CAP" $LIST
       - name: read the tool lists (the only step that runs the packages)
