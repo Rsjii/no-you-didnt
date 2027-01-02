@@ -64,6 +64,23 @@ class SeedTest(unittest.TestCase):
                                         {"slug": "wrong", "command": "npx -y b"}, "junk"]), encoding="utf-8")
             self.assertEqual([c["slug"] for c in seed_scan.load_candidates(path)], ["npm-a"])
 
+    def test_publish_writes_the_index_of_every_server_the_site_has(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "c.json").write_text(json.dumps([{"slug": "npm-a", "command": "npx -y a"}]), encoding="utf-8")
+            tools = folder / "tools"
+            tools.mkdir()
+            (tools / "npm-a.json").write_text(json.dumps({"tools": [{"name": "create_issue"}]}), encoding="utf-8")
+            old = {"kind": "server-check", "slug": "npm-old", "package": "old", "version": "1.0", "headline": "h", "date": "2027-01-01",
+                   "maintainer": "m", "groups": {"read": ["x"]}}
+            known = {"npm-old": old, "index": [1, 2], "Bad Slug": {"kind": "server-check"}}
+            out = folder / "out"
+            seed_scan.publish(seed_scan.load_candidates(folder / "c.json"), tools, out, known)
+            index = json.loads((out / "server-index.json").read_text(encoding="utf-8"))
+            self.assertEqual([s["slug"] for s in index], ["npm-a", "npm-old"])
+            self.assertEqual(set(index[1]), {"slug", "package", "version", "headline", "date", "maintainer"})  # no tool lists
+            self.assertEqual(index[1]["maintainer"], "m")
+
     def test_publish_writes_unclaimed_pages_and_keeps_a_claim(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)

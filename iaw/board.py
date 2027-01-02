@@ -540,23 +540,38 @@ def server_page(entry, meta):
 
 
 FINDER = """<script>
-(function(){var q=document.getElementById('find'),rows=[].slice.call(document.querySelectorAll('#servers tbody tr')),
-n=document.getElementById('found');if(!q)return;function go(){var v=q.value.trim().toLowerCase(),k=0;rows.forEach(function(r){
+(function(){var q=document.getElementById('find'),n=document.getElementById('found'),body=document.querySelector('#servers tbody');if(!q)return;
+function go(){var rows=[].slice.call(body.querySelectorAll('tr')),v=q.value.trim().toLowerCase(),k=0;rows.forEach(function(r){
 var hit=!v||r.textContent.toLowerCase().indexOf(v)>-1;r.hidden=!hit;if(hit)k++});n.textContent=k+' of '+rows.length}
+function td(t){var e=document.createElement('td');e.textContent=t;return e}
+// servers the daily scan checked after this page was built: server-index.json is written by scripts/seed_scan.py
+fetch('server-index.json').then(function(r){return r.ok?r.json():[]}).then(function(list){var have={};
+[].forEach.call(body.querySelectorAll('tr[data-slug]'),function(r){have[r.getAttribute('data-slug')]=1});
+list.forEach(function(s){if(have[s.slug]||!/^[a-z0-9][a-z0-9-]{0,120}$/.test(s.slug))return;var tr=document.createElement('tr'),th=document.createElement('th'),
+a=document.createElement('a'),v=document.createElement('span');tr.setAttribute('data-slug',s.slug);th.scope='row';a.href='check-'+s.slug+'.html';
+a.textContent=s.package;v.className='sub';v.textContent=s.version||'latest';th.appendChild(a);th.appendChild(v);tr.appendChild(th);
+tr.appendChild(td(s.headline));tr.appendChild(td(s.maintainer?'@'+s.maintainer:'unclaimed'));var d=td(s.date);d.className='num';tr.appendChild(d);body.appendChild(tr)});
+var c=document.getElementById('srv-count');if(c)c.textContent=body.querySelectorAll('tr').length;go()}).catch(function(){});
 q.addEventListener('input',go);go()})();
 </script>"""
+
+
+def server_index(entries):
+    """The list the board reads to add servers checked after it was built: what one table row needs, nothing more."""
+    keep = ("slug", "package", "version", "headline", "date", "maintainer")
+    return sorted(({k: str(e.get(k) or "") for k in keep} for e in entries), key=lambda e: e["package"].lower())
 
 
 def checks_body(entries):
     if not entries:
         return ""
     claimed = sum(bool(maintainer(c)) for c in entries)
-    rows = "".join(f'<tr><th scope="row"><a href="{check_page(c)}">{escape(c["package"])}</a>'
+    rows = "".join(f'<tr data-slug="{escape(c["slug"])}"><th scope="row"><a href="{check_page(c)}">{escape(c["package"])}</a>'
                    f'<span class="sub">{escape(c.get("version") or "latest")}</span></th><td>{escape(c["headline"])}</td>'
                    f'<td>{("<span class=chip-s>@" + escape(maintainer(c)) + "</span>") if maintainer(c) else "<span class=muted>unclaimed</span>"}</td>'
                    f'<td class="num">{escape(c["date"])}</td></tr>' for c in entries)
     return (f'<section id="servers" class="servers"><div class="servers-head"><div><h2>Find your MCP server</h2>'
-            f'<p class="lede">{len(entries)} servers, read from their tool lists: what each tool declares, read and not proven. '
+            f'<p class="lede"><span id="srv-count">{len(entries)}</span> servers, read from their tool lists: what each tool declares, read and not proven. '
             f'{claimed} claimed by their maintainers. No agent was run for these.</p></div>'
             f'<div class="finder"><label for="find">Server name</label><input id="find" type="search" placeholder="e.g. github, postgres, notion" '
             f'autocomplete="off"><span id="found" class="stamp" aria-live="polite"></span></div></div>\n'

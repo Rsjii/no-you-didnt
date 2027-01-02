@@ -167,6 +167,9 @@ def publish(cands, tools_dir, out, known):
     for e in written:
         (out / "entries" / f"{e['slug']}.json").write_text(json.dumps(e, indent=1) + "\n", encoding="utf-8")
     board.write_server_checks(out, written, {"sample": False, "stamp": f"Checked {date}"})
+    index = {k: v for k, v in known.items() if isinstance(v, dict) and v.get("kind") == "server-check" and board.SLUG.fullmatch(k)}
+    index.update({e["slug"]: e for e in written})
+    (out / "server-index.json").write_text(json.dumps(board.server_index(index.values()), indent=1), encoding="utf-8")
     return written
 
 

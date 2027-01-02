@@ -9,6 +9,7 @@ git config --global user.email "41898282+github-actions[bot]@users.noreply.githu
 if ls "$OUT"/check-*.html > /dev/null 2>&1; then
   mkdir -p "$SITE/badges" "$SITE/checks"
   cp "$OUT"/check-*.html "$SITE/" && cp "$OUT"/badges/*.json "$SITE/badges/" && cp "$OUT"/checks/*.json "$SITE/checks/"
+  if [ -f "$OUT/server-index.json" ]; then cp "$OUT/server-index.json" "$SITE/"; fi  # the board adds the servers it lists
   (cd "$SITE" && git add -A && { git diff --cached --quiet || { git commit -q -m "$MSG" && git push -q; }; })
 fi
 ls "$OUT"/entries/*.json > /dev/null 2>&1 || exit 0
